@@ -17,6 +17,32 @@
      1
     ]
    ]
+  },
+  {
+   "id": "32-valid-plugin-skill-names",
+   "files": {
+    ".claude-plugin/plugin.json": "{\"name\": \"shop-kit\", \"version\": \"1.0.0\"}\n",
+    "README.md": "# shop-kit\n",
+    "skills/shop-cart/SKILL.md": "---\nname: shop-cart\ndescription: Edit the shop cart and its totals. Do not use for checkout.\n---\n\nSee `README.md`.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "32-skill-name-shape",
+     "WARN",
+     0
+    ],
+    [
+     "32-skill-name-reserved",
+     "WARN",
+     0
+    ],
+    [
+     "44-plugin-layout",
+     "ERROR",
+     0
+    ]
+   ]
   }
  ]
 }

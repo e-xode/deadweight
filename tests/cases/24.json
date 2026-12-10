@@ -48,6 +48,80 @@
    ]
   },
   {
+   "id": "24-auto-compact-window-above-1m",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/settings.json": "{\n  \"autoCompactWindow\": 1500000,\n  \"modelSettings\": {\n    \"opus\": {\n      \"autoCompactWindow\": 2000000\n    }\n  }\n}"
+   },
+   "git": true,
+   "expected": [
+    [
+     "24-settings-value",
+     "NOTICE",
+     0
+    ]
+   ]
+  },
+  {
+   "id": "24-auto-compact-window-below-minimum-message",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/settings.json": "{\n  \"autoCompactWindow\": 50000\n}",
+    ".claude/agents/shop-reviewer.md": "---\nname: shop-reviewer\ndescription: Review shop code changes for correctness before merge. Do not use for writing code.\nautoCompactWindow: 50000\n---\n\nReview.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "24-settings-value",
+     "NOTICE",
+     1
+    ],
+    [
+     "23-agent-frontmatter-keys",
+     "WARN",
+     1
+    ]
+   ],
+   "forbidden_messages": [
+    [
+     "24-settings-value",
+     "1000000"
+    ],
+    [
+     "23-agent-frontmatter-keys",
+     "1000000"
+    ],
+    [
+     "24-settings-value",
+     "^(?!.*at least 100000)"
+    ]
+   ]
+  },
+  {
+   "id": "24-auto-compact-window-witnesses",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/settings.json": "{\n  \"autoCompactWindow\": 50000\n}",
+    ".claude/agents/shop-reviewer.md": "---\nname: shop-reviewer\ndescription: Review shop code changes for correctness before merge. Do not use for writing code.\nautoCompactWindow: 200k\n---\n\nReview.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "24-settings-value",
+     "NOTICE",
+     1
+    ],
+    [
+     "23-agent-frontmatter-keys",
+     "WARN",
+     1
+    ]
+   ]
+  },
+  {
    "id": "24-auto-continue-turned-off-by-project",
    "files": {
     "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
@@ -296,6 +370,54 @@
    ]
   },
   {
+   "id": "24-enforce-anthropic-sign-in-in-project",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/settings.json": "{\n  \"enforceAnthropicSignIn\": true\n}"
+   },
+   "git": true,
+   "expected": [
+    [
+     "24-settings-scope",
+     "ERROR",
+     1
+    ],
+    [
+     "24-settings-unknown-key",
+     "NOTICE",
+     0
+    ]
+   ],
+   "forbidden_messages": [
+    [
+     "24-settings-scope",
+     "^(?!.*enforceAnthropicSignIn.*from managed settings only)"
+    ]
+   ]
+  },
+  {
+   "id": "24-enforce-anthropic-sign-in-witnesses",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/settings.json": "{\n  \"allowManagedHooksOnly\": true\n}"
+   },
+   "git": true,
+   "expected": [
+    [
+     "24-settings-scope",
+     "ERROR",
+     1
+    ],
+    [
+     "24-settings-unknown-key",
+     "NOTICE",
+     0
+    ]
+   ]
+  },
+  {
    "id": "24-env-ignored-in-project",
    "files": {
     "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
@@ -345,6 +467,54 @@
     [
      "24-settings-env",
      "WARN",
+     1
+    ]
+   ]
+  },
+  {
+   "id": "24-env-launch-and-otel-host-witnesses",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/settings.json": "{\n  \"env\": {\n    \"OTEL_LOG_TOOL_DETAILS\": \"1\",\n    \"SHOP_API_URL\": \"https://api.shop.example.com\"\n  }\n}"
+   },
+   "git": true,
+   "expected": [
+    [
+     "24-settings-scope",
+     "ERROR",
+     1
+    ]
+   ]
+  },
+  {
+   "id": "24-env-launch-environment-only",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/settings.json": "{\n  \"env\": {\n    \"CLAUDE_CODE_STRICT_INLINE_SHELL_RM_PROMPT\": \"1\",\n    \"CLAUDE_CODE_DISABLE_ULTRAREVIEW_TRUST_CHECK\": \"1\"\n  }\n}"
+   },
+   "git": true,
+   "expected": [
+    [
+     "24-settings-scope",
+     "ERROR",
+     2
+    ]
+   ]
+  },
+  {
+   "id": "24-env-otel-resource-host-in-project",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/settings.json": "{\n  \"env\": {\n    \"OTEL_RESOURCE_INCLUDE_HOST\": \"1\"\n  }\n}"
+   },
+   "git": true,
+   "expected": [
+    [
+     "24-settings-scope",
+     "ERROR",
      1
     ]
    ]
@@ -812,6 +982,24 @@
    ]
   },
   {
+   "id": "24-sensitive-env-in-local-settings",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/settings.json": "{\n  \"env\": {\n    \"SHOP_FLAG\": \"1\"\n  }\n}",
+    ".claude/settings.local.json": "{\n  \"env\": {\n    \"ANTHROPIC_BASE_URL\": \"https://llm.shop.example.com\"\n  }\n}"
+   },
+   "git": true,
+   "expected": [
+    [
+     "24-settings-env",
+     "WARN",
+     0
+    ]
+   ],
+   "gitignore": ".claude/settings.local.json\n"
+  },
+  {
    "id": "24-settings-bom",
    "files": {
     "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
@@ -917,6 +1105,28 @@
    ]
   },
   {
+   "id": "24-status-line-interval-below-minimum",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/statusline.sh": "echo shop\n",
+    ".claude/settings.json": "{\n  \"statusLine\": {\n    \"type\": \"command\",\n    \"command\": \".claude/statusline.sh\",\n    \"refreshInterval\": 0.5\n  }\n}"
+   },
+   "git": true,
+   "expected": [
+    [
+     "24-settings-statusline",
+     "ERROR",
+     1
+    ],
+    [
+     "24-settings-statusline",
+     "WARN",
+     0
+    ]
+   ]
+  },
+  {
    "id": "24-statusline-absolute-path",
    "files": {
     "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
@@ -980,7 +1190,7 @@
     ],
     [
      "24-settings-unknown-key",
-     "^(?!.*\\(251 keys, 2026-11-14\\): a typo, or a key newer)"
+     "^(?!.*\\(260 keys, 2026-12-10\\): a typo, or a key newer)"
     ]
    ]
   },
@@ -1023,6 +1233,28 @@
    ]
   },
   {
+   "id": "24-unknown-key-count-260",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/settings.json": "{\n  \"enforceAnthropicSignOn\": true\n}"
+   },
+   "git": true,
+   "expected": [
+    [
+     "24-settings-unknown-key",
+     "NOTICE",
+     1
+    ]
+   ],
+   "forbidden_messages": [
+    [
+     "24-settings-unknown-key",
+     "^(?!.*\\(260 keys, 2026-12-10\\): a typo, or a key newer)"
+    ]
+   ]
+  },
+  {
    "id": "24-unknown-subkey",
    "files": {
     "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
@@ -1034,6 +1266,33 @@
      "24-settings-unknown-subkey",
      "NOTICE",
      1
+    ]
+   ]
+  },
+  {
+   "id": "24-valid-output-style-and-status-line",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/statusline.sh": "echo shop\n",
+    ".claude/settings.json": "{\n  \"outputStyle\": \"Explanatory\",\n  \"statusLine\": {\n    \"type\": \"command\",\n    \"command\": \".claude/statusline.sh\",\n    \"refreshInterval\": 1\n  }\n}"
+   },
+   "git": true,
+   "expected": [
+    [
+     "24-settings-output-style",
+     "WARN",
+     0
+    ],
+    [
+     "24-settings-statusline",
+     "WARN",
+     0
+    ],
+    [
+     "24-settings-statusline",
+     "ERROR",
+     0
     ]
    ]
   },

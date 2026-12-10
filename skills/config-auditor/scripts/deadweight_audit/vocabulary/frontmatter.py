@@ -13,14 +13,18 @@ AGENT_KNOWN_KEYS = {
 
 
 # sub-agents and settings-reference, read 2026-10-17: "a token count from `100000` to `1000000`".
-AUTO_COMPACT_WINDOW_MIN, AUTO_COMPACT_WINDOW_MAX = 100_000, 1_000_000
+# Read 2026-11-22: the upper bound is gone from both pages. settings-reference: "number of tokens,
+# at least `100000`. Claude Code caps the value at your model's context window"; sub-agents: "a
+# token count of `100000` or more". Only the floor is checked; a value above a model's window is
+# capped, by the page's own words, so it is not a finding.
+AUTO_COMPACT_WINDOW_MIN = 100_000
 
 
 AGENT_PERMISSION_MODES = {"default", "manual", "acceptEdits", "auto", "dontAsk",
                           "bypassPermissions", "plan"}
 
 
-# Fields Claude Code ignores on an agent shipped BY A PLUGIN (plugins-reference).
+# Fields Claude Code ignores on an agent shipped BY A PLUGIN (plugins/components, "Ignored fields").
 PLUGIN_AGENT_IGNORED_KEYS = {"hooks", "mcpServers", "permissionMode", "initialPrompt"}  # plugins/components, 2026-09-27
 
 

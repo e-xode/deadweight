@@ -33,6 +33,22 @@
      1
     ]
    ]
+  },
+  {
+   "id": "45-subfolder-command-alone",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/commands/ops/shop-refunds.md": "Run the refund report for ops.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "45-command-shadowed",
+     "WARN",
+     0
+    ]
+   ]
   }
  ]
 }

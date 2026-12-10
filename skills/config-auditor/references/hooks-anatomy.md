@@ -54,13 +54,15 @@ Facts that change what a declaration means:
 - [doc] Settings, managed and plugin hooks also fire inside subagents, with `agent_id`/`agent_type`
   in the input (`hooks § Hook locations`).
 - [doc] A **plugin agent's** `hooks:` frontmatter is ignored, for security reasons — copy the agent
-  into `.claude/agents/` to use it (`plugins-reference § Plugin agent frontmatter`). Not checked.
+  into `.claude/agents/` to use it (`plugins/components`, "Ignored fields": `permissionMode`, `hooks`, `mcpServers`, `initialPrompt`). Not checked.
 - [doc] Cloud sessions do not read `~/.claude/settings.json` (`hooks § Hook locations`): a hook the
   team relies on must be committed or shipped by a plugin.
 
 ## Events
 
-[doc] 33 events (`hooks § Hook lifecycle`, table). audit.py holds the list in `KNOWN_HOOK_EVENTS`.
+[doc] 34 events (`hooks § Hook lifecycle`, table, read 2026-12-09; 33 before `PreSkillShellCommand`). audit.py holds the list in `KNOWN_HOOK_EVENTS`.
+
+- `PreSkillShellCommand` [doc]: "Before a skill's injected shell command runs. Can block the command"; the matcher is the tool that runs it (`Bash` or `PowerShell`); `command`, `http` and `mcp_tool` handlers; `if` is evaluated on it. "Requires Claude Code v2.1.332 or later": an earlier version opens each interactive session with "Unknown hook event ... was ignored". `PreToolUse` hooks do not fire for injected commands, which is why the event exists. [measured] the 0.37.0 auditor called it "not a hook event: it never fires" (`35-hooks-event` ERROR); the hook was not run.
 
 - **`35-hooks-parse`** — the file is not valid JSON. [doc] In an interactive session this raises a
   Settings Error dialog; a `-p` run shows nothing and skips the file (`settings § Fix a broken
@@ -158,12 +160,16 @@ Silent failures by type [doc]:
 
 - `http`: non-2xx, connection failure, and a 2xx with a plain-text body are all **non-blocking**; an
   HTTP hook cannot block through a status code, only through a JSON decision in a 2xx body
-  (`hooks § HTTP response handling`). `allowedHttpHookUrls`, when set at any level, filters HTTP
-  hooks from every source.
+  (`hooks § HTTP response handling`). `allowedHttpHookUrls`: "when defined, Claude Code runs an
+  HTTP hook handler only if its URL matches the merged allowlist"; set it "in managed settings to
+  cover hooks your organization deploys, or in any settings file to cover other hooks"
+  (`hooks § Limit HTTP hooks`, read 2026-11-22).
 - `mcp_tool`: a server that is not connected, or `isError: true`, is non-blocking. On `SessionStart`
   **at launch** and on every `Setup`, `mcp_tool` hooks are **skipped** — servers are not yet
   available — with a line in the debug log only (`hooks § MCP tool hook fields`). Use a `command`
-  hook for what the first turn needs. Not checked.
+  hook for what the first turn needs. On `Setup` it is never run ("`Setup` supports only `command`
+  hooks", read 2026-11-22): `35-hooks-shape` ERROR since 0.38.0. On `SessionStart`, not checked:
+  it runs after `/clear` or a compaction.
 - `mcp_tool` for a plugin server names it `plugin:<plugin>:<server>`, not the bare key.
 
 ## Timeouts
@@ -181,7 +187,8 @@ Silent failures by type [doc]:
   `PreToolUse` it **does not block**: the call continues through the normal permission flow — a
   stalled gate is an open gate (`hooks § Timeouts`). On `UserPromptSubmit` its `additionalContext`
   is lost and the prompt goes through without it. On `PreModelSwitch` a timeout **blocks**.
-  **Remedy** (2.1.295+): `"onFailure": "block"` on a `command` or `http` hook makes a timeout, a
+  **Remedy** (2.1.295+): `"onFailure": "block"` on a `command`, `http` or `mcp_tool` (2.1.328+)
+  hook makes a timeout, a
   failure to start, an exit code other than 0 or 2, an HTTP error or invalid output do what exit 2
   does on that event (deny on `PermissionRequest`) — see below.
 - [doc] `PostToolUse` after a turn is ended with Ctrl+Enter while a tool runs (v2.1.319+): the hooks
@@ -212,7 +219,8 @@ Silent failures by type [doc]:
   auditor does not read a hook's `shell` field, so no check sees this: ask which platform the
   hook runs on before calling its failure harmless.
 - **The remedy: `"onFailure": "block"`** (hooks § Block the action when a hook fails, 2.1.295+), on
-  a `command` or `http` hook; `"continue"` is the default. Then any failure — cannot start, exit
+  a `command`, `http` or `mcp_tool` hook ("On `mcp_tool` hooks, `onFailure` requires v2.1.328 or
+  later"); `"continue"` is the default. Then any failure — cannot start, exit
   code other than 0 or 2 (even with a JSON `allow`), HTTP error or non-2xx, timeout, unparsable or
   invalid output — does what exit 2 does on that event; on `PermissionRequest` it denies. **No
   effect** on `Stop`, `SubagentStop`, `TaskCompleted`, `TeammateIdle`, nor on a command hook with
@@ -239,7 +247,7 @@ context** Claude sees.
 
 - **`35-hooks-context`** (NOTICE) lists the file's hooks on those four events. Whatever they print is
   paid in tokens on every session or every turn — a cost `/context` does not show before the hook
-  runs, because it prices declarations, not output [inference]. One command is exempt: the hook `deadweight --setup-statusline` writes, `python3 "$CLAUDE_PROJECT_DIR"/.claude/statusline.py --measure`, when it is the only handler on `SessionStart` (it prints nothing). The exemption compares that command string only: it does not check that `.claude/statusline.py` is the launcher.
+  runs, because it prices declarations, not output [inference]. One command is exempt: the hook `python3 <plugin root>/scripts/deadweight --setup-statusline` writes, `python3 "$CLAUDE_PROJECT_DIR"/.claude/statusline.py --measure`, when it is the only handler on `SessionStart` (it prints nothing). The exemption compares that command string only: it does not check that `.claude/statusline.py` is the launcher.
 - [doc] Plain stdout, `additionalContext`, `systemMessage` and `initialUserMessage` are each capped
   at 10,000 characters; beyond, the text is saved to a file and replaced by its path plus a
   2,000-character preview, and Claude is not asked to read the file (`hooks § JSON output`).
@@ -316,6 +324,6 @@ hook that works interactively is silently absent in CI. Not checked by audit.py.
 
 Read these by hand: hooks inline in `plugin.json` (skill and agent frontmatter hooks are read by `35-hooks-*`); `once` outside
 skill frontmatter; `async` on a gate; exit 2 on an event that cannot block; `mcp_tool` on
-`SessionStart`/`Setup`; plugin-scoped MCP names in matchers; `${user_config.*}` in shell form;
+`SessionStart`; plugin-scoped MCP names in matchers; `${user_config.*}` in shell form;
 scripts named only in `args`; a handler with no `type`; the output size of context-injecting hooks.
 Confirm what actually loaded with `/hooks` (source per hook) and `claude --debug-file <path>`.

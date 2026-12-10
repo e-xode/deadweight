@@ -99,7 +99,7 @@ Then, in a fresh session, confirm what the harness actually loaded — `audit.py
 - `[AUTO 23-agent-model]` An alias (`sonnet`, `opus`, `haiku`, `fable`, `best`, `opusplan`, `inherit`; `[1m]` goes on an alias other than `inherit` or on a full name), an id starting with `claude-` (or after `.`, `/`, `:`) or a Bedrock ARN; anything else is a NOTICE (a provider deployment name is free-form).
 - `[AUTO 23-agent-permission-mode]` A documented mode; `bypassPermissions` declared by a subagent is not honoured.
 - `[AUTO 23-agent-skills-preload]` Preload targets exist (a `plugin:skill` target is INFO).
-- `[AUTO 23-agent-frontmatter-keys]` No key outside the nineteen documented (`autoCompactWindow` since 2.1.296); in a plugin, no `hooks` / `mcpServers` / `permissionMode`; `autoCompactWindow` is a plain integer from `100000` to `1000000` (WARN otherwise: `200k` reads as 200 and the field is ignored, sub-agents).
+- `[AUTO 23-agent-frontmatter-keys]` No key outside the nineteen documented (`autoCompactWindow` since 2.1.296); in a plugin, no `hooks` / `mcpServers` / `permissionMode`; `autoCompactWindow` is a plain integer of `100000` or more (WARN otherwise: `200k` reads as 200 and the field is ignored, sub-agents).
 - `[MANUAL]` `tools` is the minimum; `memory` re-enables Read, Write and Edit.
 - `[MANUAL]` The delegation carries an objective, an output format, the tools and sources, and boundaries.
 
@@ -116,7 +116,7 @@ Then, in a fresh session, confirm what the harness actually loaded — `audit.py
 ## Hooks
 
 - `[AUTO 35-hooks-skill-event]` A skill's frontmatter declares none of `PreCompact`, `PostCompact`, `SessionEnd`, `InstructionsLoaded`, `CwdChanged`, `SubagentStop`: accepted, never fired (measured 2.1.309 and 2.1.317; the docs list no such restriction).
-- `[AUTO 35-hooks-parse]` / `[AUTO 35-hooks-shape]` Valid JSON; known handler type with its required field; `onFailure` is `continue` or `block`, and `block` sits where it acts - a command or http hook, not on `Stop`/`SubagentStop`/`TaskCompleted`/`TeammateIdle`, not on an `async` one (NOTICE).
+- `[AUTO 35-hooks-parse]` / `[AUTO 35-hooks-shape]` Valid JSON; known handler type with its required field; `onFailure` is `continue` or `block`, and `block` sits where it acts - a command, http or mcp_tool (2.1.328+) hook, not on `Stop`/`SubagentStop`/`TaskCompleted`/`TeammateIdle`, not on an `async` one (NOTICE).
 - `[AUTO 35-hooks-event]` One of the thirty-three events.
 - `[AUTO 35-hooks-matcher]` No matcher on a matcherless event; no bare `mcp__<server>` (use `mcp__<server>__.*`); no permission rule (`Bash(git *)`) as a matcher or as one of its `|` alternatives (it goes in `if`).
 - `[AUTO 35-hooks-if]` `if` only on tool events, one rule, no `&&` / `||`.
@@ -137,7 +137,7 @@ Then, in a fresh session, confirm what the harness actually loaded — `audit.py
 - `[AUTO 42-permissions-conflict]` No rule both allowed and denied or asked.
 - `[AUTO 42-permissions-rule]` Allow rules name known tools, no unanchored glob, no `mcp__…(…)`, `:*` only at the end of a `Bash` or `PowerShell` pattern; a whole-tool `Agent` allow rule has no effect (NOTICE); a path rule never starts with `$HOME/`, which is not expanded (write `~/`); a removed tool (`TaskOutput`) approves nothing (WARN); `mcp__<server>` for a `.mcp.json` server whose name contains `__` or ends in `_` approves none of its tools - write `mcp__<server>__*` (WARN).
 - `[AUTO 24-settings-unknown-subkey]` Every field of a closed object (`attribution`, `permissions`…) is documented (WARN when the unknown subkey of `permissions` holds `deny` or `ask`: those rules never apply; measured for `deny` on 2.1.309 and 2.1.317, `ask` is the same mechanism, not measured), and every field of a `modelSettings.<model>` entry. `"attribution": false` is valid since 2.1.281.
-- `[AUTO 24-settings-value]` `autoCompactWindow`, at the top level or under `modelSettings.<model>`, is a number from `100000` to `1000000` (or `"auto"` under a model); otherwise a NOTICE - the page does not say what Claude Code does with another value.
+- `[AUTO 24-settings-value]` `autoCompactWindow`, at the top level or under `modelSettings.<model>`, is a number of tokens of at least `100000` (or `"auto"` under a model; "Claude Code caps the value at your model's context window"); otherwise a NOTICE - the page does not say what Claude Code does with another value.
 - `[AUTO 24-settings-unknown-key]` A key the reference lists as removed (`taskOutputMaxChars`, 2.1.277) has no effect (NOTICE).
 - `[MANUAL]` A rule the prose states and a setting can enforce is in the setting too — commit attribution first: a
   CLAUDE.md that forbids a co-author trailer, with no `attribution` in settings, holds only while the rule is read.

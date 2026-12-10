@@ -50,8 +50,9 @@ and each description was checked against the page's raw Markdown.
 
 ## Claude Code — plugins
 
-- **[Plugins](https://code.claude.com/docs/en/plugins)** · **[Plugins reference](https://code.claude.com/docs/en/plugins-reference)** — manifest schema, component paths (relative, `./`, never inside `.claude-plugin/`), fields that replace a default directory, agent fields ignored in a plugin, `userConfig`, `claude plugin validate [--strict]`.
-- **[Plugin marketplaces](https://code.claude.com/docs/en/plugin-marketplaces)** · **[Plugin dependencies](https://code.claude.com/docs/en/plugin-dependencies)** — catalogue schema, reserved names, `strict`, version ranges.
+- **[Plugins overview](https://code.claude.com/docs/en/plugins/overview)** · **[Plugin manifest reference](https://code.claude.com/docs/en/plugins/manifest-reference)** · **[Plugin components](https://code.claude.com/docs/en/plugins/components)** — manifest schema, component paths (relative, `./`, never inside `.claude-plugin/`), fields that replace a default directory, agent fields ignored in a plugin, `userConfig`, `claude plugin validate [--strict]`.
+- **[Create a marketplace](https://code.claude.com/docs/en/plugins/create-marketplace)** · **[Marketplace reference](https://code.claude.com/docs/en/plugins/marketplace-reference)** · **[Plugin dependencies](https://code.claude.com/docs/en/plugins/dependencies)** — catalogue schema, reserved names, `strict`, version ranges.
+- **Renamed pages** (llms.txt, read 2026-11-22). The references below still cite the former names: `plugins` is now `plugins/overview`, `plugins-reference` is `plugins/manifest-reference`, `plugin-marketplaces` is `plugins/create-marketplace` and `plugin-dependencies` is `plugins/dependencies`. Measured the same day: each former URL still answers and serves the new page byte for byte. Agent fields a plugin ignores, cited as `plugins-reference § Plugin agent frontmatter`, are now on `plugins/components` ("Ignored fields"); the marketplace schema and its validation errors are on `plugins/marketplace-reference`. A section name cited from a former page may no longer exist under that title.
 - **[Plugin evals](https://code.claude.com/docs/en/plugin-evals)** — `claude plugin eval`, case layout, graders, the baseline arm.
 
 ## Measurement and diagnostics

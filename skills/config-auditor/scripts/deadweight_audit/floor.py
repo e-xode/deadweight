@@ -6,7 +6,7 @@ from datetime import date as _date
 from pathlib import Path
 
 from .context import STATE_DIR
-from .identity import audit_sha
+from .identity import FLOOR_SCHEMA, audit_sha, part_shas, plugin_version
 from .report import Report
 
 
@@ -17,15 +17,22 @@ def floor_path(root: Path) -> Path:
 def set_floor(root: Path, report: Report, layout: str) -> Path | None:
     """Freeze the current counts as the floor this configuration may not fall below."""
     counts = report.counts()
+    parts = part_shas()
     # The floor carries the check ids, not just the counts. They were the only thing
     # the run-history file held that this one did not - and a committed floor beats a
     # jsonl series on every other axis: `git log -p` on this file is the same
     # trajectory, timestamped to the second, with an author and a reason. The measure
     # belongs to the script, the judgement to the commit message.
     data = {
+        "schema": FLOOR_SCHEMA,
+        "plugin_version": plugin_version(),
         "date": _date.today().isoformat(),
         "layout": layout,
         "audit_sha": audit_sha(),
+        # The two parts of the auditor (identity.part_shas): when only the vocabulary moved,
+        # --check-floor still compares, and says the comparison is degraded (0.38.0).
+        "logic_sha": parts["logic"],
+        "vocabulary_sha": parts["vocabulary"],
         "errors": counts.get("ERROR", 0),
         "warnings": counts.get("WARN", 0),
         "error_ids": sorted({f.check for f in report.findings if f.severity == "ERROR"}),
@@ -66,16 +73,53 @@ def check_floor(root: Path, report: Report) -> int:
         return 1
     counts = report.counts()
     err, warn = counts.get("ERROR", 0), counts.get("WARN", 0)
-    f_err, f_warn = int(data.get("errors", 0)), int(data.get("warnings", 0))
-    if data.get("audit_sha") != audit_sha():
+    # The format of the file, before what it says. No `schema`: written before 0.38.0, read
+    # as before. A schema this auditor does not know: nothing it holds is trusted.
+    schema = data.get("schema") if isinstance(data, dict) else None
+    if isinstance(data, dict) and "schema" in data and (
+            not isinstance(schema, int) or isinstance(schema, bool) or schema > FLOOR_SCHEMA):
         report.add("34-floor", "WARN",
-                   f"Floor was set by auditor `{data.get('audit_sha')}`, this run is "
-                   f"`{audit_sha()}`. Counts across two instruments are not comparable, "
-                   f"so nothing is compared: now {err} error(s), {warn} warning(s), the "
-                   f"floor said {f_err}/{f_warn}. Read them side by side, then re-set "
-                   f"deliberately: `--set-floor`. Until then this run detects no regression "
-                   f"of the counts: any change to the auditor's code moves its sha.", str(path))
+                   f"floor.json is in format {json.dumps(schema)}, which this auditor (format "
+                   f"{FLOOR_SCHEMA}, plugin {plugin_version()}) does not read: it was written by a "
+                   "newer auditor, or edited by hand. Nothing is compared. Update the plugin, or "
+                   "re-set the floor with this one: `--set-floor`.", str(path))
         return 0
+    if not isinstance(data, dict):
+        report.add("34-floor", "ERROR", "floor.json is not a JSON object.", str(path))
+        return 1
+    f_err, f_warn = int(data.get("errors", 0)), int(data.get("warnings", 0))
+    origin = (f" (plugin {data['plugin_version']})" if isinstance(data.get("plugin_version"), str)
+              else " (written before 0.38.0: the file has no `schema` field)" if schema is None else "")
+    degraded = ""
+    if data.get("audit_sha") != audit_sha():
+        parts = part_shas()
+        same_logic = (isinstance(data.get("logic_sha"), str) and data["logic_sha"] == parts["logic"]
+                      and parts["logic"] != "unknown")
+        if not same_logic:
+            if "logic_sha" not in data:
+                why = (" This floor predates 0.38.0 and does not record which part of the auditor "
+                       "moved; a floor re-set with this auditor does, and a later update that "
+                       "changes only the vocabulary is then still compared.")
+            else:
+                why = (f" The logic changed (`{data.get('logic_sha')}` -> `{parts['logic']}`), not "
+                       "only the vocabulary.")
+            report.add("34-floor", "WARN",
+                       f"Floor was set by auditor `{data.get('audit_sha')}`{origin}, this run is "
+                       f"`{audit_sha()}`. Counts across two instruments are not comparable, "
+                       f"so nothing is compared: now {err} error(s), {warn} warning(s), the "
+                       f"floor said {f_err}/{f_warn}. Read them side by side, then re-set "
+                       f"deliberately: `--set-floor`. Until then this run detects no regression "
+                       f"of the counts: any change to the auditor's code moves its sha." + why,
+                       str(path))
+            return 0
+        # Same logic, other vocabulary: what the docs list moved (a tool, a key, an event), the
+        # code that judges did not. A finding can still come or go with a list, so a rise is
+        # not proven to be the repository's: it is reported, and the exit code does not fail.
+        degraded = (f"Degraded comparison: vocabulary changed, logic unchanged (auditor "
+                    f"`{data.get('audit_sha')}` -> `{audit_sha()}`, vocabulary "
+                    f"`{data.get('vocabulary_sha')}` -> `{parts['vocabulary']}`). Data of the "
+                    "vocabulary package moved (a list of names from the docs, or a threshold), so a "
+                    "finding may come or go with it rather than with this repository. ")
     # The ids the floor recorded, compared too. Counts alone let a new defect in whenever
     # an unrelated one of the same level was fixed in the same change: "At the floor",
     # exit 0. A WARN, not a regression: the documented contract is a ratchet on counts.
@@ -85,12 +129,22 @@ def check_floor(root: Path, report: Report) -> int:
         known = data.get(key)
         if isinstance(known, list):
             new_ids += sorted({f.check for f in report.findings if f.severity == sev} - set(known))
-    if new_ids:
+    if new_ids and not degraded:          # the degraded message below names them itself
         report.add("34-floor", "WARN",
                    f"{len(new_ids)} check id(s) at ERROR or WARN that the floor of "
                    f"{data.get('date')} did not have: {', '.join(new_ids)}. The counts alone do "
                    "not show it when another finding went away in the same change: read these "
                    "before re-setting the floor.", str(path))
+    if degraded:
+        moved = ("higher" if err > f_err or warn > f_warn else
+                 "lower" if err < f_err or warn < f_warn else "equal")
+        report.add("34-floor", "WARN" if moved == "higher" or new_ids else "NOTICE",
+                   degraded + f"Against the floor of {data.get('date')}: {err} error(s) / {warn} "
+                   f"warning(s) against {f_err}/{f_warn} ({moved})"
+                   + (f"; check id(s) the floor did not have: {', '.join(new_ids)}" if new_ids else "")
+                   + ". Read the change, then re-set the floor with `--set-floor` to compare "
+                   "strictly again.", str(path))
+        return 0
     if err > f_err or warn > f_warn:
         report.add("34-floor", "ERROR",
                    f"Regression against the floor of {data.get('date')}: {err} error(s) / "

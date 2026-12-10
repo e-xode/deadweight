@@ -255,6 +255,27 @@
    ]
   },
   {
+   "id": "42-rules-on-account-tools",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/settings.json": "{\n  \"permissions\": {\n    \"allow\": [\n      \"ListSkills\",\n      \"SuggestSkills\"\n    ],\n    \"deny\": [\n      \"SearchPlugins\",\n      \"SuggestPluginInstall\"\n    ]\n  }\n}"
+   },
+   "git": true,
+   "expected": [
+    [
+     "42-permissions-rule",
+     "WARN",
+     0
+    ],
+    [
+     "42-permissions-rule",
+     "ERROR",
+     0
+    ]
+   ]
+  },
+  {
    "id": "42-unanchored-glob",
    "files": {
     "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",

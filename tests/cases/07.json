@@ -61,6 +61,27 @@
      0
     ]
    ]
+  },
+  {
+   "id": "07-skill-link-under-ignored-path",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nLast run: [report](generated/report.md).\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "07-skill-broken-link",
+     "NOTICE",
+     1
+    ],
+    [
+     "07-skill-broken-link",
+     "ERROR",
+     0
+    ]
+   ],
+   "gitignore": "generated/\n"
   }
  ]
 }

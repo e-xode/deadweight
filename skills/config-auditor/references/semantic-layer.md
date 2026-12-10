@@ -83,6 +83,25 @@ Read it as: **precise and partial**. What it reports is almost always there; mos
 it does not report. It often finds a conflict the maintainer fixed in one file still standing in
 another — a recall measured against what maintainers fixed undercounts what it finds.
 
+A second measurement (2026-11-05) on another population: **120 small fictional repositories with
+planted defects**, 20 per family, written by a model in isolated sessions, each about six files;
+the layer run three times with `--also descriptions,misplaced` (plugin 0.32.0, Claude Code 2.1.318,
+Sonnet), its findings matched to the planted ones without the layer seeing the key.
+
+| Planted defects, found in the first pass | Rate |
+| --- | --- |
+| `58` contradiction | 19 of 20 (95 %) |
+| `59` duplicate in other words | 19 of 20 (95 %) |
+| `60` misleading description | 20 of 20 (100 %) |
+| `62` misplaced content | 16 of 20 (80 %) |
+| Findings on 60 reads of the defect-free repositories | 0 |
+
+The two numbers do not contradict each other, and neither replaces the other. A planted defect is a
+clear sentence a model wrote into a short file; a defect maintainers fixed is diffuse, old, and
+sometimes spread over long files. The second measurement says the layer **does not miss what is
+clear**; it does not say what it misses of what is diffuse, and the author of the defects, the layer
+and the judge are the same family of models — read it as an upper bound for a real defect.
+
 ## What it costs, and what it sends
 
 - **Cost**: about 5 USD for a configuration of 50 skills and agents with the default cap, under a

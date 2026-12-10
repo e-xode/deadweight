@@ -1,6 +1,6 @@
 """Status line segment: what the audit last found here. For the human only.
 
-Installed by `deadweight --setup-statusline`, which also wires the setting. You can
+Installed by `python3 <plugin root>/scripts/deadweight --setup-statusline`, which also wires the setting. You can
 copy it to .claude/statusline.py yourself and point `statusLine` at it.
 
 The SessionStart hook (written into the project's settings by the setup) measures and caches the result OUTSIDE the repository; this
@@ -31,7 +31,7 @@ TWO DESIGN RULES, both learned the hard way.
    the session" - and it was wrong in one case of two: when the FLOOR is the older
    side, reopening measures again with the same auditor and the mismatch stays
    forever. This line compares two shas and cannot tell which is newer; the
-   `deadweight` command can, and says which remedy applies.
+   plugin's `scripts/deadweight` can, and says which remedy applies.
 
 2. A NUMBER IS SHOWN ONLY WHEN IT CHANGES WHAT YOU DO. Zero counts are dropped
    (`19W`, not `0E 19W`; `✓` when both are zero). The version is shown only as a

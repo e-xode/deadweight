@@ -41,7 +41,7 @@ All doc, [sub-agents]:
 - **The filename does not have to match `name`.** Keeping them equal is a readability habit, not a rule.
 - **Duplicate `name` in the same tree**: one file is loaded, chosen by filesystem read order — no
   documented precedence. `[08-agent-frontmatter]` warns.
-- **User scope is not audited as a project** [house, `audit.py`]. `~/.claude` (or `CLAUDE_CONFIG_DIR`) holds USER-scope configuration, whose rules differ from a project's: project rules applied to it gave 8 errors and 6 warnings on one machine, such as `defaultMode` "ignored at project scope" in user settings, where it is honoured. So `audit.py --root ~` or `--root ~/.claude` reports layout `none` and says so instead of auditing. A `--layout` given explicitly audits as asked: under `~/.claude` with a warning that project-scope findings may not apply; under `~` itself without that warning (measured 2026-11-06 with `--root ~ --layout project`: `~/.claude/settings.json` is read with project rules, `defaultMode` included), so its findings on user settings are not to be trusted. `deadweight --environment` lists what the account adds, as information only.
+- **User scope is not audited as a project** [house, `audit.py`]. `~/.claude` (or `CLAUDE_CONFIG_DIR`) holds USER-scope configuration, whose rules differ from a project's: project rules applied to it gave 8 errors and 6 warnings on one machine, such as `defaultMode` "ignored at project scope" in user settings, where it is honoured. So `audit.py --root ~` or `--root ~/.claude` reports layout `none` and says so instead of auditing. A `--layout` given explicitly audits as asked: under `~/.claude` with a warning that project-scope findings may not apply; under `~` itself without that warning (measured 2026-11-06 with `--root ~ --layout project`: `~/.claude/settings.json` is read with project rules, `defaultMode` included), so its findings on user settings are not to be trusted. `python3 <plugin root>/scripts/deadweight --environment` lists what the account adds, as information only.
 - **A `:` in `name`** is reserved for plugin-scoped identifiers: since 2.1.218 the file is not loaded,
   and the error goes only to the debug log. `[08-agent-frontmatter]` reports it as ERROR.
 - A frontmatter that does not parse can be found with `claude plugin validate .claude/agents`, which
@@ -93,7 +93,7 @@ after an update. Answer neither "it is ignored" nor "it works": the doc's genera
 | `model` | `sonnet`, `opus`, `haiku`, `fable`, `best`, `opusplan`, `inherit` (an alias other than `inherit`, or a full model name, may take `[1m]`), a full model id, or a provider value (Bedrock ARN, a Vertex or Foundry deployment name). | See [Model resolution](#model-resolution). `[23-agent-model]`: NOTICE outside these values, since a provider deployment name is free-form. |
 | `permissionMode` | `default`, `acceptEdits`, `auto`, `dontAsk`, `bypassPermissions`, `plan`, or `manual`. | See [Permission mode](#permission-mode). `[23-agent-permission-mode]` |
 | `maxTurns` | Hard stop; output marked partial (2.1.246+), resumable. | The cheapest guard on a loop that can fail to converge. |
-| `autoCompactWindow` | Lowers this agent's auto-compact window to a token count from `100000` to `1000000`. 2.1.296+. | Write a plain integer: `200k` reads as 200, out of range, and the agent compacts as if the field were absent (`claude --debug`: `invalid autoCompactWindow`). `23-agent-frontmatter-keys` (WARN) flags a value that is not a plain integer in range. Against `CLAUDE_CODE_AUTO_COMPACT_WINDOW` the sources disagree (read 2026-10-29): the sub-agents page says the variable's window wins and the field "has no effect" unless Claude Code ignores the variable's value; the 2.1.312 changelog says the field now lowers that window and never raises it. Not probed here, so do not state either as the behaviour of an installed version. |
+| `autoCompactWindow` | Lowers this agent's auto-compact window to a token count of `100000` or more (no upper bound on the page since 2026-11-22; until then "from `100000` to `1000000`"). 2.1.296+. | Write a plain integer: `200k` reads as 200, below the minimum, and the agent compacts as if the field were absent (`claude --debug`: `invalid autoCompactWindow`). `23-agent-frontmatter-keys` (WARN) flags a value that is not a plain integer, or below `100000`. "The subagent uses the lowest of the `autoCompactWindow` value, the model's context window, and the window the variable sets" (sub-agents, read 2026-11-22). Against `CLAUDE_CODE_AUTO_COMPACT_WINDOW` the sources disagree (read 2026-10-29): the sub-agents page says the variable's window wins and the field "has no effect" unless Claude Code ignores the variable's value; the 2.1.312 changelog says the field now lowers that window and never raises it. Not probed here, so do not state either as the behaviour of an installed version. |
 | `skills` | Preloads the **full content** of the named skills at startup. | Controls preloading, **not access** — see [Tools](#tools). `[23-agent-skills-preload]` |
 | `mcpServers` | Server names or inline definitions scoped to this agent. | Inline servers from a project agent load only once the folder is trusted. |
 | `hooks` | Lifecycle hooks scoped to the agent; `Stop` becomes `SubagentStop`. | Project-agent hooks are **skipped until the folder is trusted**; a `-p` session does not count as trusted. |
@@ -110,7 +110,7 @@ after an update. Answer neither "it is ignored" nor "it works": the doc's genera
 
 All doc unless marked.
 
-**Vocabulary.** The valid names are those of [tools-reference] (46 at the date above). This page does
+**Vocabulary.** The valid names are those of [tools-reference] (46 at the date above, 53 read 2026-11-22, 54 read 2026-12-09 with `REPL`, "Available only when Code Mode is on"; the 2026-11-22 additions were `ListPlugins`, `ListSkills`, `SearchPlugins`, `SearchSkills`, `SuggestPluginInstall` and `SuggestSkills`, "Available in the same sessions as `ListPlugins`" - a cloud session or the desktop app - and `propose_skills`, "Available in some cloud sessions"; what a terminal session does with an agent that grants one of them is not measured). This page does
 not copy the list — it would rot. `[23-agent-tools]` checks every `tools` entry against it: an entry
 that resolves to nothing is dropped (WARN); if **no** entry resolves, the agent fails to launch (ERROR).
 Parameterised forms (`Bash(git diff *)`) and `mcp__*` names are accepted.
@@ -128,7 +128,7 @@ treats it like any entry that resolves to nothing: WARN, ERROR when no entry is 
 "deprecated", until 0.25.0). An allow rule `TaskOutput` approves nothing (`42-permissions-rule`, WARN).
 
 **Removed from every sub-agent**, even when listed ([sub-agents]): `AskUserQuestion`, `EndConversation`,
-`EnterPlanMode`, `ScheduleWakeup`, `WaitForMcpServers`, `Workflow`; `ExitPlanMode` **unless**
+`EnterPlanMode`, `propose_skills` (read 2026-11-22), `ScheduleWakeup`, `WaitForMcpServers`, `Workflow`; `ExitPlanMode` **unless**
 `permissionMode: plan`; `Agent` at the spawn-depth limit (3 layers by default,
 `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH`). A sub-agent cannot ask the user anything: its prompt must be
 self-sufficient. `[23-agent-tools]` gives a WARN per removed tool listed, an ERROR when nothing in
@@ -137,7 +137,8 @@ the list resolves.
 **Background set.** A background sub-agent keeps every MCP tool but only these built-ins: `Read`,
 `Grep`, `Glob`, `LSP` (2.1.280+), `Bash`, `PowerShell`, `Edit`, `Write`, `NotebookEdit`, `WebFetch`,
 `WebSearch`, `TodoWrite`, `Skill`, `ToolSearch`, `EnterWorktree`, `ExitWorktree`, `Monitor`, `TaskStop`,
-`SendMessage`, `Artifact`, plus `SubagentHandback` for an agent that reports through it. The removal is
+`SendMessage`, `Artifact`, `ListPlugins`, `ListSkills`, `SearchPlugins`, `SearchSkills` (read 2026-11-22), plus
+`SubagentHandback` for an agent that reports through it. The removal is
 silent. **The same definition resolves to different tools in the foreground and the background**, so a
 contract built on a tool outside this set holds only half the time.
 

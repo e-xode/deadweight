@@ -72,6 +72,23 @@
    ]
   },
   {
+   "id": "14-rule-over-200-lines-under-2-kb",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/rules/shop-api.md": "- r0\n- r1\n- r2\n- r3\n- r4\n- r5\n- r6\n- r7\n- r8\n- r9\n- r10\n- r11\n- r12\n- r13\n- r14\n- r15\n- r16\n- r17\n- r18\n- r19\n- r20\n- r21\n- r22\n- r23\n- r24\n- r25\n- r26\n- r27\n- r28\n- r29\n- r30\n- r31\n- r32\n- r33\n- r34\n- r35\n- r36\n- r37\n- r38\n- r39\n- r40\n- r41\n- r42\n- r43\n- r44\n- r45\n- r46\n- r47\n- r48\n- r49\n- r50\n- r51\n- r52\n- r53\n- r54\n- r55\n- r56\n- r57\n- r58\n- r59\n- r60\n- r61\n- r62\n- r63\n- r64\n- r65\n- r66\n- r67\n- r68\n- r69\n- r70\n- r71\n- r72\n- r73\n- r74\n- r75\n- r76\n- r77\n- r78\n- r79\n- r80\n- r81\n- r82\n- r83\n- r84\n- r85\n- r86\n- r87\n- r88\n- r89\n- r90\n- r91\n- r92\n- r93\n- r94\n- r95\n- r96\n- r97\n- r98\n- r99\n- r100\n- r101\n- r102\n- r103\n- r104\n- r105\n- r106\n- r107\n- r108\n- r109\n- r110\n- r111\n- r112\n- r113\n- r114\n- r115\n- r116\n- r117\n- r118\n- r119\n- r120\n- r121\n- r122\n- r123\n- r124\n- r125\n- r126\n- r127\n- r128\n- r129\n- r130\n- r131\n- r132\n- r133\n- r134\n- r135\n- r136\n- r137\n- r138\n- r139\n- r140\n- r141\n- r142\n- r143\n- r144\n- r145\n- r146\n- r147\n- r148\n- r149\n- r150\n- r151\n- r152\n- r153\n- r154\n- r155\n- r156\n- r157\n- r158\n- r159\n- r160\n- r161\n- r162\n- r163\n- r164\n- r165\n- r166\n- r167\n- r168\n- r169\n- r170\n- r171\n- r172\n- r173\n- r174\n- r175\n- r176\n- r177\n- r178\n- r179\n- r180\n- r181\n- r182\n- r183\n- r184\n- r185\n- r186\n- r187\n- r188\n- r189\n- r190\n- r191\n- r192\n- r193\n- r194\n- r195\n- r196\n- r197\n- r198\n- r199\n- r200\n- r201\n- r202\n- r203\n- r204\n- r205\n- r206\n- r207\n- r208\n- r209\n- r210\n- r211\n- r212\n- r213\n- r214\n- r215\n- r216\n- r217\n- r218\n- r219\n- r220\n- r221\n- r222\n- r223\n- r224\n- r225\n- r226\n- r227\n- r228\n- r229\n- r230\n- r231\n- r232\n- r233\n- r234\n- r235\n- r236\n- r237\n- r238\n- r239\n- r240\n- r241\n- r242\n- r243\n- r244\n- r245\n- r246\n- r247\n- r248\n- r249\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "14-rule-size",
+     "NOTICE",
+     1
+    ]
+   ],
+   "known_failure": true
+  },
+  {
    "id": "14-rule-size-message",
    "files": {
     "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
@@ -90,6 +107,27 @@
     [
      "14-rule-size",
      "Consider converting to a skill"
+    ]
+   ]
+  },
+  {
+   "id": "14-rule-under-ceiling",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    "src/api/refunds.ts": "export const refund = 1;\n",
+    ".claude/rules/shop-api.md": "---\npaths:\n  - \"src/**/*.ts\"\n---\n- Validate every shop-api request body field number 0 with the schema.\n- Validate every shop-api request body field number 1 with the schema.\n- Validate every shop-api request body field number 2 with the schema.\n- Validate every shop-api request body field number 3 with the schema.\n- Validate every shop-api request body field number 4 with the schema.\n- Validate every shop-api request body field number 5 with the schema.\n- Validate every shop-api request body field number 6 with the schema.\n- Validate every shop-api request body field number 7 with the schema.\n- Validate every shop-api request body field number 8 with the schema.\n- Validate every shop-api request body field number 9 with the schema.\n- Validate every shop-api request body field number 10 with the schema.\n- Validate every shop-api request body field number 11 with the schema.\n- Validate every shop-api request body field number 12 with the schema.\n- Validate every shop-api request body field number 13 with the schema.\n- Validate every shop-api request body field number 14 with the schema.\n- Validate every shop-api request body field number 15 with the schema.\n- Validate every shop-api request body field number 16 with the schema.\n- Validate every shop-api request body field number 17 with the schema.\n- Validate every shop-api request body field number 18 with the schema.\n- Validate every shop-api request body field number 19 with the schema.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "14-rule-size",
+     "NOTICE",
+     0
+    ],
+    [
+     "14-rule-unknown-field",
+     "WARN",
+     0
     ]
    ]
   },

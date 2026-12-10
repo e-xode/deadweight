@@ -46,6 +46,21 @@
    ]
   },
   {
+   "id": "28-anchor-present",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nCart rules live in `src/shop/cart.ts`.\n",
+    "src/shop/cart.ts": "export {}\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "28-config-anchors",
+     "NOTICE",
+     0
+    ]
+   ]
+  },
+  {
    "id": "28-bold-example",
    "files": {
     "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",

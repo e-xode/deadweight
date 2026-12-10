@@ -69,6 +69,21 @@
    "known_failure": true
   },
   {
+   "id": "55-current-cursor-rule",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".cursor/rules/shop.mdc": "---\ndescription: Shop rules\nalwaysApply: true\n---\nUse TypeScript.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "55-cursorrules-legacy",
+     "NOTICE",
+     0
+    ]
+   ]
+  },
+  {
    "id": "55-cursor-dead-glob",
    "files": {
     "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
@@ -332,6 +347,27 @@
      "55-cursor-rule-ignored",
      "WARN",
      2
+    ]
+   ]
+  },
+  {
+   "id": "55-plain-md-two-surfaces",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".cursor/rules/api.md": "Use TypeScript.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "55-cursor-rule-ignored",
+     "WARN",
+     1
+    ]
+   ],
+   "forbidden_messages": [
+    [
+     "55-cursor-rule-ignored",
+     "^(?!.*Agents Window.*Terminal UI)"
     ]
    ]
   },

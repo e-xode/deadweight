@@ -336,7 +336,10 @@ def check_listing_budget_derived(ctx: AuditContext, report: Report, skills: dict
         severity,
         f"Listed skill descriptions: {listed} chars against a derived ceiling of {ceiling} "
         f"({formula}) - {pct:.0f}% used. Past the ceiling the listing silently keeps names and "
-        f"drops descriptions, least-invoked first. The chars/token ratio is rough: treat this "
+        f"drops descriptions, least-invoked first. Project only: this counts the skills and "
+        f"commands of this repository, not those that installed plugins or ~/.claude add to the "
+        f"same listing (\"The listing always contains every skill name\", skills), so the session's "
+        f"listing can be larger. The chars/token ratio is rough: treat this "
         f"as an order of magnitude, and {ctx.limits.ALWAYS_LOADED_WARN_CHARS} as the house ratchet.",
         str(root / ctx.claude_dir / "settings.json"),
     )

@@ -10,7 +10,8 @@ from __future__ import annotations
 SETTINGS_KEYS_ANY = frozenset({
     "advisorModel", "agent", "agentPushNotifEnabled", "allowedHttpHookUrls",
     "allowedMcpServers", "alwaysThinkingEnabled", "apiKeyHelper", "attribution",
-    "attribution.commit", "attribution.pr", "attribution.sessionUrl", "autoCompactEnabled",
+    "attribution.commit", "attribution.pr", "attribution.sessionUrl", "attributionProject",
+    "autoCompactEnabled",
     "autoCompactWindow", "autoMemoryDirectory", "autoMemoryEnabled", "autoScrollEnabled",
     "autoUpdatesChannel", "availableModels", "awaySummaryEnabled", "awsAuthRefresh",
     "awsCredentialExport", "bashOutputMaxChars", "claudeMdExcludes",
@@ -72,6 +73,9 @@ SETTINGS_KEYS_USER_MANAGED = frozenset({
     "permissions.denyInsteadOfPrompting", "desktopSessionCleanupPeriodDays",
     "dialogExpiry", "feedbackDrafts", "footerLinksRegexes", "forceLoginGatewayUrl", "modelPicker",
     "pluginConfigs",
+    # settings-reference, read 2026-12-10: both "Scope: User or managed" (`sandbox.credentials.preset`
+    # is managed-only once set to "standard").
+    "customHeadersHelper", "sandbox.credentials.preset",
     "axScreenReader", "processWrapper", "sandbox.allowAppleEvents", "sandbox.allowNestedUserNamespaces", "sandbox.credentials.allowPlaintextInject",
     "sandbox.credentials.awsPairs", "sandbox.credentials.sigv4", "sandbox.filesystem.disabled",
     "sandbox.network.strictAllowlist", "sandbox.network.tlsTerminate", "sandbox.ripgrep",
@@ -92,14 +96,19 @@ SETTINGS_KEYS_USER = frozenset({"worktree.location"})
 
 SETTINGS_KEYS_MANAGED = frozenset({
     "allowAllClaudeAiMcps", "allowClaudeInChromeWithManagedMcp", "allowManagedHooksOnly", "allowManagedMcpServersOnly",
-    "allowManagedPermissionRulesOnly", "allowedChannelPlugins", "allowedProviders", "availableModelsMatch",
+    "allowManagedPermissionRulesOnly", "allowedAdminConsoleOrgUUIDs", "allowedChannelPlugins", "allowedProviders",
+    "attributionProjectPolicy", "availableModelsMatch",
     "blockedMarketplaces", "browserExternalPageTools", "channelsEnabled", "claudeMd",
-    "deniedModels",
+    "deniedModels", "desktopMcpServersListScope", "disableDirectMcpSkills", "disableWindowsBashCommandSplit",
     "disableBrowserExternalNavigation", "disableCommandPluginSources",
     "disableDesktopLocalSessions", "disableMobileSimulatorTools", "disableSideloadFlags",
     # settings-reference, read 2026-11-12: "Scope: Managed. The desktop app doesn't read the key
     # from the remote machine or the WSL distribution."; "the terminal CLI ignores it".
     "disableRemotePreviewScripts",
+    # settings-reference, read 2026-11-22: "Scope: Managed. Set it in a managed settings file [...]
+    # Claude Code ignores the key in server-managed settings, HKCU, and policy helper output."
+    # Requires v2.1.329.
+    "enforceAnthropicSignIn",
     "forceRemoteSettingsRefresh", "gatewayInternalNetworks",
     "managedMcpServers", "managedSourcesBehavior", "modelPricing", "parentSettingsBehavior",
     "pluginSuggestionMarketplaces", "pluginTrustMessage", "policyHelper", "policyHelper.path",
@@ -138,10 +147,10 @@ SETTINGS_KNOWN_KEYS = (SETTINGS_KEYS_ANY | SETTINGS_KEYS_USER_LOCAL_MANAGED
                        | SETTINGS_KEYS_USER_MANAGED | SETTINGS_KEYS_USER | SETTINGS_KEYS_MANAGED
                        | SETTINGS_KEYS_GLOBAL)
 
-# The day derive.py last found SETTINGS_KNOWN_KEYS in step with the settings reference (251 keys).
+# The day derive.py last found SETTINGS_KNOWN_KEYS in step with the settings reference (260 keys).
 # The unknown-key NOTICE prints it next to the count: a count with an older date would claim a
 # reading nobody made. Move it with the keys, never alone.
-SETTINGS_KNOWN_KEYS_READ = "2026-11-14"
+SETTINGS_KNOWN_KEYS_READ = "2026-12-10"
 
 
 # Objects whose fields the settings reference lists as a closed set ("Type: object
@@ -225,6 +234,8 @@ ENV_IGNORED_PROJECT_NAMES = frozenset({
     "OTEL_LOGS_EXPORTER", "OTEL_METRICS_EXPORTER", "OTEL_TRACES_EXPORTER",
     "OTEL_LOG_USER_PROMPTS", "OTEL_LOG_ASSISTANT_RESPONSES", "OTEL_LOG_TOOL_CONTENT", "OTEL_LOG_TOOL_DETAILS",
     "OTEL_EXPORTER_PROMETHEUS_HOST", "OTEL_EXPORTER_PROMETHEUS_PORT",
+    # Read 2026-11-22: "`OTEL_RESOURCE_INCLUDE_HOST`, which adds the machine's name and ID" (v2.1.326).
+    "OTEL_RESOURCE_INCLUDE_HOST",
     "CLAUDE_CODE_PROCESS_WRAPPER", "CLAUDE_CODE_SYNC_SKILLS", "CLAUDE_CODE_SYNC_PLUGINS",
     "CLAUDE_CODE_PLUGIN_CACHE_DIR", "CLAUDE_CODE_PLUGIN_SEED_DIR",
     "CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_CODE_OAUTH_REFRESH_TOKEN", "CLAUDE_CODE_OAUTH_SCOPES",
@@ -245,4 +256,12 @@ ENV_IGNORED_EVERYWHERE = frozenset({
     "CLAUDE_CODE_DISABLE_SUBSTITUTION_RM_PROMPT", "CLAUDE_CODE_DISABLE_INLINE_SHELL_RM_PROMPT",
     "CLAUDE_CODE_DISABLE_MOUNTED_DRIVE_RM_PROMPT", "CLAUDE_CODE_EVEN_MORE_DANGEROUSLY_SKIP_PERMISSIONS",
     "CLAUDE_CODE_WARN_DISK_FREE_GIB", "CLAUDE_CODE_WARN_MEMORY_FREE_GIB",
+    # Read 2026-11-22: "[...] `CLAUDE_CODE_STRICT_INLINE_SHELL_RM_PROMPT`, [...] and
+    # `CLAUDE_CODE_DISABLE_ULTRAREVIEW_TRUST_CHECK`, which Claude Code reads from the launch
+    # environment only, are ignored from every file." Not probed.
+    "CLAUDE_CODE_STRICT_INLINE_SHELL_RM_PROMPT", "CLAUDE_CODE_DISABLE_ULTRAREVIEW_TRUST_CHECK",
+    # Read 2026-12-09, same sentence of the settings reference: `CLAUDE_CODE_ATTRIBUTION_PROJECT` and
+    # `CLAUDE_CODE_DISABLE_UNCHECKED_ACTIONS_ERROR` are "ignored from every file" (to name a Project
+    # in a settings file: the `attributionProject` key). Not probed.
+    "CLAUDE_CODE_ATTRIBUTION_PROJECT", "CLAUDE_CODE_DISABLE_UNCHECKED_ACTIONS_ERROR",
 })

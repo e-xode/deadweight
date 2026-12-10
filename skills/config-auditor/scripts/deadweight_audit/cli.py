@@ -11,7 +11,7 @@ from pathlib import Path
 from .catalog import CHECKS
 from .context import AuditContext
 from .floor import check_floor, set_floor
-from .identity import audit_sha
+from .identity import OUTPUT_SCHEMA, audit_sha, plugin_version
 from .layout import (
     LIBRARY_MIN_SKILLS,
     apply_layout,
@@ -25,6 +25,14 @@ from .repo import tracked_paths
 from .report import ROLLUP_AFTER, Report, print_text_report
 
 
+class _Version(argparse.Action):
+    """`--version`: computed when asked, not on every run (the sha reads the whole package)."""
+
+    def __call__(self, parser, namespace, values, option_string=None):
+        print(f"deadweight {plugin_version()} (auditor {audit_sha()})")
+        parser.exit(0)
+
+
 def main(argv: list[str]) -> int:
     # Windows writes a piped stdout in the ANSI code page (cp1252), which has no
     # `➜` a finding may quote from an audited file: the first one raised UnicodeEncodeError and the text report died on it. Measured on a
@@ -33,6 +41,8 @@ def main(argv: list[str]) -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description="Audit Claude configuration.")
+    parser.add_argument("--version", action=_Version, nargs=0,
+                        help="Print the plugin version and the auditor's sha, then exit")
     parser.add_argument("--root", default=".", help="Repository root (default: cwd)")
     parser.add_argument("--json", action="store_true", help="Output JSON instead of text")
     parser.add_argument("--all", action="store_true",
@@ -195,6 +205,8 @@ def main(argv: list[str]) -> int:
 
     if args.json:
         out = {
+            "schema": OUTPUT_SCHEMA,
+            "plugin_version": plugin_version(),
             "checks_executed": len(CHECKS),
             "layout": layout,
             "audit_sha": audit_sha(),

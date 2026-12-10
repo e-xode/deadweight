@@ -83,6 +83,47 @@
    ]
   },
   {
+   "id": "29-listing-under-ceiling",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "29-listing-budget-derived",
+     "ERROR",
+     0
+    ],
+    [
+     "29-listing-budget-derived",
+     "INFO",
+     1
+    ]
+   ]
+  },
+  {
+   "id": "29-message-project-only",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "29-listing-budget-derived",
+     "INFO",
+     1
+    ]
+   ],
+   "forbidden_messages": [
+    [
+     "29-listing-budget-derived",
+     "^(?!.*Project only: this counts the skills and commands of this repository)"
+    ]
+   ]
+  },
+  {
    "id": "29-overrides-in-settings-local",
    "files": {
     "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",

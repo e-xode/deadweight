@@ -11,7 +11,7 @@ from ..context import AuditContext
 from ..parsing.frontmatter import parse_frontmatter
 from ..repo import readable_files, git_ignores, git_tracked
 from ..report import Report
-from ..vocabulary.frontmatter import AUTO_COMPACT_WINDOW_MAX, AUTO_COMPACT_WINDOW_MIN
+from ..vocabulary.frontmatter import AUTO_COMPACT_WINDOW_MIN
 from ..vocabulary.hooks import HOOK_PROJECT_DIR_VARS
 from ..vocabulary.settings import (
     ENV_IGNORED_EVERYWHERE,
@@ -302,16 +302,16 @@ def check_settings_semantics(ctx: AuditContext, report: Report) -> None:
             for var in sorted(env_all):
                 why = _env_ignored(var, env_all[var])
                 if why:
-                    where = ("any settings file: Claude Code reads it from the launch environment only, or sets it itself"
+                    where = ("Claude Code reads it from the launch environment only, or sets it itself"
                              if why == "everywhere" else
-                             "your shell, user settings, a `--settings` file or managed settings")
+                             "it takes effect from your shell, user settings, a `--settings` file or managed settings only")
                     report.add("24-settings-scope", "ERROR",
                                f"'env.{var}' in '{name}' is dropped: " +
                                ("no settings file can set it" if why == "everywhere" else
                                 "project and local settings cannot set it (a repository should not control it)") +
-                               f". It takes effect from {where} only. The warning is in `claude --debug` (an interactive session also notes the telemetry "
-                               "group); a `-p` run shows none (settings-reference, \"Variables Claude Code ignores in env\"; "
-                               "measured 2026-11-05 on 2.1.318).",
+                               f". {where[0].upper() + where[1:]}" +
+                               " (settings-reference, \"Variables Claude Code ignores in env\"). The warning in `claude --debug` was measured "
+                               "2026-11-05 on 2.1.318 for other variables of these lists, not for each one.",
                                str(path))
         if shared:
             for key in ("enableAllProjectMcpServers", "enabledMcpjsonServers"):
@@ -522,9 +522,11 @@ def check_settings_semantics(ctx: AuditContext, report: Report) -> None:
 def _check_auto_compact_window(report: Report, data: dict, name: str, path: Path) -> None:
     """`autoCompactWindow` outside its documented type and range (external audit 2026-10-17, E-00).
 
-    settings-reference: "number of tokens, from `100000` to `1000000`" at the top level, and
-    the same "or `\"auto\"`" under `modelSettings.<model>`. The page does not say what Claude
-    Code does with another value in a settings file, so this is a NOTICE that says only that.
+    settings-reference: "number of tokens, at least `100000`. Claude Code caps the value at your
+    model's context window" at the top level, and "a token count of `100000` or more, or `\"auto\"`"
+    under `modelSettings.<model>` (read 2026-11-22; until then the page also gave `1000000` as the
+    top). The page does not say what Claude Code does with a value below the floor in a settings
+    file, so this is a NOTICE that says only that.
     """
     found = [("autoCompactWindow", data.get("autoCompactWindow"), False)] if "autoCompactWindow" in data else []
     ms = data.get("modelSettings")
@@ -536,12 +538,12 @@ def _check_auto_compact_window(report: Report, data: dict, name: str, path: Path
         if auto_ok and value == "auto":
             continue
         if (isinstance(value, (int, float)) and not isinstance(value, bool)
-                and AUTO_COMPACT_WINDOW_MIN <= value <= AUTO_COMPACT_WINDOW_MAX):
+                and value >= AUTO_COMPACT_WINDOW_MIN):
             continue
         report.add("24-settings-value", "NOTICE",
                    f"'{key}: {json.dumps(value)}' in '{name}' is not what the settings reference "
-                   f"documents: a number of tokens from {AUTO_COMPACT_WINDOW_MIN} to "
-                   f"{AUTO_COMPACT_WINDOW_MAX}" + (", or \"auto\"" if auto_ok else "")
+                   f"documents: a number of tokens, at least {AUTO_COMPACT_WINDOW_MIN}"
+                   + (", or \"auto\"" if auto_ok else "")
                    + ". The page does not say what Claude Code does with this value "
                    "(settings-reference).", str(path))
 

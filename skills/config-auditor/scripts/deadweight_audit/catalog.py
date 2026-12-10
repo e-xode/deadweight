@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import re
 
-from .identity import instrument_files
+from .identity import instrument_source
 
 
 # CHECK IDS ARE A PUBLIC API. A consuming project names them in its
@@ -112,9 +112,11 @@ def known_check_ids() -> set[str]:
     and it would fail in the direction that hurts - silently accepting an
     exemption for a check that no longer exists.
     """
+    # The canonical text the sha covers (0.38.0): an id quoted in a comment or a docstring is
+    # not emitted, and a comment must not move what this returns under an unchanged sha.
     try:
-        src = "".join(f.read_text(encoding="utf-8") for f in instrument_files())
-    except OSError:
+        src = instrument_source()
+    except (OSError, UnicodeDecodeError):
         return set()
     # `\d{2}[a-z]?`: `08b-agent-description` is emitted, and an exemption naming it was
     # reported as never emitted while it excused the finding.

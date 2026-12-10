@@ -390,6 +390,31 @@
    ]
   },
   {
+   "id": "33-single-description",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "33-description-overlap",
+     "INFO",
+     1
+    ],
+    [
+     "33-description-overlap",
+     "NOTICE",
+     0
+    ],
+    [
+     "33-description-overlap",
+     "WARN",
+     0
+    ]
+   ]
+  },
+  {
    "id": "33-typographic-apostrophe",
    "files": {
     "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",

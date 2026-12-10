@@ -1,7 +1,11 @@
 {
-  "date": "2026-11-14",
+  "schema": 1,
+  "plugin_version": "0.38.0",
+  "date": "2026-12-10",
   "layout": "plugin",
-  "audit_sha": "d01d0ca0",
+  "audit_sha": "be3e16ce",
+  "logic_sha": "2085eafb",
+  "vocabulary_sha": "144c3b7c",
   "errors": 0,
   "warnings": 0,
   "error_ids": [],

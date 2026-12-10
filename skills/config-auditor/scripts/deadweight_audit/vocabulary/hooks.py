@@ -17,6 +17,10 @@ KNOWN_HOOK_EVENTS = frozenset({
     "WorktreeCreate", "WorktreeRemove", "PreCompact", "PostCompact",
     "PreModelSwitch", "PostModelSwitch", "Elicitation", "ElicitationResult",
     "SessionEnd",
+    # "Before a skill's injected shell command runs. Can block the command" (hooks, read
+    # 2026-12-09); "Requires Claude Code v2.1.332 or later" - an earlier version warns "Unknown
+    # hook event ... was ignored" at each interactive start.
+    "PreSkillShellCommand",
 })
 
 
@@ -55,9 +59,12 @@ HOOK_TYPE_FIELDS = {"command": ("command",), "http": ("url",), "mcp_tool": ("ser
                     "prompt": ("prompt",), "agent": ("prompt",)}
 
 
-# "Only evaluated on tool events ... On other events, a hook with `if` set never runs."
+# "Only evaluated on `PreToolUse`, `PostToolUse`, `PostToolUseFailure`, `PermissionRequest`,
+# `PermissionDenied`, and `PreSkillShellCommand`. On other events, a hook with `if` set doesn't
+# run" (hooks, common fields, read 2026-12-09; the page said "tool events" with a list of five
+# until then).
 HOOK_TOOL_EVENTS = {"PreToolUse", "PostToolUse", "PostToolUseFailure", "PermissionRequest",
-                    "PermissionDenied"}
+                    "PermissionDenied", "PreSkillShellCommand"}
 
 
 # Handler types each event runs; an unsupported one "Claude Code skips" (hooks, § prompt-
@@ -67,17 +74,20 @@ _CMD_HTTP_MCP = frozenset({"command", "http", "mcp_tool"})
 
 HOOK_EVENT_TYPES = {
     "PermissionRequest": frozenset({"command", "http", "mcp_tool", "prompt"}),
-    "SessionStart": frozenset({"command", "mcp_tool"}), "Setup": frozenset({"command", "mcp_tool"}),
+    # "`Setup` supports only `command` hooks. `SessionStart` supports only `command` and `mcp_tool`
+    # hooks"; "A `type: \"mcp_tool\"` hook on `Setup` is always skipped" (hooks, read 2026-11-22).
+    "SessionStart": frozenset({"command", "mcp_tool"}), "Setup": frozenset({"command"}),
     **{e: _CMD_HTTP_MCP for e in (
         "ConfigChange", "CwdChanged", "DirectoryAdded", "Elicitation", "ElicitationResult",
         "FileChanged", "InstructionsLoaded", "MessageDisplay", "Notification", "PostCompact",
-        "PostModelSwitch", "PreCompact", "PreModelSwitch", "SessionEnd", "StopFailure",
+        "PostModelSwitch", "PreCompact", "PreModelSwitch", "PreSkillShellCommand", "SessionEnd",
+        "StopFailure",
         "SubagentStart", "WorktreeCreate", "WorktreeRemove")},
 }
 
 
-# `onFailure` (2.1.295+): "continue", the default, or "block", on a `command` or `http`
-# hook. "The field has no effect on these hooks: Stop, SubagentStop, TaskCompleted, and
+# `onFailure` (2.1.295+): "continue", the default, or "block", on a `command`, `http` or
+# `mcp_tool` hook (`mcp_tool`: 2.1.328+, read 2026-11-22). "The field has no effect on these hooks: Stop, SubagentStop, TaskCompleted, and
 # TeammateIdle hooks [...] Background command hooks: command hooks that set `async` or
 # `asyncRewake`" (hooks, Block the action when a hook fails, read 2026-10-17).
 HOOK_ONFAILURE_VALUES = ("continue", "block")

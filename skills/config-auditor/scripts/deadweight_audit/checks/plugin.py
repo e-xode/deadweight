@@ -6,7 +6,7 @@ import os
 import re
 from pathlib import Path
 
-from ..identity import instrument_files
+from ..identity import instrument_source
 from ..context import AuditContext
 from ..parsing.frontmatter import frontmatter_keys, parse_frontmatter
 from ..parsing.markdown import FENCE_RE, fenced_spans, in_spans
@@ -34,16 +34,19 @@ def check_documented_flags(ctx: AuditContext, report: Report) -> None:
     # otherwise the running one. Its flags are declared in the package, not in audit.py.
     scripts = root / ctx.skills_dir / "config-auditor" / "scripts"
     own_copy = (scripts / "audit.py").is_file()
+    # None: the running auditor, canonicalised once per process (identity._own_source).
     sources = ([scripts / "audit.py"] + sorted((scripts / "deadweight_audit").rglob("*.py"))
-               if own_copy else instrument_files())
+               if own_copy else None)
     # Elsewhere, `audit.py` alone may be the project's own script, which this check never
     # reads: its real flags were reported against this auditor's. Only a line naming this
     # auditor's path (`config-auditor/scripts/audit.py`) is checked there.
     invoke_re = (r"(?<![\w.-])audit\.py\b" if own_copy
                  else r"config-auditor/scripts/audit\.py\b")
+    # Canonical text (0.38.0): a flag named in a comment is not declared, and the sha, which
+    # ignores comments, must cover everything this reads.
     try:
-        src = "".join(f.read_text(encoding="utf-8") for f in sources)
-    except OSError:
+        src = instrument_source(sources)
+    except (OSError, UnicodeDecodeError):
         return
     declared_flags = set(re.findall(r'add_argument\(\s*"(--[a-z0-9-]+)"', src))
     if not declared_flags:
@@ -125,9 +128,13 @@ def check_plugin_vars_in_project(ctx: AuditContext, report: Report) -> None:
 # `experimental.themes` and `experimental.monitors` too, and `themes` / `monitors` at the top
 # level, which "still load, with a `claude plugin validate` warning". `experimental.evals` is
 # "not a component path". Validate refuses `themes/` without `./` and a `..` in `monitors`
-# (claude plugin validate, 2.1.302, 2026-10-17).
+# (claude plugin validate, 2.1.302, 2026-10-17). `types` (a mod's `.d.ts`, Type "Path",
+# plugins/manifest-reference, read 2026-11-22): measured with claude plugin validate 2.1.330,
+# `"types": "state.d.ts"` -> "types: Invalid string: must start with \"./\"", and `../state.d.ts`
+# -> "types must stay inside the plugin directory". `experimental.evals` stays out: "isn't a
+# component path, so the rules in this section don't cover it" (`quality/evals` validates).
 PLUGIN_PATH_FIELDS = ("skills", "agents", "commands", "hooks", "mcpServers", "outputStyles",
-                      "lspServers", "workflows", "themes", "monitors",
+                      "lspServers", "workflows", "themes", "monitors", "types",
                       "experimental.themes", "experimental.monitors")
 
 
@@ -139,7 +146,7 @@ def check_plugin_manifest(ctx: AuditContext, report: Report) -> None:
         if (cp / d).exists():
             report.add("44-plugin-layout", "ERROR",
                        f".claude-plugin/{d}/ is not loaded: component directories belong at the "
-                       "plugin root, not inside .claude-plugin/ (plugins-reference).",
+                       "plugin root, not inside .claude-plugin/ (plugins/manifest-reference).",
                        str(cp / d))
     manifest = cp / "plugin.json"
     try:
@@ -163,12 +170,12 @@ def check_plugin_manifest(ctx: AuditContext, report: Report) -> None:
             if key == "agents" and not v.endswith(".md"):
                 report.add("44-plugin-path", "ERROR",
                            f"plugin.json 'agents': '{v}' - agents entries must be .md files; "
-                           "\"Directories aren't accepted\" (plugins-reference).", str(manifest))
+                           "\"Directories aren't accepted\" (plugins/manifest-reference).", str(manifest))
                 continue
             if not v.startswith("./"):
                 report.add("44-plugin-path", "ERROR",
                            f"plugin.json '{key}': '{v}' - every component path must be relative "
-                           "and start with './' (plugins-reference).", str(manifest))
+                           "and start with './' (plugins/manifest-reference).", str(manifest))
                 continue
             try:
                 inside = (root / v).resolve().is_relative_to(root.resolve())
@@ -177,7 +184,7 @@ def check_plugin_manifest(ctx: AuditContext, report: Report) -> None:
             if not inside:
                 report.add("44-plugin-path", "ERROR",
                            f"plugin.json '{key}': '{v}' escapes the plugin directory, and that "
-                           "component does not load (plugins-reference).", str(manifest))
+                           "component does not load (plugins/manifest-reference).", str(manifest))
     # Each default folder holds its own kind of file (plugins-reference, standard layout):
     # Markdown for agents, commands and output styles, `.js` workflows, JSON themes. Every
     # folder was globbed for `*.md`, so the workflow and theme branches could never fire.
@@ -216,8 +223,8 @@ def check_plugin_manifest(ctx: AuditContext, report: Report) -> None:
                     and e.get("version") and e["version"] != data["version"]):
                 report.add("44-plugin-version", "WARN",
                            f"marketplace.json says {e['version']}, plugin.json says "
-                           f"{data['version']}: Claude Code always uses plugin.json, without a "
-                           "warning (plugins-reference).", str(market))
+                           f"{data['version']}: plugin.json takes precedence, and only `claude plugin "
+                           "validate` warns (plugins/marketplace-reference).", str(market))
 
 
 # --- Commands, rules, CLAUDE.md companions -----------------------------------

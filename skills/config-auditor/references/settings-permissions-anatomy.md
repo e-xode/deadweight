@@ -68,8 +68,8 @@ A key outside its scope is ignored; the table is not reproduced here, audit.py c
   (settings-reference), "which a repository can't turn on" (sandboxing). In a project file it is
   `24-settings-scope`'s (ERROR), not check 50's. `axScreenReader` is the same: "Claude Code ignores the key in project
   and local settings" (settings-reference; accessibility, "project settings can't turn it on").
-- **`24-settings-value`** (NOTICE) — `autoCompactWindow` not "a number of tokens from `100000` to
-  `1000000`" (or `"auto"` per model) [doc]; the effect of another value is not documented.
+- **`24-settings-value`** (NOTICE) — `autoCompactWindow` not "number of tokens, at least `100000`" (or
+  `"auto"` per model; above the model's window the value is capped, so it is not reported) [doc]; the effect of another value is not documented.
 - [doc] Hiding all commit and PR attribution: `"attribution": false` since 2.1.281; earlier
   versions reject it and skip the **whole** settings file that holds it, so a file read by older
   versions too keeps the object form, all three fields: `"attribution": {"commit": "", "pr": "",

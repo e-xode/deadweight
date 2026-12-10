@@ -301,8 +301,9 @@ def check_other_tools(ctx: AuditContext, report: Report) -> None:
                 and base_name not in ("AGENTS.md", "CLAUDE.md"):
             report.add("55-cursor-rule-ignored", "WARN",
                        f"'{rel}' is a plain .md in .cursor/rules/: \"ignored by the rules system "
-                       "because it has no frontmatter\" (Cursor rules). Rename it .mdc with a "
-                       "frontmatter, or move it to AGENTS.md.", str(path))
+                       "because it has no frontmatter\" in the Agents Window (Grok Build, formerly "
+                       "Cursor); its Terminal UI reads it. Rename it .mdc with a frontmatter, or "
+                       "move it to AGENTS.md, which both surfaces read.", str(path))
             continue
         if not rel.endswith(".mdc"):
             continue

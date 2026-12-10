@@ -137,6 +137,22 @@
    ]
   },
   {
+   "id": "44-plugin-agent-built-in-name-witnesses",
+   "files": {
+    ".claude-plugin/plugin.json": "{\"name\": \"shop-kit\", \"version\": \"1.0.0\", \"description\": \"Shop kit.\"}",
+    "agents/shop-fetch.md": "---\nname: shop-fetch\ndescription: Fetch shop pages for review.\n---\n\nCorps.\n",
+    "commands/run.md": "---\ndescription: Run the shop fetch.\n---\n\n`subagent_type: \"shop-fetch\"`.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "44-plugin-agent-bare-name",
+     "NOTICE",
+     1
+    ]
+   ]
+  },
+  {
    "id": "44-plugin-agent-by-bare-name",
    "files": {
     ".claude-plugin/plugin.json": "{\"name\": \"shop-kit\", \"version\": \"1.0.0\", \"description\": \"Shop review kit.\"}",
@@ -151,6 +167,22 @@
      "44-plugin-agent-bare-name",
      "NOTICE",
      2
+    ]
+   ]
+  },
+  {
+   "id": "44-plugin-agent-named-like-built-in-web-fetch",
+   "files": {
+    ".claude-plugin/plugin.json": "{\"name\": \"shop-kit\", \"version\": \"1.0.0\", \"description\": \"Shop kit.\"}",
+    "agents/web-fetch.md": "---\nname: web-fetch\ndescription: Fetch shop pages for review.\n---\n\nCorps.\n",
+    "commands/run.md": "---\ndescription: Run the shop fetch.\n---\n\n`subagent_type: \"web-fetch\"`.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "44-plugin-agent-bare-name",
+     "NOTICE",
+     0
     ]
    ]
   },
@@ -196,6 +228,22 @@
    ]
   },
   {
+   "id": "44-plugin-agent-zero-witnesses",
+   "files": {
+    ".claude-plugin/plugin.json": "{\"name\": \"shop-kit\", \"version\": \"1.0.0\", \"description\": \"Shop review kit.\"}",
+    "agents/reviewer.md": "---\nname: reviewer\ndescription: Review shop code changes for correctness before merge.\n---\n\nCorps.\n",
+    "commands/run.md": "---\ndescription: Run the shop review.\n---\n\n`subagent_type: \"shop-kit:reviewer\"`, `subagent_type: general-purpose`, `subagent_type: host-auditor`.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "44-plugin-agent-bare-name",
+     "NOTICE",
+     0
+    ]
+   ]
+  },
+  {
    "id": "44-skills-dot",
    "files": {
     ".claude-plugin/plugin.json": "{\"name\": \"shop-kit\", \"version\": \"1.0.0\", \"skills\": \".\"}\n",
@@ -222,6 +270,38 @@
      "44-plugin-path",
      "ERROR",
      1
+    ]
+   ]
+  },
+  {
+   "id": "44-types-path-without-dot",
+   "files": {
+    ".claude-plugin/plugin.json": "{\n  \"name\": \"shop-kit\",\n  \"version\": \"1.2.0\",\n  \"types\": \"state.d.ts\"\n}",
+    "skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    "state.d.ts": "export type State = {};\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "44-plugin-path",
+     "ERROR",
+     1
+    ]
+   ]
+  },
+  {
+   "id": "44-types-path-witnesses",
+   "files": {
+    ".claude-plugin/plugin.json": "{\n  \"name\": \"shop-kit\",\n  \"version\": \"1.2.0\",\n  \"types\": \"./state.d.ts\",\n  \"experimental\": {\n    \"evals\": \"quality/evals\"\n  }\n}",
+    "skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    "state.d.ts": "export type State = {};\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "44-plugin-path",
+     "ERROR",
+     0
     ]
    ]
   },

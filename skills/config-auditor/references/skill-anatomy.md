@@ -27,7 +27,7 @@ visibility levers, lifecycle) live in [skill-runtime-mechanisms.md](./skill-runt
 passed with `--add-dir`, the managed-settings directory, and `<plugin>/skills/<name>/SKILL.md`
 ([skills § Choose where skills load](https://code.claude.com/docs/en/skills)). A plugin manifest is
 optional: without one, components are auto-discovered in their default folders
-([plugins-reference](https://code.claude.com/docs/en/plugins-reference)).
+([plugins-reference](https://code.claude.com/docs/en/plugins/manifest-reference)).
 
 Consequences:
 

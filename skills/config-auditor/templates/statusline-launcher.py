@@ -1,4 +1,4 @@
-"""Status line launcher, written by `deadweight --setup-statusline`. Carries no display logic.
+"""Status line launcher, written by `scripts/deadweight --setup-statusline` (the plugin's). Carries no display logic.
 
 It runs the status line template of the deadweight plugin INSTALLED for this project.
 Until 0.13.1 the setup copied the template itself into the project, and a copy stays at
@@ -79,7 +79,7 @@ def plugin_file(relative):
     return None
 
 
-# `--measure` is what the SessionStart hook that `deadweight --setup-statusline` writes into the
+# `--measure` is what the SessionStart hook that `scripts/deadweight --setup-statusline` writes into the
 # project's own settings runs. The plugin cannot declare that hook itself: the plugin directory
 # accepts hooks of type `command` only from verified organizations (0.33.0 was refused for it).
 # The launcher is the one place that already knows where the installed plugin is.

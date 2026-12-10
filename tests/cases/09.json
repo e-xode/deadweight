@@ -128,6 +128,21 @@
    ]
   },
   {
+   "id": "09-agents-table-up-to-date",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n\n## Agents directory\n\n| Agent | When |\n| --- | --- |\n| `shop-qa` | Review checkout changes. |\n",
+    ".claude/agents/shop-qa.md": "---\nname: shop-qa\ndescription: Review shop code changes for correctness before merge. Do not use for writing code.\n---\n\nReview.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "09-claude-md-agent-missing",
+     "WARN",
+     0
+    ]
+   ]
+  },
+  {
    "id": "09-agents-table-without-outer-pipes",
    "files": {
     "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n\n## Agents directory\n\nDomain | Agent | Model\n--- | --- | ---\nPayments | `shop-pay` | sonnet\nQA | `shop-qa-typo` | haiku\n",

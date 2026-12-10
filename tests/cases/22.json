@@ -148,6 +148,28 @@
    ]
   },
   {
+   "id": "22-glob-under-ignored-path",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/rules/shop-reports.md": "---\npaths:\n  - \"generated/**\"\n---\nKeep reports short.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "22-rule-glob-match",
+     "NOTICE",
+     1
+    ],
+    [
+     "22-rule-glob-match",
+     "WARN",
+     0
+    ]
+   ],
+   "gitignore": "generated/\n"
+  },
+  {
    "id": "22-glob-under-tracked-build-folder",
    "files": {
     "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",

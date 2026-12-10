@@ -17,6 +17,26 @@
      1
     ]
    ]
+  },
+  {
+   "id": "30-plugin-cost-under-threshold",
+   "files": {
+    ".claude-plugin/plugin.json": "{\n  \"name\": \"shop-kit\",\n  \"version\": \"1.2.0\"\n}",
+    "skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "30-plugin-cost",
+     "INFO",
+     1
+    ],
+    [
+     "30-plugin-cost",
+     "NOTICE",
+     0
+    ]
+   ]
   }
  ]
 }

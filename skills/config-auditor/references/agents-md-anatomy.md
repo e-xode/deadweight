@@ -31,8 +31,8 @@ Verified against the docs on 2026-09-28.
 | OpenAI Codex | Yes | Concatenates root → cwd; the closer file appears later, so it has the last word | `project_doc_max_bytes`, 32 KiB by default | `AGENTS.override.md`, at each level |
 | GitHub Copilot (cloud coding agent) | Yes | Nearest file in the directory tree wins | Not documented | Not documented |
 | GitHub Copilot CLI | Yes | Root, cwd, intermediate and nested directories are combined; no defined precedence | Not documented | Not documented |
-| Cursor (editor) | Yes | Nested files combine with parent directories, most specific wins | Not documented | Not documented |
-| Cursor CLI | Yes, root only | No precedence stated between `AGENTS.md` and the `CLAUDE.md` it also reads at the root | Not documented | Not documented |
+| Cursor (Agents Window of Grok Build) | Yes | Nested files combine with parent directories, most specific wins | Not documented | Not documented |
+| Cursor (Terminal UI of Grok Build) | Yes, in every directory from the repository root down to the working directory | Deeper files take precedence on conflicts; no order stated between `AGENTS.md` and `CLAUDE.md` in one directory | Files loaded in full, no size cap | Not documented |
 | Gemini CLI | No, unless configured | Workspace file plus its parents, then just-in-time files as tools touch other directories | Not documented | Not documented |
 | Claude Code | Only when no `CLAUDE.md`/`.claude/CLAUDE.md`/`CLAUDE.local.md` is on the path — see below | See below | Not documented specifically for `AGENTS.md` | None: `AGENTS.override.md` is on the documented "Not read" list |
 
@@ -52,12 +52,13 @@ The load-bearing quotes behind the surprising cells:
   Copilot CLI reads "the repository root, the current working directory, intermediate directories
   between them, and any directories nested in the path of a file it is working on", and "combines"
   them but "does not define a general precedence order between these files."
-- **Doc.** (https://cursor.com/docs/rules): "Cursor supports AGENTS.md in the project root and
-  subdirectories", and "Instructions from nested AGENTS.md files are combined with parent
+- **Doc.** (https://docs.grok.com/build/agents-window/rules; Cursor, renamed Grok Build): "Grok Build supports
+  AGENTS.md in the project root and subdirectories", and "Instructions from nested AGENTS.md files are combined with parent
   directories, with more specific instructions taking precedence."
-- **Doc.** (https://cursor.com/docs/cli/using): "The CLI also reads AGENTS.md and CLAUDE.md at the
-  project root (if present) and applies them as rules alongside .cursor/rules" — root only in this
-  page, and no order given between the two files.
+- **Doc.** (https://docs.grok.com/build/features/project-rules): "Grok loads rules in this order, with
+  deeper files taking precedence on conflicts" and "A nested AGENTS.md scopes to its subtree" — the
+  Terminal UI reads `AGENTS.md` and `CLAUDE.md` in every directory from the repository root down to
+  the working directory, and no order is given between the two files in one directory.
 - **Doc.** (https://github.com/google-gemini/gemini-cli/blob/main/docs/cli/gemini-md.md): "While
   `GEMINI.md` is the default filename, you can configure this in your `settings.json` file. To
   specify a different name or a list of names, use the `context.fileName` property." A repository that ships an `AGENTS.md` without setting that
@@ -69,15 +70,16 @@ The load-bearing quotes behind the surprising cells:
 `CLAUDE.md` in play:
 
 - "Count, so Claude reads them instead of `AGENTS.md`: a `CLAUDE.md`, `.claude/CLAUDE.md`, or
-  `CLAUDE.local.md` in your working directory or any directory above it."
+  `CLAUDE.local.md` in your working directory or a directory above it" (memory, read 2026-12-09; "any directory" before).
 - "Don't count, and keep loading alongside `AGENTS.md`: your `~/.claude/CLAUDE.md`, your
   organization's managed `CLAUDE.md`, and `.claude/rules/` files."
 
 When none of the three counting files exist:
 
 - "At session start: every `AGENTS.md` and `.claude/AGENTS.md` in your working directory and the
-  directories above it. In an interactive session you see a line such as `no CLAUDE.md found;
-  AGENTS.md loaded: /home/you/repo/AGENTS.md`."
+  directories above it" (memory, read 2026-12-09). The page of 2026-12-09 no longer has the
+  sentence that said an interactive session shows a line such as `no CLAUDE.md found; AGENTS.md
+  loaded: <path>`; whether that line still appears was not checked.
 - "As Claude works in subdirectories: a subdirectory's `AGENTS.md`, when Claude opens a file there
   with the Read tool and that subdirectory has none of the three `CLAUDE.md` files of its own" —
   in the shop repository this is how `api/AGENTS.md` is picked up once Claude reads a file under
@@ -98,7 +100,7 @@ from reading `AGENTS.md` for you."
 | `claude-md-or-agents-md` | "Your `CLAUDE.md` files, or your `AGENTS.md` files when you have no `CLAUDE.md` or `CLAUDE.local.md` in your working directory or above it. This is the default." |
 | `claude-md-and-agents-md` | "Your `CLAUDE.md` and `AGENTS.md` files together, each directory's `CLAUDE.md` files first and its `AGENTS.md` after them." |
 | `claude-md` | "Your `CLAUDE.md` files only." |
-| `managed-only` | "Only your organization's managed `CLAUDE.md` and auto memory at launch. Your project, local, and user `CLAUDE.md` files, your `.claude/rules/` files, and every `AGENTS.md` are left out." |
+| `managed-only` | "Only the managed `CLAUDE.md` and auto memory at launch. Your project, local, and user `CLAUDE.md` files, your `.claude/rules/` files, and every `AGENTS.md` are excluded. A subdirectory's `CLAUDE.md` and `.claude/rules/` files, and path-scoped rules, still load on demand" (memory, read 2026-12-09; the last sentence is new: "left out" before). |
 
 In a settings file, the value sits under the built-in plugin's ID:
 
@@ -132,7 +134,10 @@ telemetry disabled, read `CLAUDE.md` files only."
 
 - **Doc.** (https://code.claude.com/docs/en/memory): "When Claude isn't reading your `AGENTS.md`
   directly, you can still keep it as the one file every tool shares by putting an `@AGENTS.md`
-  import in a `CLAUDE.md` next to it... Claude reads the imported file first, then the rest":
+  import in a `CLAUDE.md` next to it." The page no longer says in which order the imported file and
+  the rest are read (it said so until 2026-12-09);
+  it says "Imported files are expanded and loaded into context alongside the CLAUDE.md that
+  references them" (memory, read 2026-12-09):
 
   ```markdown CLAUDE.md
   @AGENTS.md

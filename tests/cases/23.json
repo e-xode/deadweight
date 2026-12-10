@@ -2,6 +2,44 @@
  "_note": "Labelled cases for the auditor: a fictional repository, and the findings it must produce. Every case was checked by hand - the expected counts are what the configuration IS, not what the auditor happened to say; most come from a false positive found on real repositories, which the case keeps fixed. GENERATED from the maintainer's labelled source, which records where each verdict comes from - do not edit by hand. Fields: files {path: content}, links {path: target}, gitignore, git (init a repository), expected [[check, severity, exact count]], forbidden_messages [[check, regex]], runtime [{file, session_id, load_reason, ts}] (an InstructionsLoaded log given with --runtime), known_failure (a known defect: reported, not failed).",
  "cases": [
   {
+   "id": "23-account-tools-witnesses",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/agents/shop-catalog.md": "---\nname: shop-catalog\ndescription: Review shop code changes for correctness before merge. Do not use for writing code.\ntools: Read, Grep, ListSkilz\n---\n\nReview.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "23-agent-tools",
+     "WARN",
+     1
+    ]
+   ],
+   "forbidden_messages": [
+    [
+     "23-agent-tools",
+     "^(?!.*unknown tool 'ListSkilz')"
+    ]
+   ]
+  },
+  {
+   "id": "23-agent-auto-compact-window-above-1m",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/agents/shop-reviewer.md": "---\nname: shop-reviewer\ndescription: Review shop code changes for correctness before merge. Do not use for writing code.\nautoCompactWindow: 1500000\n---\n\nReview.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "23-agent-frontmatter-keys",
+     "WARN",
+     0
+    ]
+   ]
+  },
+  {
    "id": "23-agent-key-typo",
    "files": {
     "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
@@ -154,6 +192,27 @@
     [
      "23-agent-frontmatter-keys",
      "'autocompactWindow'(?!.*Rename it 'autoCompactWindow')"
+    ]
+   ]
+  },
+  {
+   "id": "23-claude-ai-account-tools",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/agents/shop-catalog.md": "---\nname: shop-catalog\ndescription: Review shop code changes for correctness before merge. Do not use for writing code.\ntools: Read, ListPlugins, ListSkills, SearchPlugins, SearchSkills, SuggestPluginInstall, SuggestSkills\n---\n\nReview.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "23-agent-tools",
+     "WARN",
+     0
+    ],
+    [
+     "23-agent-tools",
+     "ERROR",
+     0
     ]
    ]
   },
@@ -316,6 +375,32 @@
    ]
   },
   {
+   "id": "23-propose-skills-removed-from-subagents",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/agents/shop-catalog.md": "---\nname: shop-catalog\ndescription: Review shop code changes for correctness before merge. Do not use for writing code.\ntools: Read, propose_skills\n---\n\nReview.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "23-agent-tools",
+     "WARN",
+     1
+    ]
+   ],
+   "forbidden_messages": [
+    [
+     "23-agent-tools",
+     "unknown tool"
+    ],
+    [
+     "23-agent-tools",
+     "^(?!.*'propose_skills', which Claude Code removes from every subagent)"
+    ]
+   ]
+  },
+  {
    "id": "23-task-alias-in-tools",
    "files": {
     "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
@@ -456,6 +541,23 @@
      "23-agent-model",
      "NOTICE",
      1
+    ]
+   ]
+  },
+  {
+   "id": "23-valid-permission-modes",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/agents/shop-planner.md": "---\nname: shop-planner\ndescription: Review shop code changes for correctness before merge. Do not use for writing code.\npermissionMode: plan\n---\n\nReview.\n",
+    ".claude/agents/shop-editor.md": "---\nname: shop-editor\ndescription: Review shop code changes for correctness before merge. Do not use for writing code.\npermissionMode: acceptEdits\n---\n\nReview.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "23-agent-permission-mode",
+     "WARN",
+     0
     ]
    ]
   }

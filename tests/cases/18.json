@@ -19,6 +19,22 @@
    ]
   },
   {
+   "id": "18-see-skill-existing-target",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/skills/shop-invoices/SKILL.md": "---\nname: shop-invoices\ndescription: Generate shop invoices: VAT lines, credit notes. Do not use for refunds.\n---\n\nThen refund.\n\n➜ See skill: shop-refunds\n\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "18-see-skill-target",
+     "ERROR",
+     0
+    ]
+   ]
+  },
+  {
    "id": "18-see-skill-to-command",
    "files": {
     "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",

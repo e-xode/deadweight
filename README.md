@@ -62,8 +62,10 @@ plugins for your user, in every project.
   the conversation.
 - Ask "run deadweight" to see the findings for this project, errors first.
 - Ask "check my agent configuration" for a review: the auditor explains each finding and its fix.
-- Run `deadweight --setup-statusline` once to see the count in your status line (`deadweight` is
-  the shell function of [Running the command](#running-the-command): it is not on your `PATH`).
+- Run `deadweight --setup-statusline` once to see the count in your status line.
+
+In this README, **`deadweight` is the shell function defined in [Running the command](#running-the-command)**:
+the plugin puts no command on your `PATH`, and Claude runs the same script by its full path.
 
 All commands and options: [All commands](#all-commands).
 
@@ -133,9 +135,6 @@ or **none** — a repository with no Claude Code configuration, which gets no fi
 
 ## All commands
 
-`deadweight` below is the plugin's `scripts/deadweight`, run by Python: the shell function of
-[Running the command](#running-the-command) in your terminal, the full path when Claude runs it.
-
 | You want | Do |
 | --- | --- |
 | Claude to review the configuration | ask for it — the `deadweight:config-auditor` skill loads when the task is about configuration |
@@ -152,16 +151,16 @@ or **none** — a repository with no Claude Code configuration, which gets no fi
 
 ### Running the command
 
-Since 0.36.0 there is no bare `deadweight` command. Until 0.35.0 it was `bin/deadweight`, which Claude
+Since 0.36.0 the plugin puts no `deadweight` command on the `PATH`. Until 0.35.0 it was `bin/deadweight`, which Claude
 Code puts on the Bash tool's `PATH` while the plugin is enabled; claude.ai does not install a plugin
-that has a top-level `bin/` (plugins-reference, "Executables"; org-sync, "Keep executables out of the
+that has a top-level `bin/` (plugins/manifest-reference, "Executables"; org-sync, "Keep executables out of the
 top-level bin directory"), and Anthropic's plugin directory refused 0.35.0 for it. The file is now
 `scripts/deadweight`, with no `#!` line and no executable bit, and it is run as
 `python3 <plugin root>/scripts/deadweight [option]`.
 
 - **Claude** runs it from the skill, which names it as `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/deadweight"`.
   Claude Code substitutes that variable in a skill's text; it is not set in the environment of the
-  commands Claude runs through Bash (plugins-reference, "Environment variables"), so a Bash command
+  commands Claude runs through Bash (plugins/manifest-reference, "Environment variables"), so a Bash command
   that types it literally gets an empty path.
 - **You**, from your own shell, define it once:
 
@@ -181,6 +180,28 @@ print(max(rows, key=key)["installPath"])')
 
 With several installs listed (one per scope), it runs the highest version, compared number by number
 (0.36.0 above 0.9.0), a pre-release below its release.
+
+In PowerShell, the same function (the Python lines hold no double quote, which Windows PowerShell 5.1
+does not pass intact to a native command):
+
+```powershell
+# $PROFILE
+function deadweight {
+  $pick = @'
+import json,sys
+def key(r):
+    core, _, pre = str(r.get('version', '')).split('+')[0].partition('-')
+    return [int(x) if x.isdigit() else -1 for x in core.split('.')], not pre, pre
+rows=[r for r in json.load(sys.stdin) if r['id'].startswith('deadweight@')]
+print(max(rows, key=key)['installPath'])
+'@
+  $p = claude plugin list --json | python3 -c $pick
+  python3 "$p/scripts/deadweight" @args
+}
+```
+
+Write `python` or `py` instead of `python3` if that is the name your Python answers to. This
+variant has not been run on Windows by the maintainer (0.38.0): report what it does on yours.
 
 ### What your environment adds: `deadweight --environment`
 
@@ -362,6 +383,17 @@ progress. The refusal is a warning, not a failure, so it does not break CI; it p
 side by side and asks you to re-set deliberately. With the same auditor, a check id at ERROR or
 WARN that the floor did not record is named in a `34-floor` warning even when the counts did not
 rise; that warning does not fail CI either.
+
+Since 0.38.0 the fingerprint is taken on the code without its comments, docstrings and blank lines,
+so a release that only rewords a comment keeps your floor. The floor also records its two halves:
+the **logic** and the **vocabulary** (the lists of tools, keys, events and fields the docs give, in
+`deadweight_audit/vocabulary/`). When only the vocabulary changed, `--check-floor` still compares the
+counts and the check ids, and says so: "Degraded comparison: vocabulary changed, logic unchanged" (a
+warning when the counts rose or a new id appeared, a notice otherwise; never a failure, since the
+change may come from the list rather than from your repository). A change of logic still refuses to
+compare. A floor written before 0.38.0 records neither half: the first `--set-floor` with 0.38.0
+adds them. `floor.json` and the `--json` report carry `schema` and `plugin_version`;
+`audit.py --version` prints the plugin version and the auditor's fingerprint.
 
 This repository runs its own ratchet in CI (`.github/workflows/audit.yml`): a repository that ships
 an auditor and does not run it on itself has the exact defect it exists to catch.

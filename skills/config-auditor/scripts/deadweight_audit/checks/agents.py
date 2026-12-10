@@ -18,7 +18,6 @@ from ..report import Report
 from ..vocabulary.frontmatter import (
     AGENT_PERMISSION_MODES,
     AGENT_VALIDATED_KEYS,
-    AUTO_COMPACT_WINDOW_MAX,
     AUTO_COMPACT_WINDOW_MIN,
     PLUGIN_AGENT_IGNORED_KEYS,
 )
@@ -303,20 +302,23 @@ def check_agent_frontmatter_validity(ctx: AuditContext, report: Report, skills: 
                        f"Agent '{entry.stem}' declares bypassPermissions: since 2.1.267 a subagent "
                        "that declares it keeps the main conversation's mode instead (sub-agents).",
                        str(entry))
-        # sub-agents: "a token count from `100000` to `1000000`", and "Write the value as a
-        # plain integer such as `200000`, because in frontmatter Claude Code reads `200k` as 200,
-        # which is outside the allowed range. The subagent still loads and compacts as if the
-        # field were absent." Until 0.26.0, 23 only knew the key (external audit 2026-10-17, E-00).
+        # sub-agents, read 2026-11-22: "a token count of `100000` or more", and "Write the value as
+        # a plain integer such as `200000`, because in frontmatter Claude Code reads `200k` as 200,
+        # which is below the minimum. The subagent still loads and compacts as if the field were
+        # absent." The page no longer gives an upper bound (until then: "to `1000000`"); "the
+        # subagent uses the lowest of the `autoCompactWindow` value, the model's context window,
+        # and the window the variable sets". Until 0.26.0, 23 only knew the key (external audit
+        # 2026-10-17, E-00).
         window = fm.get("autoCompactWindow")
         if window is not None:
             window = window.strip()
             plain = re.fullmatch(r"\d+", window) is not None
-            if not plain or not AUTO_COMPACT_WINDOW_MIN <= int(window) <= AUTO_COMPACT_WINDOW_MAX:
+            if not plain or int(window) < AUTO_COMPACT_WINDOW_MIN:
                 report.add("23-agent-frontmatter-keys", "WARN",
                            f"Agent '{entry.stem}' sets autoCompactWindow: {window or '(empty)'}, "
-                           + ("which is not a plain integer" if not plain else "outside the range")
-                           + f": the field takes a token count from {AUTO_COMPACT_WINDOW_MIN} to "
-                           f"{AUTO_COMPACT_WINDOW_MAX}, and with `200k`, read as 200, \"the subagent "
+                           + ("which is not a plain integer" if not plain else "below the minimum")
+                           + f": the field takes a token count of {AUTO_COMPACT_WINDOW_MIN} or more, "
+                           "and with `200k`, read as 200, \"the subagent "
                            "still loads and compacts as if the field were absent\" (sub-agents). Write "
                            "a plain integer such as 200000; the `claude --debug` log says "
                            "`invalid autoCompactWindow` when the value is ignored.",
@@ -349,7 +351,7 @@ def check_agent_frontmatter_validity(ctx: AuditContext, report: Report, skills: 
             for key in sorted(PLUGIN_AGENT_IGNORED_KEYS & set(frontmatter_keys(text))):
                 report.add("23-agent-frontmatter-keys", "WARN",
                            f"Agent '{entry.stem}' sets '{key}', which Claude Code ignores on an "
-                           "agent shipped by a plugin (plugins-reference).", str(entry))
+                           "agent shipped by a plugin (plugins/components).", str(entry))
 
         for key in frontmatter_keys(text):
             inventory[key] = inventory.get(key, 0) + 1
@@ -397,7 +399,7 @@ def _unknown_agent_key(agent: str, key: str, layout: str = "project") -> str:
     if meant and layout == "plugin" and meant in PLUGIN_AGENT_IGNORED_KEYS:
         return (f"Agent '{agent}' sets '{key}', a misspelling of the documented field '{meant}', "
                 "which Claude Code ignores on an agent shipped by a plugin whatever its spelling "
-                "(plugins-reference): renaming it would not apply it. To use it, the agent must "
+                "(plugins/components): renaming it would not apply it. To use it, the agent must "
                 "be a project or user agent (.claude/agents/).")
     if meant:
         lost = _LOST_EFFECT.get(meant, "its value is not applied")

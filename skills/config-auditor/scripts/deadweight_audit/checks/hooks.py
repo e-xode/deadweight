@@ -363,11 +363,13 @@ def _check_on_failure(report: Report, hook: dict, kind: str, event: str, spot: s
         return
     if value != "block":
         return
-    if kind not in ("command", "http"):
+    # "set `"onFailure": "block"` on a `command`, `http`, or `mcp_tool` hook [...] On `mcp_tool`
+    # hooks, `onFailure` requires v2.1.328 or later" (hooks, read 2026-11-22).
+    if kind not in ("command", "http", "mcp_tool"):
         report.add("35-hooks-shape", "NOTICE",
                    f"{spot} in '{rel}' sets onFailure: \"block\" on a '{kind}' hook: the hooks "
-                   "page documents the field for command and http hooks only, so nothing says a "
-                   "failure of this one blocks the action (hooks).", str(path))
+                   "page documents the field for command, http and mcp_tool hooks only, so nothing "
+                   "says a failure of this one blocks the action (hooks).", str(path))
         return
     if event in HOOK_ONFAILURE_NO_EFFECT_EVENTS:
         why = (f"it has no effect on '{event}', where exit code 2 sends Claude back to work and "
@@ -579,7 +581,7 @@ def _audit_hooks(ctx: AuditContext, report: Report, hooks, rel: str, path: Path,
                     report.add("35-hooks-command", "WARN",
                                f"{spot} in '{rel}' uses ${{CLAUDE_PLUGIN_ROOT}} unquoted in a "
                                "shell-form command: a plugin root with a space splits the "
-                               "path. Wrap it in double quotes (plugins-reference).", str(path))
+                               "path. Wrap it in double quotes (plugins/manifest-reference).", str(path))
                 if not isinstance(command, str) or not command.strip():
                     report.add("35-hooks-shape", "ERROR",
                                f"{spot} in '{rel}' is a command hook with no 'command'.",

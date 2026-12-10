@@ -145,6 +145,24 @@
    ]
   },
   {
+   "id": "02-frontmatter-closed-early-zero-witnesses",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-dashes/SKILL.md": "---\nname: shop-dashes\ndescription: Alpha--Beta handle refunds in the shop checkout for customers.\n---\n\nCorps.\n",
+    ".claude/skills/shop-hr/SKILL.md": "---\nname: shop-hr\ndescription: Handle refunds in the shop checkout for customers.\n---\n\nUn.\n\n---\n\nDeux.\n",
+    ".claude/skills/shop-hr/references/notes.md": "---\ntitle: a---b\n---\n\nNotes.\n",
+    ".claude/rules/shop-plain.md": "Pas de frontmatter ici --- vraiment.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "02-frontmatter-early-close",
+     "WARN",
+     0
+    ]
+   ]
+  },
+  {
    "id": "02-name-optional-in-project",
    "files": {
     "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
@@ -244,6 +262,42 @@
     [
      "02-skill-md-exists",
      "synced"
+    ]
+   ]
+  },
+  {
+   "id": "02-valid-skill-witness",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/skills/shop-invoices/SKILL.md": "---\nname: shop-invoices\ndescription: Format shop invoices as PDF for customers. Do not use for refunds.\ndisable-model-invocation: true\n---\n\nSee `README.md`.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "02-skill-md-exists",
+     "ERROR",
+     0
+    ],
+    [
+     "02-skill-md-exists",
+     "WARN",
+     0
+    ],
+    [
+     "02-skill-unknown-field",
+     "WARN",
+     0
+    ],
+    [
+     "32-skill-name-reserved",
+     "WARN",
+     0
+    ],
+    [
+     "02-frontmatter-block-scalar",
+     "INFO",
+     0
     ]
    ]
   }

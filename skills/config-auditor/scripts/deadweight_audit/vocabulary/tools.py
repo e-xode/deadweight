@@ -8,16 +8,23 @@ import re
 # or field the harness adds becomes a false positive in every project, with no
 # change to this plugin. Each list names its source page; `derive.py` on the
 # maintainer side compares them to the live docs before a release.
-# Source: code.claude.com/docs/en/tools-reference, read 2026-09-23 (46 names). The table
-# still lists TaskOutput, as "Removed in v2.1.277" (2026-10-17): it stays a name the docs
-# know, and every check that grants or approves through it reads TOOL_REMOVED first.
+# Source: code.claude.com/docs/en/tools-reference, read 2026-09-23 (46 names); 53 names read
+# 2026-11-22: ListPlugins, ListSkills, SearchPlugins, SearchSkills, SuggestPluginInstall and
+# SuggestSkills ("Available in the same sessions as `ListPlugins`": a cloud session or the
+# desktop app), REPL ("Runs the JavaScript that Claude writes in Code Mode. Available only when
+# Code Mode is on", tools-reference, read 2026-12-09), and propose_skills ("Available in some cloud sessions"). A name the table lists is
+# not a typo, whatever session it runs in. The table still lists TaskOutput, as "Removed in
+# v2.1.277" (2026-10-17): it stays a name the docs know, and every check that grants or approves
+# through it reads TOOL_REMOVED first.
 KNOWN_TOOLS = {
     "Agent", "Artifact", "AskUserQuestion", "Bash", "CronCreate", "CronDelete", "CronList",
     "Edit", "EndConversation", "EnterPlanMode", "EnterWorktree", "ExitPlanMode",
-    "ExitWorktree", "Glob", "Grep", "ListAgents", "ListMcpResourcesTool", "LSP", "Monitor",
-    "NotebookEdit", "PowerShell", "PushNotification", "Read", "ReadMcpResourceTool",
-    "RemoteTrigger", "ReportFindings", "ScheduleWakeup", "SendFeedback", "SendMessage",
-    "SendUserFile", "ShareOnboardingGuide", "Skill", "SubagentHandback", "TaskCreate",
+    "ExitWorktree", "Glob", "Grep", "ListAgents", "ListMcpResourcesTool", "ListPlugins",
+    "ListSkills", "LSP", "Monitor", "NotebookEdit", "PowerShell", "propose_skills",
+    "PushNotification", "Read", "ReadMcpResourceTool", "RemoteTrigger", "REPL", "ReportFindings",
+    "ScheduleWakeup", "SearchPlugins", "SearchSkills", "SendFeedback", "SendMessage",
+    "SendUserFile", "ShareOnboardingGuide", "Skill", "SubagentHandback", "SuggestPluginInstall",
+    "SuggestSkills", "TaskCreate",
     "TaskGet", "TaskList", "TaskOutput", "TaskStop", "TaskUpdate", "TodoWrite", "ToolSearch",
     "WaitForMcpServers", "WebFetch", "WebSearch", "Workflow", "Write",
 }
@@ -44,11 +51,13 @@ KNOWN_MODEL_TIERS = {"haiku", "sonnet", "opus", "fable", "inherit"}
 
 # The same field "Accepts the same values as the `--model` flag" (sub-agents), and
 # model-config lists more aliases than the five above: `best`, `opusplan`, and the
-# `[1m]` forms (read 2026-10-08). `default` is left out: model-config calls it "Not
-# itself a model alias". Provider names are open-ended - a Bedrock inference profile
+# `[1m]` forms (read 2026-10-08). `default` was left out while model-config called it "Not
+# itself a model alias"; the table of 2026-12-09 no longer says it ("With the `--model` flag or
+# `/model` command, reverts to the runtime default for your account") and the page lists it with
+# `inherit`, `opusplan` and `haiku` as values to set, so it is a known value. Provider names are open-ended - a Bedrock inference profile
 # ARN, a Foundry deployment name, a Vertex version name - so a value outside this
 # vocabulary is not proven wrong.
-KNOWN_MODEL_ALIASES = KNOWN_MODEL_TIERS | {"best", "opusplan"}
+KNOWN_MODEL_ALIASES = KNOWN_MODEL_TIERS | {"best", "default", "opusplan"}
 
 
 def is_documented_model(value: str) -> bool:
@@ -69,10 +78,11 @@ def is_documented_model(value: str) -> bool:
 
 
 # Removed from every subagent "even when listed in the `tools` field" (sub-agents,
-# read 2026-10-08). ExitPlanMode stays when the subagent's permissionMode is `plan`;
-# Agent is removed only at the depth limit, so it is not listed here.
+# read 2026-10-08; `propose_skills` added to the list by 2026-11-22). ExitPlanMode stays when the
+# subagent's permissionMode is `plan`; Agent is removed only at the depth limit, so it is not
+# listed here.
 SUBAGENT_REMOVED_TOOLS = {"AskUserQuestion", "EndConversation", "EnterPlanMode", "ExitPlanMode",
-                          "ScheduleWakeup", "WaitForMcpServers", "Workflow"}
+                          "propose_skills", "ScheduleWakeup", "WaitForMcpServers", "Workflow"}
 
 
 def is_known_tool(entry: str) -> bool:

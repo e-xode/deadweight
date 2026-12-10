@@ -32,8 +32,9 @@ PAGES = HERE / "fixtures" / "drift" / "pages"
 
 def matching() -> dict[str, set[str]]:
     return {
-        "KNOWN_TOOLS": {"Basket", "Checkout", "Refund"},
-        "AGENT_KNOWN_KEYS": {"name", "description", "model", "permissionMode", "cartLimit"},
+        "KNOWN_TOOLS": {"Basket", "Checkout", "Refund", "Voucher", "wish_list"},
+        "AGENT_KNOWN_KEYS": {"name", "description", "model", "permissionMode", "cartLimit",
+                             "autoCompactWindow"},
         "SKILL_KNOWN_KEYS": {"name", "description", "price-hint"},
         "KNOWN_HOOK_EVENTS": {"OrderPlaced", "OrderShipped", "CartEmptied"},
         "KNOWN_MODEL_TIERS": {"small", "large", "inherit"},
@@ -50,6 +51,31 @@ def matching() -> dict[str, set[str]]:
         "SETTINGS_KEYS_USER_MANAGED": {"shopCurrency"},
         "SETTINGS_KEYS_USER_LOCAL_MANAGED": {"shopDrafts"},
         "SETTINGS_KEYS_GLOBAL": {"shopTips"},
+        "TOOL_REMOVED": {"Voucher"},
+        "SUBAGENT_REMOVED_TOOLS": {"Refund", "wish_list"},
+        "KNOWN_MODEL_ALIASES": {"small", "large", "inherit"},
+        "MATCHERLESS_HOOK_EVENTS": {"CartEmptied", "OrderShipped"},
+        "CONTEXT_INJECTING_HOOK_EVENTS": {"OrderPlaced", "CartEmptied"},
+        "HOOK_TOOL_EVENTS": {"OrderPlaced", "OrderShipped"},
+        "HOOK_ONFAILURE_VALUES": {"continue", "refund"},
+        "HOOK_ONFAILURE_NO_EFFECT_EVENTS": {"OrderShipped"},
+        "HOOK_EVENT_TIMEOUT": {"default=60", "OrderPlaced=10", "CartEmptied=5", "OrderShipped=2.5"},
+        "HOOK_EVENT_TYPES_PROSE": {"CartEmptied=command"},
+        "AUTO_COMPACT_WINDOW_BOUNDS": {"min=5000"},
+        "PLUGIN_AGENT_IGNORED_KEYS": {"cartLimit", "hooks"},
+        "SETTINGS_OBJECT_FIELDS": {"shopTheme|primary", "shopTheme|accent"},
+        "SETTINGS_MAP_FIELDS": {"shopTips|tone", "shopTips|limit"},
+        "ENV_IGNORED_PROJECT": {"SHOP_HOME", "SHOP_CACHE", "SHOP_TMP_*", "SHOP_EXPORT_*",
+                                "SHOP_LOG_EXPORTER", "SHOP_METRIC_EXPORTER", "SHOP_LOG_PROMPTS",
+                                "SHOP_AX_*"},
+        "ENV_IGNORED_PROJECT_OTLP_SUFFIXES": {"_URL", "_AUTH_TOKEN"},
+        "ENV_OFF_VALUE_SELECTORS": {"SHOP_LOG_EXPORTER", "SHOP_METRIC_EXPORTER"},
+        "ENV_OFF_VALUE_CONTENT": {"SHOP_LOG_PROMPTS"},
+        "ENV_IGNORED_EVERYWHERE": {"SHOP_REMOTE"},
+        "BUILTIN_OUTPUT_STYLES": {"Default", "Brief"},
+        "PLUGIN_PATH_FIELDS": {"recipes", "hooks", "experimental.coupons", "coupons"},
+        "BUILTIN_AGENTS": {"Scout", "general-shopper", "shop-guide"},
+        "CLAUDE_SLASH": {"basket"},
     }
 
 
@@ -84,6 +110,80 @@ class NoDrift(unittest.TestCase):
         text = (PAGES / "hooks.md").read_text(encoding="utf-8")
         self.assertEqual(drift.bullets_after(text, "Events that support all five hook types"),
                          {"OrderPlaced", "CartEmptied"})
+
+
+class ListsWithoutATable(unittest.TestCase):
+    """The extractors added in 0.38.0, on the fictional pages: what each one must not read."""
+
+    def results(self) -> dict[str, drift.Result]:
+        return by_name(drift.compare(drift.directory_reader(PAGES), matching()))
+
+    def test_a_lowercase_tool_is_read_and_another_table_is_not(self) -> None:
+        # `propose_skills` (tools-reference, 2026-11-22) was invisible to `[A-Z][A-Za-z]+`; the
+        # fields table below the tools (`url`, `secret`) must not become tools in exchange.
+        tools = set(drift.first_column((PAGES / "tools-reference.md").read_text(encoding="utf-8"),
+                                       "| Tool |"))
+        self.assertIn("wish_list", tools)
+        self.assertFalse({"url", "secret", "hook"} & tools)
+
+    def test_env_prefixes_fold_their_examples(self) -> None:
+        text = (PAGES / "settings-reference.md").read_text(encoding="utf-8")
+        found = drift.env_ignored_project(text)
+        self.assertIn("SHOP_AX_*", found)
+        self.assertNotIn("SHOP_AX_READER", found)
+        self.assertNotIn("SHOP_EXPORT_URL", found)
+        self.assertNotIn("SHOP_DRAFTS", found | drift.env_ignored_everywhere(text))
+        self.assertEqual(drift.env_ignored_everywhere(text), {"SHOP_REMOTE"})
+
+    def test_bounds_are_read_in_the_three_wordings(self) -> None:
+        self.assertEqual(drift.bounds("a token count from `100000` to `1000000`"),
+                         {"min=100000", "max=1000000"})
+        self.assertEqual(drift.bounds("number of tokens, at least `100000`"), {"min=100000"})
+        self.assertEqual(drift.bounds("a token count of `100000` or more"), {"min=100000"})
+        self.assertEqual(drift.bounds("a number of tokens"), set())
+
+    def test_a_dropped_upper_bound_is_drift(self) -> None:
+        # The case of 2026-11-22: the docs went from "from 100000 to 1000000" to "at least
+        # 100000"; no ticket said so, and the auditor kept reporting values above 1000000.
+        vocab = matching()
+        vocab["AUTO_COMPACT_WINDOW_BOUNDS"] = {"min=5000", "max=90000"}
+        results = by_name(drift.compare(drift.directory_reader(PAGES), vocab))
+        for name in ("AUTO_COMPACT_WINDOW_SETTINGS", "AUTO_COMPACT_WINDOW_AGENT"):
+            self.assertEqual(results[name].extra, ["max=90000"], name)
+
+    def test_the_depth_limited_tool_and_the_legacy_keys_are_left_out(self) -> None:
+        results = self.results()
+        self.assertEqual(results["SUBAGENT_REMOVED_TOOLS"].docs, 2)    # not `Basket`
+        self.assertEqual(results["PLUGIN_PATH_FIELDS"].ours, 3)        # `coupons` still loads
+        self.assertEqual(results["KNOWN_MODEL_ALIASES"].docs, 2)       # `default`, `[1m]` out
+
+    def test_a_path_the_page_says_is_not_a_component_path_is_left_out(self) -> None:
+        # The case of 2026-11-22: `experimental.evals` has Type "Path", and the page says it
+        # "isn't a component path": the package's path rules must not apply to it.
+        text = (PAGES / "plugins" / "manifest-reference.md").read_text(encoding="utf-8")
+        fields = drift.plugin_path_fields(text)
+        self.assertNotIn("experimental.receipts", fields)
+        self.assertIn("experimental.coupons", fields)
+
+    def test_a_subset_list_counts_only_its_extras(self) -> None:
+        vocab = matching()
+        vocab["CLAUDE_SLASH"] = {"basket", "coupon"}
+        result = by_name(drift.compare(drift.directory_reader(PAGES), vocab))["CLAUDE_SLASH"]
+        self.assertEqual((result.verdict, result.missing, result.extra), ("drift", [], ["coupon"]))
+
+    def test_every_list_reports_a_name_removed_from_the_package(self) -> None:
+        # Mutation: a comparison that cannot see one name go missing compares nothing.
+        for comp in drift.COMPARISONS:
+            vocab = matching()
+            if comp.subset:
+                vocab[comp.vocab_key] = vocab[comp.vocab_key] | {"shopGhost"}
+            else:
+                # Not a name the comparison itself excuses (prose alias, legacy key, `inherit`).
+                gone = max(vocab[comp.vocab_key] - {"storeTheme", "storeLock", "coupons", "inherit"})
+                vocab[comp.vocab_key] = vocab[comp.vocab_key] - {gone}
+            with self.subTest(comp.name):
+                result = by_name(drift.compare(drift.directory_reader(PAGES), vocab))[comp.name]
+                self.assertEqual(result.verdict, "drift")
 
 
 class Drift(unittest.TestCase):
@@ -268,11 +368,73 @@ class DriftLines(unittest.TestCase):
         self.assertEqual(line.count("`") % 2, 0)
 
 
+class ParsingHelpers(unittest.TestCase):
+    """The small readers of the detector, on the wordings the docs use (external review, 2026-12-10)."""
+
+    def test_if_row_is_read_in_both_wordings(self) -> None:
+        old = "Only evaluated on tool events: `OrderPlaced`, `OrderShipped`. On other events x"
+        new = "Only evaluated on `OrderPlaced`, `OrderShipped`, and `CartEmptied`. On other events x"
+        self.assertEqual(drift._only_evaluated_on(old), "`OrderPlaced`, `OrderShipped`")
+        self.assertEqual(drift._only_evaluated_on(new), "`OrderPlaced`, `OrderShipped`, and `CartEmptied`")
+        self.assertEqual(drift._only_evaluated_on("nothing here"), "")
+
+    def test_a_wrapped_bullet_does_not_end_the_list(self) -> None:
+        text = "These go first:\n* `Basket`, ok\n* `Checkout`, which can only end the\n  main conversation\n* `Refund`\n\nAfter."
+        self.assertEqual(drift.bullet_heads(text, "These go first"), {"Basket", "Checkout", "Refund"})
+
+    def test_bounds_reads_a_maximum_in_every_wording(self) -> None:
+        self.assertEqual(drift.bounds("from `100000` to `1000000`"), {"min=100000", "max=1000000"})
+        self.assertEqual(drift.bounds("at least `100000` and at most `1000000`"), {"min=100000", "max=1000000"})
+        self.assertEqual(drift.bounds("`100000` or more, up to `1000000`"), {"min=100000", "max=1000000"})
+        self.assertEqual(drift.bounds("at least `100000`"), {"min=100000"})
+
+    def test_the_family_note_names_its_members_only_when_the_page_says_it(self) -> None:
+        self.assertEqual(drift.env_family_members("see the `ProgramFiles` family"),
+                         {"ProgramFiles(x86)", "ProgramW6432"})
+        self.assertEqual(drift.env_family_members("nothing"), set())
+
+    def test_a_group_the_package_does_not_list_is_not_compared(self) -> None:
+        page = "page"
+        comp = drift.Comparison("L", "p", lambda t: {"listed|a", "listed|b", "unlisted|z"},
+                                ours_groups_only=True)
+        result = drift.compare(lambda _p: page, {"L": {"listed|a"}}, (comp,))[0]
+        self.assertEqual((result.verdict, result.missing, result.extra), ("drift", ["listed|b"], []))
+
+    def test_only_a_cell_that_reads_exactly_no_matcher_support_counts(self) -> None:
+        text = ("| Events | Matcher | Notes |\n| `OrderPlaced` | no matcher support | x |\n"
+                "| `OrderShipped` | no matcher support, but see below | x |\n")
+        comp = next(c for c in drift.COMPARISONS if c.name == "MATCHERLESS_HOOK_EVENTS")
+        self.assertEqual(comp.extract(text), {"OrderPlaced"})
+
+
 class RealPackage(unittest.TestCase):
     def test_every_compared_list_loads_from_the_checkout(self) -> None:
         vocab = drift.load_vocabulary(drift.PLUGIN)
         for comp in drift.COMPARISONS:
-            self.assertTrue(vocab.get(comp.name), comp.name)
+            self.assertTrue(vocab.get(comp.vocab_key), comp.name)
+
+    # Lists of checks/ that hold vocabulary from the docs (the others hold this plugin's own
+    # thresholds or other vendors' names).
+    CHECK_LISTS = ("PLUGIN_PATH_FIELDS", "BUILTIN_AGENTS", "CLAUDE_SLASH")
+
+    def test_every_package_list_is_compared_or_says_why_not(self) -> None:
+        # A list added to the vocabulary without a comparison drifts unseen: 0.37.0 had ten,
+        # and three of them drifted between 2.1.323 and 2.1.330 without any ticket saying so.
+        import importlib
+        import re as _re
+        import types
+        drift.load_vocabulary(drift.PLUGIN)
+        lists = set(self.CHECK_LISTS)
+        for module in ("tools", "hooks", "settings", "frontmatter", "doctrine"):
+            mod = importlib.import_module(f"deadweight_audit.vocabulary.{module}")
+            lists |= {n for n, v in vars(mod).items() if n.isupper() and not n.startswith("_")
+                      and not isinstance(v, (types.ModuleType, types.FunctionType, type, _re.Pattern))}
+        compared = {n for c in drift.COMPARISONS for n in (c.name, c.vocab_key, *c.sources)}
+        self.assertEqual(sorted(lists - compared - set(drift.NOT_COMPARED)), [])
+        self.assertEqual(sorted(set(drift.NOT_COMPARED) & compared), [], "compared and excused")
+        self.assertEqual(sorted(set(drift.NOT_COMPARED) - lists), [], "an excuse for no list")
+        for name, reason in drift.NOT_COMPARED.items():
+            self.assertGreater(len(reason), 20, name)
 
 
 if __name__ == "__main__":

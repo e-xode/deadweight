@@ -2,7 +2,7 @@
 
 > Examples use a fictional online shop (shop-api). Quotes are from the Claude Code documentation;
 > figures are measurements, dated, with the version. Sources:
-> [plugins reference](https://code.claude.com/docs/en/plugins-reference),
+> [plugins reference](https://code.claude.com/docs/en/plugins/manifest-reference),
 > [mods reference](https://code.claude.com/docs/en/plugins/mods/reference),
 > [skills](https://code.claude.com/docs/en/skills), [settings](https://code.claude.com/docs/en/settings),
 > [memory](https://code.claude.com/docs/en/memory), [headless](https://code.claude.com/docs/en/headless).
@@ -30,7 +30,7 @@ about 16,700 tokens; the account's synced skills and plugins about 5,200; 17 MCP
 
 That second and third share are a property of one person's machine, not of the repository: a
 finding about them would differ between two people auditing the same commit, and a floor taken on
-one machine would fail on the other. So **deadweight --environment** is information only. It runs a
+one machine would fail on the other. So **`python3 <plugin root>/scripts/deadweight --environment`** is information only. It runs a
 separate script (scripts/environment.py), raises no ERROR, WARN or NOTICE, is never counted and never
 reaches a floor, and leaves the auditor's sha unchanged.
 
@@ -147,7 +147,7 @@ or CLAUDE_CODE_PLUGIN_DIRS are not read.
 
 ## Measuring beside the estimate
 
-**deadweight --environment --measure** prints the estimate, then runs claude -p four times in the
+**`python3 <plugin root>/scripts/deadweight --environment --measure`** prints the estimate, then runs claude -p four times in the
 project, on Haiku (claude-haiku-5-5; another model only by running scripts/environment.py --model
 directly), with "Reply with the single word OK.":
 

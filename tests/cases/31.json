@@ -428,6 +428,42 @@
      0
     ]
    ]
+  },
+  {
+   "id": "31-valid-overlay",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/audit.local.json": "{\n  \"thresholds\": {\n    \"AGENT_DESCRIPTION_MAX_CHARS\": {\n      \"value\": 1200,\n      \"reason\": \"longer agent descriptions\",\n      \"date\": \"2026-10-17\"\n    }\n  }\n}"
+   },
+   "git": true,
+   "expected": [
+    [
+     "31-overlay-parse",
+     "ERROR",
+     0
+    ],
+    [
+     "31-overlay-threshold",
+     "ERROR",
+     0
+    ],
+    [
+     "31-overlay-threshold",
+     "INFO",
+     1
+    ],
+    [
+     "31-overlay-alias",
+     "NOTICE",
+     0
+    ],
+    [
+     "31-overlay-retired",
+     "NOTICE",
+     0
+    ]
+   ]
   }
  ]
 }

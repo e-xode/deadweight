@@ -9,8 +9,9 @@ from ..parsing.frontmatter import parse_frontmatter
 from ..repo import readable_files
 from ..report import Report
 
+# sub-agents, Built-in subagents (read 2026-11-22: `web-fetch` joined the "Other" table).
 BUILTIN_AGENTS = frozenset({"general-purpose", "Explore", "Plan", "statusline-setup", "claude",
-                            "claude-code-guide"})
+                            "claude-code-guide", "web-fetch"})
 # `subagent_type: x`, `subagent_type: "x"`, `"subagent_type": "x"`, `subagent_type=x`.
 _ASK_RE = re.compile(r"""subagent_type["'`]?\s*[:=]\s*["'`]?([A-Za-z0-9_.:-]+)""")
 TESTED = "2.1.317"

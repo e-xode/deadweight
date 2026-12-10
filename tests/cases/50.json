@@ -118,6 +118,23 @@
    ]
   },
   {
+   "id": "50-claude-p-in-a-fixture-string",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    "scripts/test_parse.py": "SAMPLE = \"claude -p 'review' --allowedTools Read\"\n\n\ndef test_parse():\n    assert SAMPLE.split()[0] == \"claude\"\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "50-security-headless-isolation",
+     "WARN",
+     0
+    ]
+   ],
+   "known_failure": true
+  },
+  {
    "id": "50-command-hook-curl",
    "files": {
     "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",

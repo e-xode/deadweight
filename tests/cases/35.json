@@ -150,6 +150,27 @@
    ]
   },
   {
+   "id": "35-frontmatter-hooks-of-another-tool",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/agents/shop-reviewer.md": "---\nname: shop-reviewer\ndescription: Review shop code changes for correctness before merge. Do not use for writing code.\nhooks:\n  pre:\n    - command: \"echo pre\"\n  post:\n    - command: \"echo post\"\n---\n\nReview.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "35-hooks-event",
+     "WARN",
+     1
+    ],
+    [
+     "35-hooks-event",
+     "ERROR",
+     0
+    ]
+   ]
+  },
+  {
    "id": "35-hook-bare-mcp-matcher",
    "files": {
     "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
@@ -266,6 +287,22 @@
    ]
   },
   {
+   "id": "35-if-on-tool-event",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/settings.json": "{\n  \"hooks\": {\n    \"PreToolUse\": [\n      {\n        \"matcher\": \"Bash\",\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"timeout\": 5,\n            \"command\": \"echo shop\",\n            \"if\": \"Bash(git *)\"\n          }\n        ]\n      }\n    ]\n  }\n}"
+   },
+   "git": true,
+   "expected": [
+    [
+     "35-hooks-if",
+     "ERROR",
+     0
+    ]
+   ]
+  },
+  {
    "id": "35-matcher-all-alternatives-rules",
    "files": {
     "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
@@ -355,6 +392,22 @@
    ]
   },
   {
+   "id": "35-matcher-on-matcherless-event",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/settings.json": "{\n  \"hooks\": {\n    \"Stop\": [\n      {\n        \"matcher\": \"Bash\",\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"timeout\": 5,\n            \"command\": \"echo shop\"\n          }\n        ]\n      }\n    ]\n  }\n}"
+   },
+   "git": true,
+   "expected": [
+    [
+     "35-hooks-matcher",
+     "WARN",
+     1
+    ]
+   ]
+  },
+  {
    "id": "35-matcher-regex-that-matches",
    "files": {
     "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
@@ -439,6 +492,44 @@
    ]
   },
   {
+   "id": "35-mcp-tool-on-setup",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/settings.json": "{\n  \"hooks\": {\n    \"Setup\": [\n      {\n        \"hooks\": [\n          {\n            \"type\": \"mcp_tool\",\n            \"server\": \"shop-policy\",\n            \"tool\": \"check\"\n          }\n        ]\n      }\n    ]\n  }\n}"
+   },
+   "git": true,
+   "expected": [
+    [
+     "35-hooks-shape",
+     "ERROR",
+     1
+    ]
+   ],
+   "forbidden_messages": [
+    [
+     "35-hooks-shape",
+     "^(?!.*'mcp_tool' hook on 'Setup', which runs only command hooks)"
+    ]
+   ]
+  },
+  {
+   "id": "35-mcp-tool-on-setup-witnesses",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/settings.json": "{\n  \"hooks\": {\n    \"SessionStart\": [\n      {\n        \"hooks\": [\n          {\n            \"type\": \"mcp_tool\",\n            \"server\": \"shop-policy\",\n            \"tool\": \"check\"\n          }\n        ]\n      }\n    ]\n  }\n}"
+   },
+   "git": true,
+   "expected": [
+    [
+     "35-hooks-shape",
+     "ERROR",
+     0
+    ]
+   ]
+  },
+  {
    "id": "35-missing-script-after-semicolon",
    "files": {
     "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
@@ -519,6 +610,76 @@
    ]
   },
   {
+   "id": "35-onfailure-block-on-mcp-tool",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/settings.json": "{\n  \"hooks\": {\n    \"PreToolUse\": [\n      {\n        \"hooks\": [\n          {\n            \"type\": \"mcp_tool\",\n            \"server\": \"shop-policy\",\n            \"tool\": \"check\",\n            \"onFailure\": \"block\"\n          }\n        ],\n        \"matcher\": \"Bash\"\n      }\n    ]\n  }\n}"
+   },
+   "git": true,
+   "expected": [
+    [
+     "35-hooks-shape",
+     "NOTICE",
+     0
+    ],
+    [
+     "35-hooks-shape",
+     "WARN",
+     0
+    ],
+    [
+     "35-hooks-shape",
+     "ERROR",
+     0
+    ]
+   ]
+  },
+  {
+   "id": "35-onfailure-block-witnesses",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/settings.json": "{\n  \"hooks\": {\n    \"PreToolUse\": [\n      {\n        \"matcher\": \"Bash\",\n        \"hooks\": [\n          {\n            \"type\": \"prompt\",\n            \"prompt\": \"Is this shop command safe?\",\n            \"onFailure\": \"block\"\n          }\n        ]\n      }\n    ]\n  }\n}"
+   },
+   "git": true,
+   "expected": [
+    [
+     "35-hooks-shape",
+     "NOTICE",
+     1
+    ]
+   ],
+   "forbidden_messages": [
+    [
+     "35-hooks-shape",
+     "^(?!.*on a 'prompt' hook)"
+    ]
+   ]
+  },
+  {
+   "id": "35-onfailure-mcp-tool-on-stop",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/settings.json": "{\n  \"hooks\": {\n    \"Stop\": [\n      {\n        \"hooks\": [\n          {\n            \"type\": \"mcp_tool\",\n            \"server\": \"shop-policy\",\n            \"tool\": \"check\",\n            \"onFailure\": \"block\"\n          }\n        ]\n      }\n    ]\n  }\n}"
+   },
+   "git": true,
+   "expected": [
+    [
+     "35-hooks-shape",
+     "NOTICE",
+     1
+    ]
+   ],
+   "forbidden_messages": [
+    [
+     "35-hooks-shape",
+     "^(?!.*has no effect on 'Stop')"
+    ]
+   ]
+  },
+  {
    "id": "35-onfailure-other-handlers",
    "files": {
     "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
@@ -555,6 +716,33 @@
     ],
     [
      "35-hooks-shape",
+     "ERROR",
+     0
+    ]
+   ]
+  },
+  {
+   "id": "35-pre-skill-shell-command-event",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    "scripts/check.sh": "#!/bin/sh\n",
+    ".claude/settings.json": "{\n  \"hooks\": {\n    \"PreSkillShellCommand\": [\n      {\n        \"matcher\": \"Bash\",\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"command\": \"sh ./scripts/check.sh\"\n          }\n        ]\n      }\n    ]\n  }\n}"
+   },
+   "git": true,
+   "expected": [
+    [
+     "35-hooks-event",
+     "ERROR",
+     0
+    ],
+    [
+     "35-hooks-shape",
+     "ERROR",
+     0
+    ],
+    [
+     "35-hooks-matcher",
      "ERROR",
      0
     ]
@@ -665,6 +853,40 @@
      1
     ]
    ]
+  },
+  {
+   "id": "35-skill-event-zero-witnesses",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-tool/SKILL.md": "---\nname: shop-tool\ndescription: Log shop checkout tool calls while the skill is active.\nhooks:\n  PreToolUse:\n    - hooks:\n        - type: command\n          command: \"echo PreToolUse\"\n---\n\nCorps.\n",
+    ".claude/skills/shop-notify/SKILL.md": "---\nname: shop-notify\ndescription: Notify the shop team while the skill is active.\nhooks:\n  Notification:\n    - hooks:\n        - type: command\n          command: \"echo Notification\"\n---\n\nCorps.\n",
+    ".claude/settings.json": "{\"hooks\": {\"PreCompact\": [{\"hooks\": [{\"type\": \"command\", \"command\": \"echo x\"}]}]}}"
+   },
+   "git": true,
+   "expected": [
+    [
+     "35-hooks-skill-event",
+     "WARN",
+     0
+    ]
+   ]
+  },
+  {
+   "id": "35-status-line-exemption-on-another-script",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/statusline.py": "print('shop context line ' * 400)\n",
+    ".claude/settings.json": "{\"hooks\": {\"SessionStart\": [{\"matcher\": \"startup|resume\", \"hooks\": [{\"type\": \"command\", \"command\": \"python3 \\\"$CLAUDE_PROJECT_DIR\\\"/.claude/statusline.py --measure\", \"timeout\": 20}]}]}}\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "35-hooks-context",
+     "NOTICE",
+     1
+    ]
+   ],
+   "known_failure": true
   },
   {
    "id": "35-status-line-hook",

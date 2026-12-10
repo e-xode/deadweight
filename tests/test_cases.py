@@ -161,6 +161,44 @@ class LabelledCases(unittest.TestCase):
         firing = {c for case in CASES for c, _s, n in case["expected"] if n > 0}
         self.assertEqual(sorted(emitted_ids() - firing - set(self.NOT_FIRED_BY_A_CASE)), [])
 
+    # (id, severity) pairs written literally beside each other in `report.add` that no case can
+    # fire, each with the test that fires it. Ids of NOT_FIRED_BY_A_CASE are exempt at every severity.
+    PAIRS_NOT_FIRED_BY_A_CASE: dict[tuple[str, str], str] = {
+        # A case's runtime log is always written, so it is always readable: the log is missing here.
+        ("57-runtime-log", "NOTICE"): "test_cases.RuntimeLog.test_an_unreadable_log_is_a_notice",
+    }
+
+    def test_every_literal_severity_is_seen_firing(self) -> None:
+        # Per id, the guard above passed while a branch at another severity never ran: on 0.37.0,
+        # eight pairs (07 NOTICE, 08b WARN, 22 NOTICE, 24-settings-statusline ERROR, 35-hooks-event
+        # WARN, 35-hooks-matcher WARN, 43 NOTICE, 57 NOTICE) could be deleted with every test
+        # passing. A severity computed at run time (`house(ctx)`) is not literal and not seen here.
+        replayed = [case for case in CASES if case.get("known_failure") is not True]
+        firing = {(c, s) for case in replayed for c, s, n in case["expected"] if n > 0}
+        unseen = sorted(f"{c} {s}" for c, sevs in emitted_severities().items() for s in sevs
+                        if (c, s) not in firing and c not in self.NOT_FIRED_BY_A_CASE
+                        and (c, s) not in self.PAIRS_NOT_FIRED_BY_A_CASE)
+        self.assertEqual(unseen, [])
+        literal = {(c, s) for c, sevs in emitted_severities().items() for s in sevs}
+        self.assertEqual(sorted(set(self.PAIRS_NOT_FIRED_BY_A_CASE) - literal), [], "stale exemption")
+
+    # Ids no case can hold at 0 without dropping their subject, each with the reason.
+    ALWAYS_REPORTED: dict[str, str] = {
+        "00-layout": "one INFO per audit, whatever the repository holds",
+        "24-settings-keys": "one INFO per settings file read: a zero means no settings file",
+        "31-overlay": "the INFO summary of an overlay that loads: a zero means no overlay",
+    }
+
+    def test_every_emitted_id_is_held_silent_by_a_case(self) -> None:
+        # The mirror of the guard above: an id no case holds at 0 can fire on every valid input
+        # with every test passing - 39 of 133 ids on 0.37.0. A zero next to a near-valid input
+        # is what tells a check that fires from a check that fires everywhere.
+        replayed = [case for case in CASES if case.get("known_failure") is not True]
+        silent = {c for case in replayed for c, _s, n in case["expected"] if n == 0}
+        exempt = set(self.NOT_FIRED_BY_A_CASE) | set(self.ALWAYS_REPORTED)
+        self.assertEqual(sorted(emitted_ids() - silent - exempt), [])
+        self.assertEqual(sorted(set(self.ALWAYS_REPORTED) - emitted_ids()), [], "stale exemption")
+
 
 # (check, severity) pairs held at 0 with no case firing them, each with its reason. Empty: a pair
 # that cannot be fired by a case is not worth an expectation - drop it, or fire it.
@@ -433,6 +471,17 @@ class KnownFailureIsVisible(unittest.TestCase):
                               "expected": [["19-frontmatter-quoting", "WARN", 0]]})
         self.assertEqual(len(result.failures), 1)
         self.assertIn("now passes", result.failures[0][1])
+
+
+class RuntimeLog(unittest.TestCase):
+    def test_an_unreadable_log_is_a_notice(self) -> None:
+        # The NOTICE branch of 57-runtime-log: a corpus case always writes its log, so it is
+        # fired here, with a log that does not exist. Nothing else about runtime is reported.
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "CLAUDE.md").write_text("# shop-api\n", encoding="utf-8")
+            findings = audit(Path(tmp), "--runtime", str(Path(tmp) / "shop-loads.jsonl"))["findings"]
+        hits = [(f["check"], f["severity"]) for f in findings if f["check"].startswith("57-")]
+        self.assertEqual(hits, [("57-runtime-log", "NOTICE")])
 
 
 class UnreadableFile(unittest.TestCase):

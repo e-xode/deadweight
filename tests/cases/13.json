@@ -43,13 +43,13 @@
     [
      "13-no-global-scripts",
      "NOTICE",
-     1
+     2
     ]
    ],
    "forbidden_messages": [
     [
      "13-no-global-scripts",
-     "shop-(key|aws|gcp|otel|files|tasks)\\.sh"
+     "shop-(key|aws|gcp|otel|files)\\.sh"
     ]
    ]
   },
@@ -66,6 +66,45 @@
    "expected": [
     [
      "13-no-global-scripts",
+     "NOTICE",
+     1
+    ]
+   ]
+  },
+  {
+   "id": "13-hook-script-referenced",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/agents/shop-guard.md": "---\nname: shop-guard\ndescription: Review shop code changes for correctness before merge. Do not use for writing code.\nhooks:\n  PreToolUse:\n    - matcher: Bash\n      hooks:\n        - type: command\n          command: \"$CLAUDE_PROJECT_DIR/.claude/scripts/shop-guard.sh\"\n---\n\nReview.\n",
+    ".claude/scripts/shop-guard.sh": "#!/bin/sh\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "13-no-global-scripts",
+     "NOTICE",
+     0
+    ]
+   ]
+  },
+  {
+   "id": "13-removed-subagent-status-line-script",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/scripts/shop-agents.sh": "#!/bin/sh\necho agents\n",
+    ".claude/settings.json": "{\n  \"subagentStatusLine\": {\n    \"type\": \"command\",\n    \"command\": \".claude/scripts/shop-agents.sh\"\n  }\n}"
+   },
+   "git": true,
+   "expected": [
+    [
+     "13-no-global-scripts",
+     "NOTICE",
+     1
+    ],
+    [
+     "24-settings-unknown-key",
      "NOTICE",
      1
     ]
@@ -109,6 +148,28 @@
     [
      "13-no-global-scripts",
      "shop-guard\\.sh"
+    ]
+   ]
+  },
+  {
+   "id": "13-status-line-script-witnesses",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/scripts/shop-status.sh": "#!/bin/sh\necho status\n",
+    ".claude/settings.json": "{\n  \"statusLine\": {\n    \"type\": \"command\",\n    \"command\": \".claude/scripts/shop-status.sh\"\n  }\n}"
+   },
+   "git": true,
+   "expected": [
+    [
+     "13-no-global-scripts",
+     "NOTICE",
+     0
+    ],
+    [
+     "24-settings-unknown-key",
+     "NOTICE",
+     0
     ]
    ]
   }
