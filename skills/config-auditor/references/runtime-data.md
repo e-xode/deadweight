@@ -36,8 +36,9 @@ The hook is the only source that is documented field by field and written for th
 support blocking or decision control", runs asynchronously, and Claude Code "discards
 their JSON output fields" — it costs no context.
 
-What it does not see: it "doesn't fire when Claude reads `AGENTS.md` directly"; it does
-when a `CLAUDE.md` imports `AGENTS.md`. Skills are not instruction files and never appear.
+What it did not see before v2.1.346: it did not fire when Claude read `AGENTS.md` directly.
+"On v2.1.346 or later, the `InstructionsLoaded` event also fires when Claude reads `AGENTS.md`
+directly" (hooks, read 2026-12-22); it also fires when a `CLAUDE.md` imports `AGENTS.md`. Skills are not instruction files and never appear.
 
 ## Recording the log (a hook you place yourself)
 

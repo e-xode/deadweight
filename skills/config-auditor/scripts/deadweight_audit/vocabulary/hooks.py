@@ -21,6 +21,9 @@ KNOWN_HOOK_EVENTS = frozenset({
     # 2026-12-09); "Requires Claude Code v2.1.332 or later" - an earlier version warns "Unknown
     # hook event ... was ignored" at each interactive start.
     "PreSkillShellCommand",
+    # "When an interrupt ends the main conversation's turn" (hooks, read 2026-12-22). Its
+    # matcher is the interrupt source (`user`, `session`, `system`); `async` is ignored on it.
+    "Interrupt",
 })
 
 
@@ -51,8 +54,10 @@ HOOK_DEFAULT_TIMEOUT = 600          # seconds, for `command`, `http` and `mcp_to
 # "Claude Code lowers the command, http, and mcp_tool default to 30 on
 # UserPromptSubmit, PreModelSwitch, and PostModelSwitch, and to 10 on
 # MessageDisplay. SessionEnd hooks share a 1.5-second budget" (hooks, 2026-09-23).
-HOOK_EVENT_TIMEOUT = {"UserPromptSubmit": 30, "PreModelSwitch": 30, "PostModelSwitch": 30,
-                      "MessageDisplay": 10, "SessionEnd": 1.5}
+# The page now says it in a section "Timeouts" ("These events have their own defaults:
+# UserPromptSubmit, Interrupt, PreModelSwitch, and PostModelSwitch: 30 seconds", read 2026-12-22).
+HOOK_EVENT_TIMEOUT = {"UserPromptSubmit": 30, "Interrupt": 30, "PreModelSwitch": 30,
+                      "PostModelSwitch": 30, "MessageDisplay": 10, "SessionEnd": 1.5}
 
 
 HOOK_TYPE_FIELDS = {"command": ("command",), "http": ("url",), "mcp_tool": ("server", "tool"),
@@ -79,7 +84,7 @@ HOOK_EVENT_TYPES = {
     "SessionStart": frozenset({"command", "mcp_tool"}), "Setup": frozenset({"command"}),
     **{e: _CMD_HTTP_MCP for e in (
         "ConfigChange", "CwdChanged", "DirectoryAdded", "Elicitation", "ElicitationResult",
-        "FileChanged", "InstructionsLoaded", "MessageDisplay", "Notification", "PostCompact",
+        "FileChanged", "InstructionsLoaded", "Interrupt", "MessageDisplay", "Notification", "PostCompact",
         "PostModelSwitch", "PreCompact", "PreModelSwitch", "PreSkillShellCommand", "SessionEnd",
         "StopFailure",
         "SubagentStart", "WorktreeCreate", "WorktreeRemove")},

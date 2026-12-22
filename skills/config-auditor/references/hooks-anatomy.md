@@ -60,8 +60,9 @@ Facts that change what a declaration means:
 
 ## Events
 
-[doc] 34 events (`hooks § Hook lifecycle`, table, read 2026-12-09; 33 before `PreSkillShellCommand`). audit.py holds the list in `KNOWN_HOOK_EVENTS`.
+[doc] 35 events (`hooks § Hook lifecycle`, table, read 2026-12-22; 34 before `Interrupt`, 33 before `PreSkillShellCommand`). audit.py holds the list in `KNOWN_HOOK_EVENTS`.
 
+- `Interrupt` [doc]: "When an interrupt ends the main conversation's turn"; the matcher is the interrupt source (`user`, `session` or `system`); `command`, `http` and `mcp_tool` handlers; no decision control ("Output and exit code are ignored, except `terminalSequence`"); `async` is "Ignored on Interrupt"; its timeout default is 30 s. Not checked beyond the name.
 - `PreSkillShellCommand` [doc]: "Before a skill's injected shell command runs. Can block the command"; the matcher is the tool that runs it (`Bash` or `PowerShell`); `command`, `http` and `mcp_tool` handlers; `if` is evaluated on it. "Requires Claude Code v2.1.332 or later": an earlier version opens each interactive session with "Unknown hook event ... was ignored". `PreToolUse` hooks do not fire for injected commands, which is why the event exists. [measured] the 0.37.0 auditor called it "not a hook event: it never fires" (`35-hooks-event` ERROR); the hook was not run.
 
 - **`35-hooks-parse`** — the file is not valid JSON. [doc] In an interactive session this raises a
@@ -79,7 +80,7 @@ Facts that change what a declaration means:
   without notice.] Not covered: sixteen events the probe could not produce, agents
   (the subagents page says all events are supported). Move the hook to `settings.json` or the
   plugin's `hooks/hooks.json`.
-- **`35-hooks-event`** — an event name outside the 33. [doc] It is dropped as a *Settings Warning*
+- **`35-hooks-event`** — an event name outside the 35. [doc] It is dropped as a *Settings Warning*
   at interactive start-up, the rest of the file staying in effect (`settings § Fix a broken settings
   file`); in `-p` nothing is shown. The hook never fires. Casing counts: `preToolUse` is a typo.
 
@@ -177,8 +178,8 @@ Silent failures by type [doc]:
 [doc] `hooks § Common fields`; `hooks-guide § Limitations`.
 
 - **`35-hooks-timeout`** — a `command` hook with no explicit `timeout`. Defaults for `command`,
-  `http`, `mcp_tool`: 600 s; lowered to 30 s on `UserPromptSubmit`, `PreModelSwitch`,
-  `PostModelSwitch`; 10 s on `MessageDisplay`. `SessionEnd` hooks **share** a 1.5 s budget, raised
+  `http`, `mcp_tool`: 600 s; lowered to 30 s on `UserPromptSubmit`, `Interrupt`, `PreModelSwitch`,
+  `PostModelSwitch` (the page lists them in its "Timeouts" section since 2026-12); 10 s on `MessageDisplay`. `SessionEnd` hooks **share** a 1.5 s budget, raised
   to the longest per-hook `timeout` set, up to 60 s. audit.py reports a NOTICE, not a WARN:
   `timeout` is optional, the docs recommend no value, and no harm from the default is documented or
   measured. A hook with `async: true` (without `asyncRewake`) is not reported: the timeout is not
@@ -292,7 +293,10 @@ context** Claude sees.
 Consequences: a hook committed in a repository runs on the first `claude -p` over a fresh clone. The
 doc's remedy for scripting over a repository you did not write: review `.claude/`, use `--bare`, or
 `--settings '{"disableAllHooks": true}'` — a `disableAllHooks` in user settings alone is not
-enough, since project settings outrank it and can set it back to `false`. Conversely, a subagent
+enough on the page's account: "a `"disableAllHooks": false` in a project's `.claude/settings.json`
+overrides a `true` in your user settings" (hooks § Disable or remove hooks, read 2026-12-22).
+The Claude Code changelog of 2.1.353 says the opposite for the user value; the two official
+sources disagree, and it was not probed here, so `--settings` stays the remedy that holds on both. Conversely, a subagent
 hook that works interactively is silently absent in CI. Not checked by audit.py.
 
 ## `once`, `async`, `disableAllHooks`
@@ -304,7 +308,11 @@ hook that works interactively is silently absent in CI. Not checked by audit.py.
   `decision`, `permissionDecision`, `continue` have no effect; `timeout` is not enforced on it; in
   `-p` it is killed at teardown (`hooks § Run hooks in the background`). An async "gate" is a
   contradiction. `asyncRewake` wakes Claude on exit 2 and keeps the timeout.
-- **`disableAllHooks`** [doc] follows settings precedence (a project `false` beats a user `true`),
+- **`disableAllHooks`** follows settings precedence [doc: the hooks page, read 2026-12-22, says a
+  project `false` overrides a user `true`; the changelog of 2.1.353 says that in user settings
+  `disableAllHooks`, `disableSkillShellExecution` and `"skipWebFetchPreflight": false` now win over
+  a project's `.claude/settings.json`, not over `settings.local.json` — the two disagree, not
+  probed here],
   cannot switch off managed hooks from outside managed settings, and also turns off the custom
   **status line** and the `@` file-suggestion command (`settings-reference § disableAllHooks`;
   `statusline § Troubleshooting`). There is no per-hook disable.

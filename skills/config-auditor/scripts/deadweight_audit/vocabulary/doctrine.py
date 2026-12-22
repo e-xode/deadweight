@@ -1,6 +1,6 @@
 """The doctrine check 46 compares against: this plugin's reference names and code terms, frozen.
 
-GENERATED on 2026-12-10 from skills/config-auditor/references/ by a maintainer script that is not part of this repository - do not edit by hand.
+GENERATED on 2026-12-22 from skills/config-auditor/references/ by a maintainer script that is not part of this repository - do not edit by hand.
 Frozen rather than read at run time: a reference page added to the plugin changed findings in
 consuming projects while the auditor's sha stayed the same. Regenerating it is a deliberate change
 of the auditor, and moves its sha.
@@ -28,7 +28,7 @@ DOCTRINE_REFERENCE_NAMES = frozenset({
     'skill-runtime-mechanisms.md',
 })
 
-# 1468 code terms (text between backticks, 2 to 60 characters; generic repository folders,
+# 1475 code terms (text between backticks, 2 to 60 characters; generic repository folders,
 # extension globs, credential env names and fragments between two code spans left out).
 DOCTRINE_CODE_TERMS = frozenset({
     '!~/…',
@@ -55,6 +55,7 @@ DOCTRINE_CODE_TERMS = frozenset({
     '"command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/…"]',
     '"continue"',
     '"counted": false',
+    '"disableAllHooks": false',
     '"doctor": "off"',
     '"mcp__*"',
     '"name-only"',
@@ -63,6 +64,7 @@ DOCTRINE_CODE_TERMS = frozenset({
     '"on"',
     '"onFailure": "block"',
     '"probe:alpha": "off"',
+    '"skipWebFetchPreflight": false',
     '"type": "sdk"',
     '"user-invocable-only"',
     '"worktree"',
@@ -543,6 +545,7 @@ DOCTRINE_CODE_TERMS = frozenset({
     'Hook JSON output had unrecognized keys',
     'IMPORTANT',
     'InstructionsLoaded',
+    'Interrupt',
     'KNOWN_HOOK_EVENTS',
     'LSP',
     'Learning',
@@ -968,6 +971,7 @@ DOCTRINE_CODE_TERMS = frozenset({
     'disable-model-invocation: true',
     'disableAllHooks',
     'disableBundledSkills: true',
+    'disableSkillShellExecution',
     'disabledMcpServers',
     'disabledMcpjsonServers',
     'disallowed-tools',
@@ -1317,6 +1321,7 @@ DOCTRINE_CODE_TERMS = frozenset({
     'serverCommand',
     'serverName',
     'serverUrl',
+    'session',
     'session_start',
     'settings',
     'settings § Exceptions to managed settings precedence',
@@ -1399,12 +1404,14 @@ DOCTRINE_CODE_TERMS = frozenset({
     'syncClaudeAiPlugins',
     'syncClaudeAiSkills',
     'synced',
+    'system',
     'system/init',
     'system:init',
     'systemMessage',
     'tail',
     'target',
     'taskOutputMaxChars',
+    'terminalSequence',
     'themes',
     'themes/',
     'timeout',

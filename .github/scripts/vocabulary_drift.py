@@ -422,6 +422,25 @@ def hook_timeouts(text: str) -> set[str]:
             found |= {f"{e}={float(n.group(1)):g}" for e in re.findall(r"`([A-Z][A-Za-z]+)`", part)}
     found |= {f"{e}={float(s):g}" for e, s in
               re.findall(r"`([A-Z][A-Za-z]+)`\]?(?:\([^)]*\))? hooks share a ([\d.]+)-second budget", cell)}
+    return found | _timeouts_section(text)
+
+
+def _timeouts_section(text: str) -> set[str]:
+    """The same values from the "Timeouts" section the page has had since 2026-12 (the `timeout`
+    row now only points to it): "**Command, HTTP, and MCP tool hooks**: 600 seconds", then
+    "* [`A`](#a) and [`B`](#b): 30 seconds" under "These events have their own defaults", then
+    "[`SessionEnd`](#x): hooks share a 1.5-second budget"."""
+    block = section(text, r"^#### Timeouts\s*$")
+    found: set[str] = set()
+    own = block.split("own defaults", 1)[1] if "own defaults" in block else ""
+    for seconds in re.findall(r"^\* \*\*Command[^:\n]*\*\*: ([\d.]+) seconds?\b", block, re.M):
+        found.add(f"default={float(seconds):g}")
+    # Only the bullets after "These events have their own defaults", and not a bold hook-type
+    # bullet that happens to name an event; a trailing remark ("10 seconds, unless async") still reads.
+    for head, seconds in re.findall(r"^\* (?!\*\*)(.+?): ([\d.]+) seconds?\b", own, re.M):
+        found |= {f"{e}={float(seconds):g}" for e in re.findall(r"`([A-Z][A-Za-z]+)`", head)}
+    found |= {f"{e}={float(s):g}" for e, s in
+              re.findall(r"`([A-Z][A-Za-z]+)`\]?(?:\([^)]*\))?:? hooks share a ([\d.]+)-second budget", block)}
     return found
 
 
@@ -429,6 +448,10 @@ def hook_types_prose(text: str) -> set[str]:
     """`Event=type+type` from sentences "`Event` supports [only] `a`, `b`, and `c` hooks"."""
     found: set[str] = set()
     for event, types in re.findall(r"`([A-Z][A-Za-z]+)` supports (?:only )?((?:`[a-z_]+`(?:,? and |, )?)+) hooks", text):
+        found.add(f"{event}={'+'.join(sorted(re.findall(r'`([a-z_]+)`', types)))}")
+    # The page also says it as a bullet, "* **`Setup`**: only `command` hooks" (2026-12).
+    for event, types in re.findall(r"^\* \*\*`([A-Z][A-Za-z]+)`\*\*: only ((?:`[a-z_]+`(?:,? and |, )?)+) hooks",
+                                  text, re.M):
         found.add(f"{event}={'+'.join(sorted(re.findall(r'`([a-z_]+)`', types)))}")
     return found
 
@@ -570,9 +593,9 @@ COMPARISONS: tuple[Comparison, ...] = (
                lambda t: bold_names(t, "exit code 2 on these events sends Claude back"),
                note="the events of \"The field has no effect on these hooks\""),
     Comparison("HOOK_EVENT_TIMEOUT", "hooks", hook_timeouts, sources=("HOOK_DEFAULT_TIMEOUT",),
-               note="the `timeout` row: the default, the lowered defaults, the SessionEnd budget"),
+               note="the `timeout` row and the \"Timeouts\" section: the default, the lowered defaults, the SessionEnd budget"),
     Comparison("HOOK_EVENT_TYPES_PROSE", "hooks", hook_types_prose, sources=("HOOK_EVENT_TYPES",),
-               note="\"`Event` supports [only] ... hooks\"; package: HOOK_EVENT_TYPES entries "
+               note="\"`Event` supports [only] ... hooks\" or the bullet \"**`Event`**: only ... hooks\"; package: HOOK_EVENT_TYPES entries "
                     "other than command, http, mcp_tool"),
     Comparison("AUTO_COMPACT_WINDOW_SETTINGS", "settings-reference",
                lambda t: bounds(type_line(section(t, r"^### `autoCompactWindow`\s*$"))),

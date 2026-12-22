@@ -147,8 +147,12 @@ telemetry disabled, read `CLAUDE.md` files only."
   Use plan mode for changes under `src/billing/`.
   ```
 
-- "Keeping the import never makes Claude read `AGENTS.md` twice, whichever **Project
-  instructions** value you use." A `CLAUDE.md` holding only that import may be removed once
+- Keeping the import does not make Claude read `AGENTS.md` twice. With **Project instructions**
+  set to `claude-md-and-agents-md`, "Claude Code skips an `AGENTS.md` it has already loaded, so
+  one that your `CLAUDE.md` imports or symlinks to isn't read twice" (memory, read 2026-12-22;
+  the earlier wording promised it for every value of that setting). With the
+  default value, the table says it reads "Your `CLAUDE.md`, with `AGENTS.md` included through the
+  import". A `CLAUDE.md` holding only that import may be removed once
   `AGENTS.md` is read directly, or kept for sessions that cannot load it directly.
 - A symlink is the alternative when no Claude-specific content is needed: "If you don't need
   Claude-specific content, a symlink also works: `ln -s AGENTS.md CLAUDE.md`." Two documented

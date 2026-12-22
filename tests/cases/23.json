@@ -217,6 +217,53 @@
    ]
   },
   {
+   "id": "23-codehost-removed-from-subagents",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/agents/shop-catalog.md": "---\nname: shop-catalog\ndescription: Review shop code changes for correctness before merge. Do not use for writing code.\ntools: Read, CodeHost\n---\n\nReview.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "23-agent-tools",
+     "WARN",
+     1
+    ]
+   ],
+   "forbidden_messages": [
+    [
+     "23-agent-tools",
+     "unknown tool"
+    ],
+    [
+     "23-agent-tools",
+     "^(?!.*'CodeHost', which Claude Code removes from every subagent)"
+    ]
+   ]
+  },
+  {
+   "id": "23-connector-and-mcp-event-tools",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/agents/shop-catalog.md": "---\nname: shop-catalog\ndescription: Review shop code changes for correctness before merge. Do not use for writing code.\ntools: Read, ListConnectors, McpEvents, ReadNotifications, SearchMcpRegistry, SuggestConnectors\n---\n\nReview.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "23-agent-tools",
+     "WARN",
+     0
+    ],
+    [
+     "23-agent-tools",
+     "ERROR",
+     0
+    ]
+   ]
+  },
+  {
    "id": "23-main-agent-by-setting",
    "files": {
     "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",

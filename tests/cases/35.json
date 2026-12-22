@@ -303,6 +303,87 @@
    ]
   },
   {
+   "id": "35-interrupt-event",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    "scripts/stop.sh": "#!/bin/sh\n",
+    ".claude/settings.json": "{\n  \"hooks\": {\n    \"Interrupt\": [\n      {\n        \"matcher\": \"user\",\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"command\": \"sh ./scripts/stop.sh\"\n          }\n        ]\n      }\n    ]\n  }\n}"
+   },
+   "git": true,
+   "expected": [
+    [
+     "35-hooks-event",
+     "ERROR",
+     0
+    ],
+    [
+     "35-hooks-matcher",
+     "WARN",
+     0
+    ],
+    [
+     "35-hooks-timeout",
+     "NOTICE",
+     1
+    ]
+   ],
+   "forbidden_messages": [
+    [
+     "35-hooks-timeout",
+     "^(?!.*the default on 'Interrupt' is 30s)"
+    ]
+   ]
+  },
+  {
+   "id": "35-interrupt-hook-type",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/settings.json": "{\n  \"hooks\": {\n    \"Interrupt\": [\n      {\n        \"hooks\": [\n          {\n            \"type\": \"prompt\",\n            \"prompt\": \"Summarise what was interrupted.\"\n          }\n        ]\n      }\n    ]\n  }\n}"
+   },
+   "git": true,
+   "expected": [
+    [
+     "35-hooks-shape",
+     "ERROR",
+     1
+    ],
+    [
+     "35-hooks-event",
+     "ERROR",
+     0
+    ]
+   ],
+   "forbidden_messages": [
+    [
+     "35-hooks-shape",
+     "^(?!.*'prompt' hook on 'Interrupt')"
+    ]
+   ]
+  },
+  {
+   "id": "35-interrupt-http-hook",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/settings.json": "{\n  \"hooks\": {\n    \"Interrupt\": [\n      {\n        \"hooks\": [\n          {\n            \"type\": \"http\",\n            \"url\": \"https://hooks.shop.example/interrupted\",\n            \"timeout\": 10\n          }\n        ]\n      }\n    ]\n  }\n}"
+   },
+   "git": true,
+   "expected": [
+    [
+     "35-hooks-shape",
+     "ERROR",
+     0
+    ],
+    [
+     "35-hooks-event",
+     "ERROR",
+     0
+    ]
+   ]
+  },
+  {
    "id": "35-matcher-all-alternatives-rules",
    "files": {
     "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",

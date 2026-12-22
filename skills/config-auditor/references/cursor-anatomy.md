@@ -14,9 +14,11 @@ Contents: [Where rules live](#where-rules-live) · [Frontmatter and the four rul
 "Grok Build" where they read "Cursor" before. This file keeps the name Cursor for the product and
 the `.cursor/` folders, and cites the pages at their new address. The docs now describe two
 surfaces: the **Agents Window** (which reads `.mdc` rules in `.cursor/rules/`) and the **Terminal UI**
-(which reads plain `.md` rules). The pages do not say which of the old Cursor products each one
-replaces. Read again on 2026-12-10;
-the quotes below were checked against the pages of that day. Before that: verified on 2026-09-28.
+(which reads plain `.md` rules and, on the pages read 2026-12-22, `.mdc` rules as well, except
+manual ones and those in subfolders; scoped ones only as a pointer to the file). The pages do not say which of the old Cursor products each one
+replaces. Read again on 2026-12-22;
+the quotes below were checked against the pages of that day. Before that: 2026-12-10 (when the
+pages still said the Terminal UI does not read `.mdc` at all) and 2026-09-28.
 
 Every claim below is tagged **Doc.** (an official Cursor page says it, quoted verbatim, with a
 link) or **Not documented.** (the pages read for this file say nothing explicit about it — never
@@ -39,11 +41,13 @@ system because it has no frontmatter to specify `description`, `globs`, and `alw
 you prefer plain markdown, use AGENTS.md instead."
 ([Rules](https://docs.grok.com/build/agents-window/rules)) — check `55-cursor-rule-ignored`.
 
-**Doc.** The Terminal UI treats the same folder the other way round: "So a `.md` file you put in
-`.cursor/rules` is ignored in the Agents Window and loaded in the Terminal UI, while the `.mdc`
-rules on this page are the reverse: they drive the Agents Window and the Terminal UI does not read
-them." ([Rules](https://docs.grok.com/build/agents-window/rules)) A plain `.md` rule is therefore
-dead weight for one surface and live for the other; only an `AGENTS.md` is read by both.
+**Doc.** The Terminal UI treats the same folder differently: "So a `.md` file you put in
+`.cursor/rules` is ignored in the Agents Window and loaded in the Terminal UI. The Terminal UI
+also reads the `.mdc` rules on this page, except those in subfolders."
+([Rules](https://docs.grok.com/build/agents-window/rules)) A plain `.md` rule is therefore
+dead weight for one surface and live for the other; an `AGENTS.md` is read by both, and so is a
+`.mdc` rule that sits directly in `.cursor/rules/`. Until the pages of 2026-12-10 the same
+sentence said the Terminal UI does not read `.mdc` at all.
 
 The docs illustrate the trap with an annotated tree ([Rules](https://docs.grok.com/build/agents-window/rules)): in
 `.cursor/rules/`, `react-patterns.mdc` is recognized as a project rule and `api-guidelines.md` is
@@ -167,11 +171,16 @@ directory, Grok reads any of AGENTS.md, Agents.md, AGENT.md, CLAUDE.md, Claude.m
 CLAUDE.local.md, plus every .md file in a .grok/rules/ directory."
 ([Terminal UI](https://docs.grok.com/build/features/project-rules)) It also reads
 `.claude/rules/` and `.cursor/rules/` "for compatibility", with limits that the page states:
-"Grok loads only plain .md files sitting directly in those directories, and it does not load .mdc
-files at all." and "frontmatter such as globs or alwaysApply is stripped rather than applied, and
-nested subdirectories are not searched." ([Terminal UI](https://docs.grok.com/build/features/project-rules))
-So the same `.cursor/rules/` folder yields different rules in the two surfaces, and a path-scoped
-`.mdc` rule never reaches the Terminal UI.
+"Grok loads the plain *.md files sitting directly in those directories in every session:
+frontmatter such as globs or alwaysApply is stripped rather than applied, and nested
+subdirectories are not searched." It then reads `.mdc` rules too: "Grok also loads .mdc rules
+sitting directly in .cursor/rules/: one with alwaysApply: true in full, and one with globs or a
+description as a pointer to the file." ([Terminal UI](https://docs.grok.com/build/features/project-rules))
+The Agents Window page sums it up in a table: a manual `.mdc` rule (no `alwaysApply`, `globs` or
+`description`) does not load in the Terminal UI. So the same `.cursor/rules/` folder yields
+different rules in the two surfaces: a path-scoped `.mdc` rule reaches the Terminal UI only as a
+pointer to the file, not as an applied rule, and a `.mdc` in a subfolder (`api/shop-api.mdc`) does
+not reach it at all.
 
 **Not documented**: an explicit priority between `.cursor/rules`, `AGENTS.md` and `CLAUDE.md` when
 all three exist at the root — only the *nested-AGENTS.md* precedence is stated, not the

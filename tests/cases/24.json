@@ -22,6 +22,32 @@
    ]
   },
   {
+   "id": "24-any-file-keys-of-2026-12-22",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/settings.json": "{\n  \"precomputeCompactionEnabled\": false,\n  \"sandbox\": {\n    \"enabled\": true,\n    \"filesystem\": {\n      \"ask\": [\n        \"/srv/shop-data\"\n      ]\n    }\n  }\n}"
+   },
+   "git": true,
+   "expected": [
+    [
+     "24-settings-unknown-key",
+     "NOTICE",
+     0
+    ],
+    [
+     "24-settings-unknown-subkey",
+     "NOTICE",
+     0
+    ],
+    [
+     "24-settings-scope",
+     "ERROR",
+     0
+    ]
+   ]
+  },
+  {
    "id": "24-attribution-false",
    "files": {
     "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
@@ -568,6 +594,33 @@
    ]
   },
   {
+   "id": "24-global-config-key-in-project",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/settings.json": "{\n  \"showNotificationPreviews\": true\n}"
+   },
+   "git": true,
+   "expected": [
+    [
+     "24-settings-scope",
+     "ERROR",
+     1
+    ],
+    [
+     "24-settings-unknown-key",
+     "NOTICE",
+     0
+    ]
+   ],
+   "forbidden_messages": [
+    [
+     "24-settings-scope",
+     "^(?!.*takes effect from ~/\\.claude\\.json only)"
+    ]
+   ]
+  },
+  {
    "id": "24-idlecompaction",
    "files": {
     "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
@@ -703,6 +756,60 @@
    ]
   },
   {
+   "id": "24-managed-key-inferenceidpoidc-in-project",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/settings.json": "{\n  \"inferenceIdpOidc\": {\n    \"issuer\": \"https://idp.shop.example\"\n  }\n}"
+   },
+   "git": true,
+   "expected": [
+    [
+     "24-settings-scope",
+     "ERROR",
+     1
+    ],
+    [
+     "24-settings-unknown-key",
+     "NOTICE",
+     0
+    ]
+   ],
+   "forbidden_messages": [
+    [
+     "24-settings-scope",
+     "^(?!.*inferenceIdpOidc.*from managed settings only)"
+    ]
+   ]
+  },
+  {
+   "id": "24-managed-keys-without-effect-in-project",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/settings.json": "{\n  \"allowMobileSimulatorToolsOutsideSandbox\": true,\n  \"allowNestedModelAccessUnderForceLogin\": true\n}"
+   },
+   "git": true,
+   "expected": [
+    [
+     "24-settings-scope",
+     "ERROR",
+     2
+    ],
+    [
+     "24-settings-unknown-key",
+     "NOTICE",
+     0
+    ]
+   ],
+   "forbidden_messages": [
+    [
+     "24-settings-scope",
+     "^(?!.*takes effect from managed settings only)"
+    ]
+   ]
+  },
+  {
    "id": "24-marketplace-alias",
    "files": {
     "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
@@ -740,6 +847,22 @@
     [
      "24-settings-keys",
      "INFO",
+     1
+    ]
+   ]
+  },
+  {
+   "id": "24-new-keys-witness",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/settings.json": "{\n  \"precomputeCompactionEnable\": false\n}"
+   },
+   "git": true,
+   "expected": [
+    [
+     "24-settings-unknown-key",
+     "NOTICE",
      1
     ]
    ]
@@ -904,6 +1027,27 @@
     [
      "24-settings-unknown-subkey",
      "NOTICE",
+     1
+    ]
+   ]
+  },
+  {
+   "id": "24-sandbox-new-repositories-in-project",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/settings.json": "{\n  \"sandbox\": {\n    \"enabled\": true,\n    \"allowNewRepositories\": true\n  }\n}"
+   },
+   "git": true,
+   "expected": [
+    [
+     "24-settings-unknown-subkey",
+     "NOTICE",
+     0
+    ],
+    [
+     "24-settings-scope",
+     "ERROR",
      1
     ]
    ]
@@ -1190,7 +1334,7 @@
     ],
     [
      "24-settings-unknown-key",
-     "^(?!.*\\(260 keys, 2026-12-10\\): a typo, or a key newer)"
+     "^(?!.*\\(267 keys, 2026-12-22\\): a typo, or a key newer)"
     ]
    ]
   },
@@ -1233,7 +1377,7 @@
    ]
   },
   {
-   "id": "24-unknown-key-count-260",
+   "id": "24-unknown-key-count-267",
    "files": {
     "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
     ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
@@ -1250,7 +1394,7 @@
    "forbidden_messages": [
     [
      "24-settings-unknown-key",
-     "^(?!.*\\(260 keys, 2026-12-10\\): a typo, or a key newer)"
+     "^(?!.*\\(267 keys, 2026-12-22\\): a typo, or a key newer)"
     ]
    ]
   },

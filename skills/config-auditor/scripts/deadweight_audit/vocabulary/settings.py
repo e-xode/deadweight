@@ -8,6 +8,9 @@ from __future__ import annotations
 # Code ignores the key in a repository file" - silently - when its scope excludes
 # the project file (settings, 'Why a setting doesn't apply').
 SETTINGS_KEYS_ANY = frozenset({
+    # settings-reference, read 2026-12-22, Scope "Any file": `precomputeCompactionEnabled` (stop
+    # the background compaction summary) and `sandbox.filesystem.ask` (paths to approve first).
+    "precomputeCompactionEnabled", "sandbox.filesystem.ask",
     "advisorModel", "agent", "agentPushNotifEnabled", "allowedHttpHookUrls",
     "allowedMcpServers", "alwaysThinkingEnabled", "apiKeyHelper", "attribution",
     "attribution.commit", "attribution.pr", "attribution.sessionUrl", "attributionProject",
@@ -65,6 +68,8 @@ SETTINGS_KEYS_USER_LOCAL_MANAGED = frozenset({
 
 
 SETTINGS_KEYS_USER_MANAGED = frozenset({
+    # settings-reference, read 2026-12-22, "User or managed": macOS only.
+    "sandbox.allowNewRepositories",
     "appendPlugins", "askUserQuestionTimeout", "autoContinueAtUsageLimit", "autoMode", "prependPlugins",
     "autoMode.classifyAllShell", "bashEditDiffEnabled",
     # settings-reference, read 2026-11-11: "Scope: User or managed, and `--settings`. A
@@ -95,6 +100,9 @@ SETTINGS_KEYS_USER = frozenset({"worktree.location"})
 
 
 SETTINGS_KEYS_MANAGED = frozenset({
+    # settings-reference, read 2026-12-22, Scope "Managed".
+    "allowMobileSimulatorToolsOutsideSandbox", "allowNestedModelAccessUnderForceLogin",
+    "inferenceIdpOidc",
     "allowAllClaudeAiMcps", "allowClaudeInChromeWithManagedMcp", "allowManagedHooksOnly", "allowManagedMcpServersOnly",
     "allowManagedPermissionRulesOnly", "allowedAdminConsoleOrgUUIDs", "allowedChannelPlugins", "allowedProviders",
     "attributionProjectPolicy", "availableModelsMatch",
@@ -128,6 +136,8 @@ SETTINGS_KEYS_GLOBAL = frozenset({
     # settings-reference, Scope "Global config", 2026-09-29 (derive.py, gate 10)
     "claudeInChromeDefaultEnabled", "copyFullResponse", "defaultToAgentsView",
     "leftArrowOpensAgents", "prStatusFooterEnabled",
+    # Scope "Global config", read 2026-12-22.
+    "showNotificationPreviews",
 })
 
 
@@ -147,10 +157,10 @@ SETTINGS_KNOWN_KEYS = (SETTINGS_KEYS_ANY | SETTINGS_KEYS_USER_LOCAL_MANAGED
                        | SETTINGS_KEYS_USER_MANAGED | SETTINGS_KEYS_USER | SETTINGS_KEYS_MANAGED
                        | SETTINGS_KEYS_GLOBAL)
 
-# The day derive.py last found SETTINGS_KNOWN_KEYS in step with the settings reference (260 keys).
+# The day derive.py last found SETTINGS_KNOWN_KEYS in step with the settings reference (267 keys).
 # The unknown-key NOTICE prints it next to the count: a count with an older date would claim a
 # reading nobody made. Move it with the keys, never alone.
-SETTINGS_KNOWN_KEYS_READ = "2026-12-10"
+SETTINGS_KNOWN_KEYS_READ = "2026-12-22"
 
 
 # Objects whose fields the settings reference lists as a closed set ("Type: object
@@ -169,7 +179,8 @@ SETTINGS_OBJECT_FIELDS = {
     # `allowNestedUserNamespaces`: "Added `sandbox.allowNestedUserNamespaces`" (Claude Code
     # changelog, 2.1.305). The settings reference lists it from 2026-10-22, scope "User or
     # managed" (SETTINGS_KEYS_USER_MANAGED): a `true` in a project file is ignored.
-    "sandbox": {"allowAppleEvents", "allowNestedUserNamespaces", "allowUnsandboxedCommands",
+    "sandbox": {"allowAppleEvents", "allowNestedUserNamespaces", "allowNewRepositories",
+                "allowUnsandboxedCommands",
                 "autoAllowBashIfSandboxed", "bwrapPath", "credentials", "enableWeakerNestedSandbox",
                 "enableWeakerNetworkIsolation", "enabled", "excludedCommands",
                 "failIfUnavailable", "filesystem", "ignoreViolations", "network", "ripgrep",

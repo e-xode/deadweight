@@ -16,15 +16,19 @@ import re
 # not a typo, whatever session it runs in. The table still lists TaskOutput, as "Removed in
 # v2.1.277" (2026-10-17): it stays a name the docs know, and every check that grants or approves
 # through it reads TOOL_REMOVED first.
+# 2026-12-22 (tools-reference): CodeHost (comments and checks on GitLab or Azure DevOps, available
+# during a /ship or /steward watch on GitLab, Bitbucket or Azure DevOps), McpEvents and ReadNotifications (MCP events, cloud and Remote Control
+# sessions), and ListConnectors, SearchMcpRegistry and SuggestConnectors ("Cloud sessions only").
 KNOWN_TOOLS = {
     "Agent", "Artifact", "AskUserQuestion", "Bash", "CronCreate", "CronDelete", "CronList",
-    "Edit", "EndConversation", "EnterPlanMode", "EnterWorktree", "ExitPlanMode",
-    "ExitWorktree", "Glob", "Grep", "ListAgents", "ListMcpResourcesTool", "ListPlugins",
-    "ListSkills", "LSP", "Monitor", "NotebookEdit", "PowerShell", "propose_skills",
-    "PushNotification", "Read", "ReadMcpResourceTool", "RemoteTrigger", "REPL", "ReportFindings",
-    "ScheduleWakeup", "SearchPlugins", "SearchSkills", "SendFeedback", "SendMessage",
-    "SendUserFile", "ShareOnboardingGuide", "Skill", "SubagentHandback", "SuggestPluginInstall",
-    "SuggestSkills", "TaskCreate",
+    "CodeHost", "Edit", "EndConversation", "EnterPlanMode", "EnterWorktree", "ExitPlanMode",
+    "ExitWorktree", "Glob", "Grep", "ListAgents", "ListConnectors", "ListMcpResourcesTool",
+    "ListPlugins", "ListSkills", "LSP", "McpEvents", "Monitor", "NotebookEdit", "PowerShell",
+    "propose_skills", "PushNotification", "Read", "ReadMcpResourceTool", "ReadNotifications",
+    "RemoteTrigger", "REPL", "ReportFindings", "ScheduleWakeup", "SearchMcpRegistry",
+    "SearchPlugins", "SearchSkills", "SendFeedback", "SendMessage", "SendUserFile",
+    "ShareOnboardingGuide", "Skill", "SubagentHandback", "SuggestConnectors",
+    "SuggestPluginInstall", "SuggestSkills", "TaskCreate",
     "TaskGet", "TaskList", "TaskOutput", "TaskStop", "TaskUpdate", "TodoWrite", "ToolSearch",
     "WaitForMcpServers", "WebFetch", "WebSearch", "Workflow", "Write",
 }
@@ -80,8 +84,8 @@ def is_documented_model(value: str) -> bool:
 # Removed from every subagent "even when listed in the `tools` field" (sub-agents,
 # read 2026-10-08; `propose_skills` added to the list by 2026-11-22). ExitPlanMode stays when the
 # subagent's permissionMode is `plan`; Agent is removed only at the depth limit, so it is not
-# listed here.
-SUBAGENT_REMOVED_TOOLS = {"AskUserQuestion", "EndConversation", "EnterPlanMode", "ExitPlanMode",
+# listed here. `CodeHost` joined the list by 2026-12-22 (sub-agents).
+SUBAGENT_REMOVED_TOOLS = {"AskUserQuestion", "CodeHost", "EndConversation", "EnterPlanMode", "ExitPlanMode",
                           "propose_skills", "ScheduleWakeup", "WaitForMcpServers", "Workflow"}
 
 

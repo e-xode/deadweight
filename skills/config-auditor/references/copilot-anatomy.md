@@ -59,9 +59,13 @@ works with. In Local, matching file context can attach instructions automaticall
 `chat.includeApplyingInstructions` is on" (vscode-instructions-reference, read 2026-11-05; this
 reference earlier quoted an unconditional automatic attachment by VS Code — it is now stated for the Local harness and tied to that setting, whose default is `true`
 per vscode-ai-settings). Copilot CLI reads the same
-extension but narrower: "Modular repository instructions, discovered in the standard locations
-but not intermediate directories" (cli-instructions) — unlike `AGENTS.md`/`CLAUDE.md`/`GEMINI.md`,
-which the CLI also discovers in intermediate directories. Whether plain Copilot Chat on github.com
+extension but narrower at first: "Initial discovery checks the repository root and current
+working directory, not the directories between them. Per-file discovery checks the directories
+along the file's path up to the repository root" (cli-instructions, read 2026-12-22; until
+2026-12-10 the row said modular repository files are not discovered in intermediate directories)
+— unlike `AGENTS.md`/`CLAUDE.md`/`GEMINI.md`, which the CLI discovers in "the repository root, the
+current working directory, intermediate directories between them, and any directories nested in
+the path of a file it is working on". Whether plain Copilot Chat on github.com
 reads these files is not documented in these sources.
 
 `.github/agents/*.agent.md`: the cloud coding agent reads it from "the `.github/agents` directory

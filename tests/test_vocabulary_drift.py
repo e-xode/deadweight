@@ -393,6 +393,32 @@ class ParsingHelpers(unittest.TestCase):
                          {"ProgramFiles(x86)", "ProgramW6432"})
         self.assertEqual(drift.env_family_members("nothing"), set())
 
+    def test_timeouts_are_read_from_the_section_the_page_has_now(self) -> None:
+        page = ("| `timeout` | no | Seconds before canceling. See [Timeouts](#timeouts) |\n\n"
+                "#### Timeouts\n\nThe default depends on the hook type:\n\n"
+                "* **Command, HTTP, and MCP tool hooks**: 600 seconds\n* Hooks on `OrderEarly`: 7 seconds\n"
+                "* **Prompt hooks**: 30 seconds\n\n"
+                "These events have their own defaults:\n\n"
+                "* **Prompt hooks on `OrderVoided`**: 45 seconds\n"
+                "* [`OrderPlaced`](#a), [`OrderShipped`](#b), and [`CartEmptied`](#c): 30 seconds\n"
+                "* [`OrderRefunded`](#d): 2.5 seconds\n"
+                "* [`OrderLost`](#f): 10 seconds, unless it runs in the background\n"
+                "* [`OrderClosed`](#e): hooks share a 1.5-second budget\n\n#### Next\n\n* `Other`: 5 seconds\n")
+        self.assertEqual(drift.hook_timeouts(page), {
+            "default=600", "OrderPlaced=30", "OrderShipped=30", "CartEmptied=30",
+            "OrderRefunded=2.5", "OrderLost=10", "OrderClosed=1.5"})
+        self.assertEqual(drift.hook_timeouts("no such section"), set())
+
+    def test_a_hook_type_bullet_counts_like_the_sentence(self) -> None:
+        page = ("* **`CartEmptied`**: only `command` hooks\n"
+                "* **`OrderPlaced`**: only `command` and `mcp_tool` hooks. See [x](#y).\n"
+                "`OrderShipped` supports `command`, `http`, and `prompt` hooks.\n"
+                "* **`Basket`**: all five types\n"
+                "* **`Voucher`**: `command` and `http` hooks\n"
+                "  * **`Refund`**: only `command` hooks\n")
+        self.assertEqual(drift.hook_types_prose(page), {
+            "CartEmptied=command", "OrderPlaced=command+mcp_tool", "OrderShipped=command+http+prompt"})
+
     def test_a_group_the_package_does_not_list_is_not_compared(self) -> None:
         page = "page"
         comp = drift.Comparison("L", "p", lambda t: {"listed|a", "listed|b", "unlisted|z"},
