@@ -70,6 +70,27 @@
    ]
   },
   {
+   "id": "08-agent-quoted-keys",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/agents/shop-reviewer.md": "---\n\"name\": shop-reviewer\n'description': Review shop code changes for correctness before merge. Do not use for writing code.\n---\n\nReview.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "08-agent-frontmatter",
+     "ERROR",
+     0
+    ],
+    [
+     "08-agent-frontmatter",
+     "WARN",
+     0
+    ]
+   ]
+  },
+  {
    "id": "08-agent-type-restriction",
    "files": {
     "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",

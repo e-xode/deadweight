@@ -20,7 +20,7 @@ from pathlib import Path
 from ..context import AuditContext
 from ..limits import RUNTIME_MIN_SESSIONS
 from ..parsing.frontmatter import parse_frontmatter
-from ..repo import readable_files, tracked_paths
+from ..repo import config_walk, readable_files, tracked_paths
 from ..report import Report
 
 PRUNED = ("node_modules/", "vendor/", ".git/")
@@ -45,7 +45,7 @@ def read_log(path: Path, root: Path) -> tuple[list[dict], int, list[str]]:
             continue
         try:
             d = json.loads(line)
-        except json.JSONDecodeError:
+        except (ValueError, RecursionError):      # not JSON, an integer past the digit limit, nesting
             bad += 1
             continue
         if not isinstance(d, dict) or d.get("hook_event_name") != "InstructionsLoaded":
@@ -87,7 +87,7 @@ def check_runtime_loads(ctx: AuditContext, report: Report) -> None:
 
     rules_dir = root / ctx.claude_dir / "rules"
     scoped = []
-    for rule in readable_files(rules_dir.rglob("*.md")) if rules_dir.is_dir() else []:
+    for rule in readable_files(config_walk(rules_dir, "*.md")) if os.path.isdir(rules_dir) else []:
         fm, _ = parse_frontmatter(rule.read_text(encoding="utf-8", errors="replace"))
         if fm and str(fm.get("paths", "")).strip():
             scoped.append(rule.relative_to(root).as_posix())

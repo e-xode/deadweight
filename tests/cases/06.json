@@ -42,6 +42,88 @@
      1
     ]
    ]
+  },
+  {
+   "id": "06-folder-name-taken-by-a-name-field",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/skills/shop-labels/SKILL.md": "---\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nPrint.\n",
+    ".claude/skills/shop-print/SKILL.md": "---\nname: shop-labels\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "06-skill-duplicate-name",
+     "NOTICE",
+     1
+    ],
+    [
+     "06-skill-duplicate-name",
+     "ERROR",
+     0
+    ]
+   ]
+  },
+  {
+   "id": "06-same-folder-name-without-a-name-field",
+   "files": {
+    ".claude-plugin/plugin.json": "{\n  \"name\": \"shop-kit\",\n  \"version\": \"1.2.0\",\n  \"skills\": [\n    \"./extra\",\n    \"./more\"\n  ]\n}",
+    "extra/shop-labels/SKILL.md": "---\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nPrint the labels.\n",
+    "more/shop-labels/SKILL.md": "---\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nPrint the labels again.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "06-skill-duplicate-name",
+     "ERROR",
+     1
+    ]
+   ]
+  },
+  {
+   "id": "06-same-name-in-two-loaded-folders",
+   "files": {
+    ".claude-plugin/plugin.json": "{\n  \"name\": \"shop-kit\",\n  \"version\": \"1.2.0\",\n  \"skills\": [\n    \"./extra-skills\"\n  ]\n}",
+    "skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    "extra-skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "06-skill-duplicate-name",
+     "ERROR",
+     1
+    ]
+   ],
+   "forbidden_messages": [
+    [
+     "06-skill-duplicate-name",
+     "also in 'shop-refunds'\\)$"
+    ]
+   ]
+  },
+  {
+   "id": "06-two-folders-without-a-name-field-witnesses",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/skills/shop-labels/SKILL.md": "---\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nPrint.\n",
+    ".claude/skills/shop-stock/SKILL.md": "---\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nCount.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "06-skill-duplicate-name",
+     "NOTICE",
+     0
+    ],
+    [
+     "06-skill-duplicate-name",
+     "ERROR",
+     0
+    ]
+   ]
   }
  ]
 }

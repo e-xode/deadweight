@@ -89,6 +89,43 @@
    ]
   },
   {
+   "id": "13-python-cache-under-scripts",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/settings.json": "{\n  \"hooks\": {\n    \"PostToolUse\": [\n      {\n        \"matcher\": \"Edit\",\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"command\": \"python3 \\\"$CLAUDE_PROJECT_DIR\\\"/.claude/scripts/lint.py\",\n            \"timeout\": 5\n          }\n        ]\n      }\n    ]\n  }\n}",
+    ".claude/scripts/lint.py": "print('ok')\n",
+    ".claude/scripts/__pycache__/lint.cpython-312.pyc": "cache\n",
+    ".claude/scripts/node_modules/shop-dep/index.js": "module.exports = {}\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "13-no-global-scripts",
+     "NOTICE",
+     0
+    ]
+   ]
+  },
+  {
+   "id": "13-python-cache-under-scripts-witnesses",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/settings.json": "{\n  \"hooks\": {\n    \"PostToolUse\": [\n      {\n        \"matcher\": \"Edit\",\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"command\": \"python3 \\\"$CLAUDE_PROJECT_DIR\\\"/.claude/scripts/lint.py\",\n            \"timeout\": 5\n          }\n        ]\n      }\n    ]\n  }\n}",
+    ".claude/scripts/lint.py": "print('ok')\n",
+    ".claude/scripts/stray.py": "print('stray')\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "13-no-global-scripts",
+     "NOTICE",
+     1
+    ]
+   ]
+  },
+  {
    "id": "13-removed-subagent-status-line-script",
    "files": {
     "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",

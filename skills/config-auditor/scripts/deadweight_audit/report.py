@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from .catalog import CHECKS, SECURITY_CHECKS_EXTRA
+from .catalog import SECURITY_CHECKS_EXTRA
 from .context import AuditContext
 
 
@@ -30,6 +30,9 @@ def house_note(convention: str, anthropic: str) -> str:
 SEVERITY_ORDER = {"OK": 0, "INFO": 1, "NOTICE": 2, "WARN": 3, "ERROR": 4}
 
 
+EXCUSED_MARK = " [excused by overlay]"     # appended by apply_overlay to what an exemption covers
+
+
 @dataclass
 class Finding:
     check: str
@@ -41,8 +44,37 @@ class Finding:
 @dataclass
 class Report:
     findings: list[Finding] = field(default_factory=list)
+    # What the dispatch did: a check that has no subject in this kind of repository is
+    # skipped, and the last line says how many ran. Until 0.40.0 it printed the size of the
+    # catalogue - "Executed 52 check groups ... All checks passed" on an empty folder, where
+    # two checks had run. Names, not counters: a repository audited in two passes (a plugin
+    # that is also a project) runs most checks twice, and two counters summed said "Ran 75
+    # checks (19 skipped)" where each of the 47 had run (external audit, 2026-12-23).
+    ran: set = field(default_factory=set)
+    skipped: set = field(default_factory=set)        # no subject here, in any pass
+    not_run: set = field(default_factory=set)        # read the list of a check that stopped
+
+    @property
+    def checks_run(self) -> int:
+        return len(self.ran)
+
+    @property
+    def checks_skipped(self) -> int:
+        # Not the ones that waited for a stopped check in another pass: a plugin-only check
+        # of a plugin that is also a project has a subject, and was counted in both numbers.
+        return len(self.skipped - self.ran - self.not_run)
+
+    @property
+    def checks_not_run(self) -> int:
+        return len(self.not_run - self.ran)
 
     def add(self, check: str, severity: str, message: str, location: str = "") -> None:
+        # What cannot be printed is not kept: half of a surrogate pair, from `"\ud83d"` in a
+        # JSON string or a frontmatter value, stopped the text report on UnicodeEncodeError.
+        # The location too: a file whose NAME is not UTF-8 comes from the filesystem with a
+        # lone surrogate in it, and the report stopped on the first finding that named it.
+        message, location = (t.encode("utf-16", "surrogatepass").decode("utf-16", "replace")
+                             for t in (message, location))
         self.findings.append(Finding(check, severity, message, location))
 
     def has_errors(self) -> bool:
@@ -124,8 +156,13 @@ def print_text_report(report: Report, show_all: bool = False, profile: str = "do
     # 19 notices on one fleet repository, and the orchestrator relayed "0 error(s),
     # 0 warning(s)" as the whole audit.
     counts = report.counts()
+    aside = ([f"{report.checks_skipped} skipped: no subject in this kind of repository"]
+             if report.checks_skipped else [])
+    if report.checks_not_run:
+        aside.append(f"{report.checks_not_run} not run: they read the list of a check that stopped")
+    skipped = f" ({'; '.join(aside)})" if aside else ""
     print(
-        f"\nExecuted {len(CHECKS)} check groups. "
+        f"\nRan {report.checks_run} checks{skipped}. "
         f"Summary: {counts['ERROR']} error(s), {counts['WARN']} warning(s), "
         f"{counts['NOTICE']} notice(s)."
     )
@@ -134,7 +171,16 @@ def print_text_report(report: Report, show_all: bool = False, profile: str = "do
             print(f"No error or warning. {counts['NOTICE']} notice(s) above: report them "
                   "too - each one names a file, and none is a clean bill.")
         else:
-            print("All checks passed.")
-    if counts["INFO"]:
-        print(f"{counts['INFO']} measurement(s) (INFO) above are not findings: give their count "
-              "and offer to show them.")
+            print("All checks passed." if report.checks_skipped < report.checks_run else
+                  "Nothing to report - most checks had nothing to read here.")
+    # A finding an exemption lowers to INFO is still a finding: on one large repository 41 of
+    # the 51 INFO lines were such findings, and this line called all of them measurements.
+    # (The mark is only put on a finding an exemption lowered: overlay.apply_overlay.)
+    excused = sum(1 for f in report.findings
+                  if f.severity == "INFO" and f.message.endswith(EXCUSED_MARK))
+    if counts["INFO"] - excused:
+        print(f"{counts['INFO'] - excused} measurement(s) (INFO) above are not findings: give "
+              "their count and offer to show them.")
+    if excused:
+        print(f"{excused} finding(s) above are excused down to INFO by .claude/audit.local.json: "
+              "findings the project chose to live with, not measurements. Give their count too.")

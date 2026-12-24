@@ -7,6 +7,7 @@ import re
 from ..checks.budget import unreachable_skills
 from ..context import AuditContext
 from ..parsing.markdown import injected_memory, strip_code_fences
+from ..parsing.shapes import read_lenient
 from ..repo import claude_md_path, expand_imports, project_memory_files
 from ..report import Report, house, house_note
 
@@ -109,9 +110,9 @@ def check_claude_md(ctx: AuditContext, report: Report) -> None:
     for memory in project_memory_files(root):
         check_claude_md_size(ctx, report, memory)
     path = claude_md_path(root)
-    if not path.exists():
+    if not os.path.exists(path):
         local = root / "CLAUDE.local.md"
-        if (root / "AGENTS.md").is_file() and local.is_file() \
+        if os.path.isfile(root / "AGENTS.md") and os.path.isfile(local) \
                 and not agents_md_imported(root, [local]):
             # "Because CLAUDE.local.md counts, adding one [...] in a project that relies on
             # AGENTS.md stops Claude from reading AGENTS.md for you" (memory, 2026-09-28).
@@ -123,7 +124,7 @@ def check_claude_md(ctx: AuditContext, report: Report) -> None:
                        "`claude-md-and-agents-md` in your user settings (memory).",
                        str(root / "AGENTS.md"))
             return
-        if (root / "AGENTS.md").is_file():
+        if os.path.isfile(root / "AGENTS.md"):
             report.add("01-claude-md-exists", "INFO",
                        "No CLAUDE.md, but an AGENTS.md: Claude Code reads AGENTS.md when no "
                        "CLAUDE.md exists (memory, 'AGENTS.md').", str(root / "AGENTS.md"))
@@ -132,14 +133,14 @@ def check_claude_md(ctx: AuditContext, report: Report) -> None:
                    "No CLAUDE.md: it is optional, and nothing here is read every session.",
                    str(path))
         return
-    text = path.read_text(encoding="utf-8")
+    text = read_lenient(path)
     agents_md = root / "AGENTS.md"
     # One file linked to the other is read once, and read: "A CLAUDE.md symlinked to
     # AGENTS.md: nothing [to do]" (memory). Missed, it was 16 of 144 findings on 600
     # public repositories (2026-09-27). The committed files decide: CLAUDE.local.md is
     # personal, and an import there reads AGENTS.md for its owner only.
-    committed = [p for p in (root / "CLAUDE.md", root / ".claude" / "CLAUDE.md") if p.is_file()]
-    if agents_md.is_file() and not agents_md_imported(root, committed):
+    committed = [p for p in (root / "CLAUDE.md", root / ".claude" / "CLAUDE.md") if os.path.isfile(p)]
+    if os.path.isfile(agents_md) and not agents_md_imported(root, committed):
         spelling = _import_spelling(root, path)
         report.add("01-agents-md-unread", "WARN",
                    "AGENTS.md sits beside a CLAUDE.md that does not import it. By default "
@@ -170,9 +171,9 @@ def check_cross_refs(
 ) -> None:
     root = ctx.root
     claude_md = claude_md_path(root)
-    if not claude_md.exists():
+    if not os.path.exists(claude_md):
         return
-    text = claude_md.read_text(encoding="utf-8")
+    text = read_lenient(claude_md)
 
     referenced_agents: set[str] = set()
     agents_table_match = re.search(
@@ -254,9 +255,9 @@ def check_skill_index(ctx: AuditContext, report: Report, skills: dict[str, dict]
     """
     root = ctx.root
     claude_md = claude_md_path(root)
-    if not claude_md.exists() or not skills:
+    if not os.path.exists(claude_md) or not skills:
         return
-    text = claude_md.read_text(encoding="utf-8")
+    text = read_lenient(claude_md)
     section = re.search(r"##\s+Skills index.*?(?=^##\s|\Z)", text, re.DOTALL | re.MULTILINE)
     hidden = unreachable_skills(ctx, skills)
     # Withheld from the model AND from the / menu: nobody can run it. That one is

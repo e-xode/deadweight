@@ -488,7 +488,11 @@ def show(root: Path, only_errors: bool, as_json: bool, with_info: bool = False,
     found = [f for f in every
              if (f.get("severity") == "ERROR" if only_errors
                  else f.get("severity") != "INFO" or with_info)]
-    mesures = sum(f.get("severity") == "INFO" for f in every)
+    # A finding an exemption lowers to INFO is hidden with the measurements and is not one:
+    # it is counted apart, so the default view never passes it off as a number.
+    excused = sum(f.get("severity") == "INFO" and str(f.get("message", "")).endswith("[excused by overlay]")
+                  for f in every)
+    mesures = sum(f.get("severity") == "INFO" for f in every) - excused
     if not found:
         print("  (nothing to report)")
     # One header per check, with its measured precision: "23 skills miss X" is one fact,
@@ -506,8 +510,10 @@ def show(root: Path, only_errors: bool, as_json: bool, with_info: bool = False,
             print(f"      {DIM}{f.get('location')}{OFF}")
         if not show_all and len(fs) > SHOWN_PER_CHECK:
             print(f"      {DIM}... {len(fs) - SHOWN_PER_CHECK} more: `{command('--all')}`{OFF}")
-    if mesures and not with_info and not only_errors:
-        print(f"\n  {DIM}{mesures} measurement(s) not shown: `{command('--info')}`{OFF}")
+    if (mesures or excused) and not with_info and not only_errors:
+        hidden = ([f"{mesures} measurement(s)"] if mesures else []) + (
+            [f"{excused} finding(s) excused down to INFO by .claude/audit.local.json"] if excused else [])
+        print(f"\n  {DIM}{' and '.join(hidden)} not shown: `{command('--info')}`{OFF}")
     return 0
 
 

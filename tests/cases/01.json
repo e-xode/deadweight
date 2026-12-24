@@ -1042,6 +1042,21 @@
    ]
   },
   {
+   "id": "01-imports-with-a-folder-witnesses",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n\n@docs/guide.markdown\n@docs/schema.graphql\n@docs/build.gradle\n@docs/app.properties\n@docs/release@2.0.md\n@App.vue\n@.env.example\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "01-claude-md-import",
+     "WARN",
+     7
+    ]
+   ]
+  },
+  {
    "id": "01-lowercase-claude-local-md",
    "files": {
     "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
@@ -1086,6 +1101,36 @@
      "00-layout",
      "INFO",
      1
+    ]
+   ]
+  },
+  {
+   "id": "01-mention-is-not-an-import",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n\nUse @pytest.fixture and @app.route decorators; ping @john.doe for review.\n\nWe pin @types/node@20.11.5 in CI and tag releases @v2.1.0 on Fridays.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "01-claude-md-import",
+     "WARN",
+     0
+    ]
+   ]
+  },
+  {
+   "id": "01-mention-is-not-an-import-witnesses",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n\nRead @docs/missing.md first, then @notes.md and @docs/api.http for the routes.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "01-claude-md-import",
+     "WARN",
+     3
     ]
    ]
   },

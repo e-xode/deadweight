@@ -24,19 +24,126 @@ BLOCK_SCALAR_INDICATORS = {">", ">-", ">+", "|", "|-", "|+"}
 BLOCK_SCALAR_HEADER = re.compile(r"^[>|](?:[1-9][+-]?|[+-][1-9]?)?$")
 
 
+# A top-level key, bare or quoted: `"description": ...` is the same key to YAML and to Claude
+# Code. Measured on 2.1.357 (2026-12-23, `claude -p`, one run; evidence.json,
+# `frontmatter-quoted`): a skill and an agent whose `name` and `description` keys are quoted
+# both load, described as written. Read as text, the quoted line was glued to the value above
+# it: "has no YAML frontmatter" on the skill, "does not parse" - an ERROR - on the agent.
+TOP_LEVEL_KEY = re.compile(r"""^(?:"([^"\\\n]+)"|'([^'\n]+)'|([A-Za-z_][A-Za-z0-9_-]*))\s*:""")
+
+
+def top_level_key(raw: str) -> tuple[str, str] | None:
+    """(key, text after its colon) when the line `raw` opens a top-level key, else None."""
+    m = TOP_LEVEL_KEY.match(raw)
+    if not m:
+        return None
+    return next(g for g in m.groups() if g is not None), raw[m.end():]
+
+
+def _quoted_end(v: str) -> int | None:
+    """Index just past the quote closing the scalar that opens `v`, or None when it stays open."""
+    q, i = v[0], 1
+    while i < len(v):
+        if q == '"' and v[i] == "\\":
+            i += 2
+            continue
+        if v[i] == q:
+            if q == "'" and v[i + 1:i + 2] == "'":
+                i += 2
+                continue
+            return i + 1
+        i += 1
+    return None
+
+
+def _close_of(line: str, q: str) -> int | None:
+    """Index just past the quote `q` that closes, on `line`, a scalar opened on a line above."""
+    close = _quoted_end(q + line)
+    return None if close is None else close - 1
+
+
 def _strip_inline_comment(value: str) -> str:
     """YAML ends a plain scalar at ` #`: the rest of the line is a comment.
 
     `model: sonnet  # needs reasoning` means `sonnet` to Claude Code. Kept whole,
     it was an unknown model - 24 false warnings, and 22 unknown tools from list
     items like `- Glob  # for patterns`, on one calibration sample (2026-09-23).
-    A quoted value keeps its `#`.
+    A quoted value keeps the `#` it holds; the one that FOLLOWS its closing quote is a
+    comment like any other. Measured on 2.1.357 (2026-12-23): an agent declaring
+    `tools: "Read, Grep" # read only` is given Read and Grep. Kept whole, the value was
+    `Read, Grep" # read only` once its first quote was stripped: an unknown tool, and
+    `model: "sonnet" # fast enough` an unknown model.
     """
     v = value.strip()
+    # A block list item is a scalar of its own after the dash: `- "Bash(gh issue view #*)"`.
+    dash = re.match(r"-\s+", v)
+    head, v = (v[:dash.end()], v[dash.end():]) if dash else ("", v)
     if v[:1] in ("'", '"'):
-        return v
+        close = _quoted_end(v)
+        return head + (v[:close] if close is not None and re.match(r"\s+#", v[close:]) else v)
+    if v[:1] in ("[", "{"):
+        # A flow collection: each item is a scalar, and a quoted one keeps its `#`.
+        # `tools: ["Read", "Bash(gh issue view #*)", "Grep"]` was cut at the `#`, and the
+        # agent was said to grant the unknown tool `["Read` (external audit, 2026-12-23).
+        i, before = 0, ""
+        while i < len(v):
+            c = v[i]
+            if c in "'\"" and before in ("[", ",", "{", ":"):
+                close = _quoted_end(v[i:])
+                if close is None:
+                    return head + v
+                i, before = i + close, c
+                continue
+            if c == "#" and i and v[i - 1] in " \t":
+                return head + v[:i].rstrip()
+            if not c.isspace():
+                before = c
+            i += 1
+        return head + v
     m = re.search(r"\s#", v)
-    return v[:m.start()].rstrip() if m else v
+    return head + (v[:m.start()].rstrip() if m else v)
+
+
+# What a YAML double-quoted scalar decodes (YAML 1.2, 5.7). `\"` was never decoded: the
+# description `"Say \"refund\""` was counted, and compared, with its two backslashes.
+_DQ_DECODED = {"0": "\0", "a": "\a", "b": "\b", "t": "\t", "\t": "\t", "n": "\n", "v": "\v", "f": "\f",
+               "r": "\r", "e": "\x1b", " ": " ", '"': '"', "/": "/", "\\": "\\", "N": "\x85",
+               "_": "\xa0", "L": "\u2028", "P": "\u2029"}
+_DQ_ESCAPE = re.compile(r"\\(x[0-9A-Fa-f]{2}|u[0-9A-Fa-f]{4}|U[0-9A-Fa-f]{8}|.)", re.S)
+
+
+def _dq_decode(m: re.Match) -> str:
+    body = m.group(1)
+    if len(body) > 1:
+        try:
+            return chr(int(body[1:], 16))
+        except (ValueError, OverflowError):
+            return m.group(0)
+    return _DQ_DECODED.get(body, m.group(0))      # an escape YAML does not know stays as written
+
+
+def scalar_text(value: str, block: bool = False) -> str:
+    """What a frontmatter value says: its quotes removed, and what they escape decoded.
+
+    A value is quoted when it opens with a quote that closes on its last character. A plain
+    value keeps the quotes it holds - `Say 'refund'` lost its last one - and so does the
+    text of a `>` or `|` block, where a quote is a character like any other.
+    """
+    v = value.strip()
+    if block or v[:1] not in ("'", '"'):
+        return v
+    if len(v) >= 2 and _quoted_end(v) == len(v):
+        if v[0] == "'":
+            return v[1:-1].replace("''", "'")
+        # `"\ud83d\ude80"`, the JSON spelling of one emoji, decodes to two halves: joined into
+        # the character they spell, and a half left alone becomes U+FFFD. Kept as decoded,
+        # a lone half could not be printed, and the text report stopped on a traceback at
+        # the first finding that quoted the value (external audit, 2026-12-23).
+        return (_DQ_ESCAPE.sub(_dq_decode, v[1:-1])
+                .encode("utf-16", "surrogatepass").decode("utf-16", "replace"))
+    # Opens with a quote that does not close on the last character: not a shape this reader
+    # models (frontmatter_yaml_error names the ones Claude Code rejects). Read as before.
+    return v.strip('"').strip("'").replace("''", "'")
 
 
 def parse_frontmatter(text: str) -> tuple[dict[str, str] | None, int]:
@@ -71,24 +178,41 @@ def parse_frontmatter(text: str) -> tuple[dict[str, str] | None, int]:
             value = " ".join(part for part in (s.strip() for s in buf) if part)
         else:
             value = "\n".join(buf).strip()
-        data[current_key] = value.strip().strip('"').strip("'").replace("''", "'")
+        data[current_key] = scalar_text(value, block=block_style is not None)
         buf = []
         block_style = None
 
+    # The quote of a quoted value still open at the end of its line: until it closes, a line
+    # is text of that value, `#` included. Read line by line as plain text, the description
+    # `"See\n  issue #12 for the format ..."` stopped at `issue`, and a description over the
+    # cap was reported as too short (external audit, 2026-12-23).
+    open_quote = ""
     for raw in lines[1:end]:
+        if open_quote and raw[:1] not in (" ", "\t") and top_level_key(raw):
+            open_quote = ""         # never closed: the next key is a key, as it was read before
+        if open_quote:
+            close = _close_of(raw, open_quote)
+            if close is None:
+                buf.append(raw.strip())
+            else:
+                buf.append(raw[:close].strip())
+                open_quote = ""
+            continue
         # A YAML comment at column 0 is a comment. Indented, it may be content
         # inside a block scalar, so it is only dropped when no block is open.
         if raw.lstrip().startswith("#") and (block_style is None or not raw[:1].isspace()):
             continue
-        if re.match(r"^[A-Za-z_][A-Za-z0-9_-]*\s*:", raw):
+        opened = top_level_key(raw)
+        if opened:
             flush()
-            key, _, value = raw.partition(":")
-            current_key = key.strip()
+            current_key, value = opened
             scalar = value.strip()
             if BLOCK_SCALAR_HEADER.match(_strip_inline_comment(scalar)):
                 block_style = scalar[0]
             else:
                 buf.append(_strip_inline_comment(scalar))
+                if scalar[:1] in ("'", '"') and _quoted_end(scalar) is None:
+                    open_quote = scalar[0]
         else:
             buf.append(raw.strip() if block_style else _strip_inline_comment(raw))
     flush()
@@ -107,9 +231,9 @@ def frontmatter_raw_value(text: str, key: str) -> str | None:
     lines = text.splitlines()
     end = next((i for i in range(1, len(lines)) if lines[i].strip() == "---"), None)
     for raw in lines[1:end or 1]:
-        m = re.match(rf"^{re.escape(key)}\s*:(.*)$", raw)
-        if m:
-            return m.group(1).strip()
+        opened = top_level_key(raw)
+        if opened and opened[0] == key:
+            return opened[1].strip()
     return None
 
 
@@ -236,7 +360,8 @@ def frontmatter_yaml_error(text: str) -> str | None:
             if raw.startswith("#") or (raw.lstrip().startswith("#") and state != "block"):
                 continue
             # A YAML key may hold spaces: `Not for:` at column 0 is a key with a null value.
-            key = re.match(r"^[^\s#'\"?-][^:]*?:(?=\s|$)(.*)$", raw)
+            # It may be quoted: `"description": ...` passes the validator (2.1.357).
+            key = re.match(r"^(?:\"[^\"\\\n]+\"\s*|'[^'\n]+'\s*|[^\s#'\"?-][^:]*?):(?=\s|$)(.*)$", raw)
             if key and not indented:
                 value = key.group(1)
                 v = value.strip()
@@ -313,12 +438,11 @@ def frontmatter_cut(text: str) -> dict | None:
     key = None
     if not comment:
         for j in range(cut, 0, -1):
-            m = re.match(r"^([A-Za-z_][A-Za-z0-9_-]*)\s*:", lines[j])
-            if m:
-                key = m.group(1)
+            opened = top_level_key(lines[j])
+            if opened:
+                key = opened[0]
                 break
-    lost = [m.group(1) for raw in lines[cut + 1:end]
-            if (m := re.match(r"^([A-Za-z_][A-Za-z0-9_-]*)\s*:", raw))]
+    lost = [opened[0] for raw in lines[cut + 1:end] if (opened := top_level_key(raw))]
     synthetic = "---\n" + "\n".join(kept) + "\n---\n"
     data, _ = parse_frontmatter(synthetic)
     return {"line": cut + 1, "col": col, "key": key, "comment": comment,
@@ -338,9 +462,9 @@ def frontmatter_keys(text: str) -> list[str]:
         return []
     keys: list[str] = []
     for raw in lines[1:end]:
-        m = re.match(r"^([A-Za-z_][A-Za-z0-9_-]*)\s*:", raw)
-        if m and m.group(1) not in keys:
-            keys.append(m.group(1))
+        opened = top_level_key(raw)
+        if opened and opened[0] not in keys:
+            keys.append(opened[0])
     return keys
 
 
@@ -365,7 +489,18 @@ def frontmatter_list(value: str) -> list[str]:
         item = raw.strip()
         if item.startswith("- "):
             item = item[2:]
-        item = item.strip().strip("'").strip('"').strip()
+        # Its quotes removed and what they escape decoded, as for a value: `'docs/it''s/**'`
+        # is the glob `docs/it's/**`. Stripped of its quote characters only, it kept the
+        # doubled quote, and a live rule was reported as matching no file.
+        item = item.strip()
+        if item[:1] in ("'", '"') and len(item) >= 2 and _quoted_end(item) == len(item):
+            item = scalar_text(item).strip()
+        else:
+            # Not one closed quoted scalar: the quote characters at its ends go, as before
+            # 0.40.0. `paths: "src/**", "src/*.ts"` reaches here as `src/**", "src/*.ts` (the
+            # value lost its outer quotes), and read as a value its first item kept a quote:
+            # the glob `src/**"` "matches no file" (external audit, second pass, 2026-12-23).
+            item = item.strip("'").strip('"').strip()
         if item:
             items.append(item)
     return items
@@ -460,6 +595,10 @@ def yaml_block(lines: list[str]):
     return val
 
 
+# `"hooks":` at column 0 - the key `hooks`, written quoted (see TOP_LEVEL_KEY).
+HOOKS_KEY_QUOTED = re.compile(r"""^(?:"hooks"|'hooks')(?=\s*:)""")
+
+
 def frontmatter_hooks(text: str):
     """The `hooks:` block of a frontmatter, parsed; None when there is none or it is out of subset."""
     text = text.removeprefix(BOM)
@@ -469,7 +608,7 @@ def frontmatter_hooks(text: str):
     end_ = next((i for i in range(1, len(lines)) if lines[i].strip() == "---"), None)
     if end_ is None:
         return None
-    fm = lines[1:end_]
+    fm = [HOOKS_KEY_QUOTED.sub("hooks", l, count=1) for l in lines[1:end_]]
     if any(re.match(r"^hooks:\s*\[\s*\]\s*$", l) for l in fm):
         return []    # `hooks: []`, an inline empty list: read, and it declares nothing
     start = next((i for i, l in enumerate(fm) if re.match(r"^hooks:\s*$", l)), None)

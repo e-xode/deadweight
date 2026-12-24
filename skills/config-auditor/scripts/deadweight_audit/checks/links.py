@@ -7,7 +7,8 @@ from pathlib import Path
 
 from ..context import AuditContext
 from ..parsing.markdown import iter_relative_links
-from ..repo import readable_files, git_ignored, exists_from_root, leaves_repo
+from ..parsing.shapes import read_lenient
+from ..repo import config_walk, exists_from_root, git_ignored, leaves_repo, readable_files
 from ..report import Report
 
 
@@ -24,11 +25,11 @@ def check_unreadable(ctx: AuditContext, report: Report) -> None:
     """
     root = ctx.root
     base = root / ctx.claude_dir
-    if not base.is_dir():
+    if not os.path.isdir(base):
         return
     silent: list[str] = []
-    for f in readable_files(base.rglob("*")):
-        if not f.is_file():
+    for f in readable_files(config_walk(base, "*")):
+        if not os.path.isfile(f):
             continue
         try:
             with f.open("rb"):
@@ -60,16 +61,16 @@ def check_see_skill_targets(ctx: AuditContext, report: Report, skills: dict[str,
     # A nested command is named by its path: `commands/ops/lint-all.md` is `/ops:lint-all`
     # (skills, "How a skill gets its command name"), never `lint-all` (audit externe 3, g7-00).
     command_names = ({p.relative_to(commands).with_suffix("").as_posix().replace("/", ":")
-                      for p in readable_files(commands.rglob("*.md"))}
-                     if commands.is_dir() else set())
+                      for p in readable_files(config_walk(commands, "*.md"))}
+                     if os.path.isdir(commands) else set())
     targets: list[Path] = []
     for sub in ("skills", "agents", "rules"):
         base = root / ctx.claude_dir / sub
-        if base.is_dir():
-            targets.extend(readable_files(base.rglob("*.md")))
+        if os.path.isdir(base):
+            targets.extend(readable_files(config_walk(base, "*.md")))
     for path in targets:
         try:
-            text = path.read_text(encoding="utf-8")
+            text = read_lenient(path)
         except (OSError, UnicodeDecodeError):
             continue
         for m in re.finditer(
@@ -139,11 +140,11 @@ def check_foreign_skill_mentions(ctx: AuditContext, report: Report, skills: dict
     )
     seen: dict[str, list[str]] = {}
     base = root / ctx.skills_dir
-    if not base.is_dir():
+    if not os.path.isdir(base):
         return
-    for path in readable_files(base.rglob("*.md")):
+    for path in readable_files(config_walk(base, "*.md")):
         try:
-            text = path.read_text(encoding="utf-8")
+            text = read_lenient(path)
         except (OSError, UnicodeDecodeError):
             continue
         for m in routing.finditer(text):
@@ -158,7 +159,7 @@ def check_foreign_skill_mentions(ctx: AuditContext, report: Report, skills: dict
             # An agent this plugin ships is a legitimate routing target, and half
             # the composite names the old regex caught were agents: `code-implementer`,
             # `test-writer`, `design-reviewer`, `session-reviewer`.
-            if (root / "agents" / f"{name}.md").is_file():
+            if os.path.isfile(root / "agents" / f"{name}.md"):
                 continue
             seen.setdefault(name, []).append(str(path.relative_to(root)))
     for name, where in sorted(seen.items(), key=lambda kv: -len(kv[1])):
@@ -182,7 +183,7 @@ def check_all_relative_links(ctx: AuditContext, report: Report) -> None:
     """
     root = ctx.root
     base = root / ctx.claude_dir
-    if not base.is_dir():
+    if not os.path.isdir(base):
         return
     skills_root = root / ctx.skills_dir
     # A plugin's configuration is its components, not the whole repository: with
@@ -190,7 +191,7 @@ def check_all_relative_links(ctx: AuditContext, report: Report) -> None:
     # generated CLI docs audited as Claude configuration (2026-09-27).
     homes = ([root / d for d in (ctx.skills_dir, ctx.agents_dir, "commands", "hooks")]
              if ctx.layout == "plugin" else [base])
-    files = readable_files({md for h in homes if h.is_dir() for md in h.rglob("*.md")})
+    files = readable_files({md for h in homes if os.path.isdir(h) for md in config_walk(h, "*.md")})
     seen: set[tuple[Path, str]] = set()
     ignored = git_ignored(root)
     for md in files:
@@ -199,7 +200,7 @@ def check_all_relative_links(ctx: AuditContext, report: Report) -> None:
         if "template" in md.name.lower() or "templates" in md.parent.parts:
             continue
         try:
-            text = md.read_text(encoding="utf-8")
+            text = read_lenient(md)
         except (OSError, UnicodeDecodeError):
             continue
         for link, _ in iter_relative_links(text):
@@ -213,7 +214,7 @@ def check_all_relative_links(ctx: AuditContext, report: Report) -> None:
             key = (md, link[2:] if link.startswith("./") else link)
             if exists_from_root(root, link):
                 continue
-            if not (md.parent / link).exists() and key not in seen:
+            if not os.path.exists(md.parent / link) and key not in seen:
                 seen.add(key)            # one dead link, one finding - not one per mention or spelling
                 # A target under a path git ignores exists where a script installed it and
                 # nowhere in a clone: the verdict depends on the machine, not the commit -
@@ -256,12 +257,12 @@ def check_dangling_symlinks(ctx: AuditContext, report: Report) -> None:
              else [root / d for d in (ctx.skills_dir, ctx.agents_dir, "commands", "hooks")])
     seen: set[Path] = set()
     for home in homes:
-        if not home.is_dir():
+        if not os.path.isdir(home):
             continue
         # sorted, not existants(): the links this check exists for are exactly what
         # existants() drops - a bulk replace made it blind once (2026-09-27).
-        for p in sorted(home.rglob("*")):
-            if p in seen or not p.is_symlink() or p.exists():
+        for p in sorted(config_walk(home, "*")):
+            if p in seen or not os.path.islink(p) or os.path.exists(p):
                 continue
             seen.add(p)
             target = os.readlink(p)

@@ -25,6 +25,33 @@
    ]
   },
   {
+   "id": "40-listed-root",
+   "files": {
+    ".claude-plugin/plugin.json": "{\n  \"name\": \"shop-kit\",\n  \"version\": \"1.2.0\",\n  \"skills\": \".\"\n}",
+    "shop-thumbs/SKILL.md": "---\nname: shop-thumbs\n---\n\nResize the product thumbnails.\n",
+    "skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    "src/resize.py": "print('resize')\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "40-skill-not-loaded",
+     "ERROR",
+     0
+    ],
+    [
+     "02-skill-md-exists",
+     "WARN",
+     0
+    ],
+    [
+     "02-skill-frontmatter",
+     "WARN",
+     1
+    ]
+   ]
+  },
+  {
    "id": "40-stray-skill-in-project",
    "files": {
     "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",

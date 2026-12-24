@@ -8,8 +8,9 @@ import shlex
 from pathlib import Path
 
 from ..context import AuditContext
-from ..parsing.frontmatter import frontmatter_hooks
-from ..repo import readable_files
+from ..parsing.frontmatter import HOOKS_KEY_QUOTED, frontmatter_hooks
+from ..parsing.shapes import json_trouble, load_json, read_lenient
+from ..repo import config_walk, dir_glob, readable_files
 from ..report import Report
 from ..vocabulary.hooks import (
     CONTEXT_INJECTING_HOOK_EVENTS,
@@ -40,7 +41,7 @@ def _hook_declarations(ctx: AuditContext) -> list[tuple[Path, object]]:
     rels = ([Path("hooks") / "hooks.json"] if ctx.layout == "plugin"
             else [Path(ctx.claude_dir) / "settings.json",
                   Path(ctx.claude_dir) / "settings.local.json"])
-    return [(root / rel, rel) for rel in rels if (root / rel).is_file()]
+    return [(root / rel, rel) for rel in rels if os.path.isfile(root / rel)]
 
 
 def hook_paths(command: str) -> list[str]:
@@ -66,6 +67,10 @@ def hook_paths(command: str) -> list[str]:
     for clean in tokens:
         if "/" not in clean or clean in out:
             continue
+        # `curl -s https://hooks.shop.example/ping.py`: an address, whatever it ends with. It
+        # was resolved from the project root and reported as a script that does not exist.
+        if "://" in clean:
+            continue
         # `go vet ./...`, `src/**/*.ts`: a pattern the tool expands, not a file.
         if "..." in clean or any(c in clean for c in "*?["):
             continue
@@ -80,6 +85,36 @@ def hook_paths(command: str) -> list[str]:
 
 
 HOME_PREFIXES = ("~/", "$HOME/", "${HOME}/")
+
+
+def resolve_hook_path(token: str, root: Path, variables: tuple[str, ...]) -> Path | None:
+    """Where a token of hook_paths() points on this machine, or None when nothing here can say.
+
+    `variables` are the ones Claude Code sets to the root (`$CLAUDE_PROJECT_DIR`, and
+    `${CLAUDE_PLUGIN_ROOT}` in a plugin); `~/` and `$HOME/` are the home directory. Any other
+    expansion the shell performs - `$PKG_DIR`, `${SESSION}`, `$(...)`, a backtick - has its
+    value at run time only: `"$CLAUDE_PROJECT_DIR/$PKG_DIR"` was read as a folder literally
+    named `$PKG_DIR`, and a hook that works was an ERROR. Such a path is not resolved.
+    """
+    rest = token
+    for var in variables:
+        rest = rest.replace(var, "")
+    for pre in HOME_PREFIXES:
+        if rest.startswith(pre):
+            rest = rest[len(pre):]
+    if "$" in rest or "`" in rest:
+        return None
+    resolved = token
+    for var in variables:
+        resolved = resolved.replace(var, str(root))
+    for pre in HOME_PREFIXES:
+        if resolved.startswith(pre):
+            resolved = str(Path.home() / resolved[len(pre):])
+    # removeprefix, not lstrip: lstrip strips a SET of characters, so "./.claude/x" lost its
+    # dot-directory and a live script was reported dead. Caught by the negative control,
+    # never by reading the line.
+    resolved = resolved[2:] if resolved.startswith("./") else resolved
+    return Path(resolved) if resolved.startswith("/") else root / resolved
 
 
 # Words after which the next word is still the program the shell executes: keywords that
@@ -157,7 +192,7 @@ def _dot_slash_hint(ctx: AuditContext, root: Path, decl: Path, token: str) -> st
     hint = (". A `./` path is read from the current directory, which follows Claude's `cd`, "
             "not from the folder of the file that declares the hook (hooks)")
     beside = decl.parent / token[2:]
-    if decl.suffix == ".md" and beside.exists() and ctx.layout != "plugin":
+    if decl.suffix == ".md" and os.path.exists(beside) and ctx.layout != "plugin":
         hint += (f"; the script exists at '{beside.relative_to(root)}': write "
                  f"\"$CLAUDE_PROJECT_DIR\"/{beside.relative_to(root)}")
     return hint
@@ -254,12 +289,12 @@ def check_hooks(ctx: AuditContext, report: Report) -> None:
     """
     for path, rel in _hook_declarations(ctx):
         try:
-            data = json.loads(path.read_text(encoding="utf-8-sig"))
-        except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+            data = load_json(path)
+        except ValueError as exc:
             # A settings file that does not parse is 24-settings-parse's to report: said
             # here too, one empty file was two ERRORs (third public sample, 2026-09-27).
             if path.name == "hooks.json":
-                report.add("35-hooks-parse", "ERROR", f"'{rel}' is not valid JSON: {exc}", str(path))
+                report.add("35-hooks-parse", "ERROR", json_trouble(rel, exc), str(path))
             continue
         _audit_hooks(ctx, report, data.get("hooks") if isinstance(data, dict) else None, rel, path)
 
@@ -276,13 +311,15 @@ def check_frontmatter_hooks(ctx: AuditContext, report: Report) -> None:
     root = ctx.root
     partial: list[Path] = []
     foreign: list[Path] = []
-    sources = [(p, "skill") for p in readable_files((root / ctx.skills_dir).glob("*/SKILL.md"))] + \
-              [(p, "agent") for p in readable_files((root / ctx.agents_dir).rglob("*.md"))]
+    sources = [(p, "skill") for p in readable_files(dir_glob(root / ctx.skills_dir, "*/SKILL.md"))] + \
+              [(p, "agent") for p in readable_files(config_walk((root / ctx.agents_dir), "*.md"))]
     for p, kind_ in sources:
         try:
-            text = p.read_text(encoding="utf-8-sig")
+            text = read_lenient(p, "utf-8-sig")
         except (OSError, UnicodeDecodeError):
             continue
+        # A quoted key is the key: `"hooks":` read as `hooks:` (frontmatter.TOP_LEVEL_KEY).
+        text = "\n".join(HOOKS_KEY_QUOTED.sub("hooks", l, count=1) for l in text.split("\n"))
         if not re.search(r"^hooks:", text.split("\n---", 2)[0] if text.startswith("---") else "", re.M):
             continue
         hooks = frontmatter_hooks(text)
@@ -540,7 +577,8 @@ def _audit_hooks(ctx: AuditContext, report: Report, hooks, rel: str, path: Path,
                                f"{spot} in '{rel}' has no 'type': the handler field is "
                                "required (hooks).", str(path))
                 kind = hook.get("type", "command")
-                if kind not in HOOK_TYPE_FIELDS:
+                if not isinstance(kind, str) or kind not in HOOK_TYPE_FIELDS:
+                    kind = kind if isinstance(kind, str) else json.dumps(kind)
                     report.add("35-hooks-shape", "ERROR",
                                f"{spot} in '{rel}' has type '{kind}', which is not a hook type "
                                f"({', '.join(sorted(HOOK_TYPE_FIELDS))}).", str(path))
@@ -611,20 +649,11 @@ def _audit_hooks(ctx: AuditContext, report: Report, hooks, rel: str, path: Path,
                                    "plugin among those installed. A hook that needs a plugin's "
                                    "files has to be shipped BY that plugin.", str(path))
                         continue
-                    resolved = token
-                    for var in HOOK_PLUGIN_ROOT_VARS + HOOK_PROJECT_DIR_VARS:
-                        resolved = resolved.replace(var, str(root))
                     outside = token.startswith(HOME_PREFIXES) or token.startswith("/")
-                    for pre in HOME_PREFIXES:
-                        if resolved.startswith(pre):
-                            resolved = str(Path.home() / resolved[len(pre):])
-                    # removeprefix, not lstrip: lstrip strips a SET of
-                    # characters, so "./.claude/x" lost its dot-directory and
-                    # a live script was reported dead. Caught by the negative
-                    # control, never by reading the line.
-                    rel_tok = resolved[2:] if resolved.startswith("./") else resolved
-                    target = Path(rel_tok) if rel_tok.startswith("/") else root / rel_tok
-                    if not target.exists():
+                    target = resolve_hook_path(token, root, HOOK_PLUGIN_ROOT_VARS + HOOK_PROJECT_DIR_VARS)
+                    if target is None:
+                        continue              # a second variable: its value exists at run time only
+                    if not os.path.exists(target):
                         where_txt = (" on this machine: a path outside the repository resolves "
                                      "per machine, so it is missing for everyone else too unless "
                                      "they install it" if outside else
@@ -637,7 +666,7 @@ def _audit_hooks(ctx: AuditContext, report: Report, hooks, rel: str, path: Path,
                                    f"{spot} in '{rel}' runs '{token}', which does not exist{where_txt}. A "
                                    "dead anchor that executes is worse than one that is read.",
                                    str(path))
-                    elif target.is_file() and not os.access(target, os.X_OK) \
+                    elif os.path.isfile(target) and not os.access(target, os.X_OK) \
                             and _runs_directly(hook, token):
                         report.add("35-hooks-command", "WARN",
                                    f"{spot} in '{rel}' runs '{token}' directly, but it is not "

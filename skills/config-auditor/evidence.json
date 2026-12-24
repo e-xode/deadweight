@@ -76,6 +76,20 @@
     "system": "Linux",
     "how": "claude -p --model haiku --setting-sources project --allowedTools Bash --debug-file, project settings holding one deny rule, asked to run one command. Rules and commands: Bash(git:* status) vs `git status` and `git -C . status`; Bash(echo:* hello) vs `echo:x hello`; Bash(git status) vs `git status` (control). One run each.",
     "result": "Bash(git:* status): both git commands ran, permission_denials empty (the debug log shows the rule added to projectSettings). Bash(echo:* hello): `echo:x hello` denied. Control denied. No startup warning about the pattern in the -p debug log. The colon is literal, `*` a wildcard, as the permissions page says."
+   },
+   "tested_list_as_string": {
+    "date": "2026-12-23",
+    "claude_code": "2.1.357",
+    "system": "Linux",
+    "how": "claude -p --model haiku --setting-sources project --strict-mcp-config --no-session-persistence --output-format stream-json --verbose --max-turns 2, from a temporary folder holding secret.txt, asked to Read that file. Project settings, one run each: `{\"permissions\": {\"deny\": [\"Read(./secret.txt)\"], \"allow\": [\"Read\"]}}` (control); the same with `\"deny\": \"Read(./secret.txt)\"`; the deny list kept and `\"allow\": \"Read\"`; the deny list kept and `\"ask\": \"Bash(rm *)\"`.",
+    "result": "Control: refused, \"File is in a directory that is denied by your permission settings.\", one entry in permission_denials. The three others: the content of the file came back, permission_denials empty, nothing on stderr. One string where a list is expected, under any of the three keys, and the deny rule of the same file no longer applied: the file did not load, as the settings page says of a value the schema rejects (\"These settings did not load, so nothing in them is in effect, including hooks, permission rules and sandbox settings\"). That page says stderr lists such a file \"With the default `text` output format\"; these runs used stream-json. In the text format the notice was seen for `allow` written as a string (24-settings-parse, `tested`); for `deny` and `ask` written so it was not run."
+   },
+   "tested_null_and_non_object": {
+    "date": "2026-12-23",
+    "claude_code": "2.1.357",
+    "system": "Linux",
+    "how": "As `tested_list_as_string`, one run each. `{\"permissions\": {\"deny\": [\"Read(./secret.txt)\"], \"allow\": null}}`: once in stream-json, asked to Read secret.txt, and once in the default text format. `{\"permissions\": [\"Read(./secret.txt)\"]}`: once in the text format.",
+    "result": "`\"allow\": null`, stream-json: the content of the file came back, permission_denials empty - the deny rule of the same file no longer applied. Text format: stderr \"These settings did not load, so nothing in them is in effect, including hooks, permission rules and sandbox settings, though environment variables they already set can stay:\", then `<path>/.claude/settings.json (permissions.allow): Expected array, but received null`. `permissions` written as a list, text format: the same notice, then `<path>/.claude/settings.json (permissions): Expected object, but received array`. `null` where a rule list is expected, or a list where the `permissions` object is expected, and the file does not load. audit.py reports both as ERROR 42-permissions-rule since 0.40.0. `\"ask\": null` and `\"deny\": null` were not run: they are reported by the same reading."
    }
   },
   "35-hooks-shape": {
@@ -299,6 +313,68 @@
     "system": "Linux",
     "how": "claude -p --model haiku --setting-sources project,local --permission-mode default --strict-mcp-config --no-session-persistence --output-format stream-json --verbose; prompt: run exactly `touch probe.txt` with the Bash tool. Three arms: an empty folder; the same with --settings <file holding {\"permissions\":{\"denyInsteadOfPrompting\":true}}>; a folder whose .claude/settings.json holds that object. Fourth run: the project arm with --debug, debug log searched for the key.",
     "result": "Empty folder and project file: the same ordinary denial (permission_denied, \"touch in '<path>' needs approval\"), no file created. --settings: permission_denied with decision_reason \"no approval surface in this session; permission request denied automatically\" and the tool result \"Permission for this tool use was denied. It requires approval, and this session has no approval surface\". The debug log of the project run holds no line naming the key. One run per arm; -p always denies a call that would prompt, so the arms differ by the denial text only; the local file and an interactive session were not run."
+   }
+  },
+  "24-settings-parse": {
+   "documented": "https://code.claude.com/docs/en/settings (\"Settings files are strict JSON: a `//` comment or a trailing comma is a syntax error\"; Fix a broken settings file: a Settings Error is \"a user, project, or local file has invalid JSON or a value the schema rejects\"; in a `-p` run, \"These settings did not load, so nothing in them is in effect, including hooks, permission rules and sandbox settings, though environment variables they already set can stay\")",
+   "documented_note": "Read 2026-12-23. The page says stderr lists what did not load \"With the default `text` output format\": measured so, and with stream-json stderr stayed empty.",
+   "reported": [],
+   "tested": {
+    "date": "2026-12-23",
+    "claude_code": "2.1.357",
+    "system": "Linux",
+    "how": "claude -p --model haiku --setting-sources project --strict-mcp-config --no-session-persistence --output-format stream-json --verbose --max-turns 2, from a temporary folder holding secret.txt, asked to Read that file. Project settings, one run each: `{\"permissions\": {\"deny\": [\"Read(./secret.txt)\"], \"allow\": [\"Read\"]}}` (control); the control with a `//` comment line; the control with a comma after the last rule list and after the last key; the deny list with `\"cleanupPeriodDays\": \"thirty\"`; the deny list with an unknown key, `\"shopUnknownKey\": 3`. Then two arms again without `--output-format` (the default text format): the comment, and the deny list with `\"allow\": \"Read\"`.",
+    "result": "Control and unknown key: refused, \"File is in a directory that is denied by your permission settings.\". Comment, trailing commas, `cleanupPeriodDays` as a string: the content of the file came back, permission_denials empty, stderr empty. A settings file that is not strict JSON, or that holds `cleanupPeriodDays` as a string, lost its deny rule whole, and nothing said so in this output format; an unknown key cost nothing. That any \"value the schema rejects\" costs the file is the settings page's sentence; of such values these runs and those of 42-permissions-rule cover `cleanupPeriodDays`, the three permission lists and `permissions` itself, and the same page says that elsewhere \"only individual entries fail\". audit.py reports the first as ERROR 24-settings-parse. Of the second it reports a permission list that is not a list and `permissions` that is not an object (ERROR 42-permissions-rule), and a wrong type under `hooks` (ERROR 35-hooks-shape); for the other keys it holds no table of the type each expects. In the text format the two arms returned the content as well, and stderr said why: \"These settings did not load, so nothing in them is in effect, including hooks, permission rules and sandbox settings, though environment variables they already set can stay:\", then `<path>/.claude/settings.json: Invalid or malformed JSON` for the comment and `<path>/.claude/settings.json (permissions.allow): Expected array, but received string` for the string."
+   },
+   "tested_empty": {
+    "date": "2026-12-23",
+    "claude_code": "2.1.357",
+    "system": "Linux",
+    "how": "claude -p --model haiku --setting-sources project --strict-mcp-config --no-session-persistence --max-turns 1, the default text format, from a temporary folder, one run each: a `.claude/settings.json` of 0 bytes; the same file holding two line breaks and two spaces.",
+    "result": "Both runs: the answer came back and stderr stayed empty - no \"These settings did not load\", which the same command prints for a `//` comment. An empty settings file is not a broken one for Claude Code; the settings page says of the Status tab that it \"skips empty files\". Until 0.40.0 audit.py called it \"not valid JSON\" (ERROR 24-settings-parse); it now reports nothing for it."
+   }
+  },
+  "02-skill-md-exists": {
+   "documented": "https://code.claude.com/docs/en/plugins-reference (the `skills` field of plugin.json: \"Directories to scan for skills, each a directory of `<name>/SKILL.md` folders or one folder holding `SKILL.md` directly\"; \"Adds to the default: `skills`. The `skills/` directory is still scanned, and the listed directories load alongside it\")",
+   "documented_note": "Read 2026-12-23. Scope of this entry: a plugin skill nested under a category folder, and the `skills` field of plugin.json. The page does not say in so many words that `skills/<category>/<name>/SKILL.md` stays unloaded: that part stands on the measurement.",
+   "reported": [],
+   "tested": {
+    "date": "2026-12-23",
+    "claude_code": "2.1.357",
+    "system": "Linux",
+    "how": "claude -p --model haiku --output-format stream-json --verbose --max-turns 1 --plugin-dir <plugin>, from an empty folder, the operator's own user settings in force; init.skills read from the stream. Plugin shop-kit holding skills/shop-flat/SKILL.md, skills/media/shop-thumbs/SKILL.md and skills/media/deep/shop-deeper/SKILL.md. Arm 1: plugin.json without `skills`. Arm 2: `\"skills\": [\"./skills/media\"]`. One run each.",
+    "result": "Arm 1: init.skills holds shop-kit:shop-flat and neither nested skill. Arm 2: shop-kit:shop-flat and shop-kit:shop-thumbs - the listed directory loaded beside the default one, as documented - and still not shop-deeper, one level under a folder of the listed directory."
+   }
+  },
+  "frontmatter-quoted": {
+   "documented": null,
+   "documented_note": "Not an audit.py check of its own: since 0.40.0 the frontmatter readers every skill, agent, rule and command check goes through take a quoted key (`\"description\": ...`) for the key it is, drop a `# comment` after a closed quoted value, and decode the escapes of a double-quoted value. No page was read for this entry: it stands on the measurement and on what YAML defines.",
+   "reported": [],
+   "tested": {
+    "date": "2026-12-23",
+    "claude_code": "2.1.357",
+    "system": "Linux",
+    "how": "claude -p --model haiku --output-format stream-json --verbose --max-turns 1, from a temporary project, the operator's own user settings in force. Skill shop-quoted written with `\"name\": shop-quoted` and `\"description\": \"Books the quoted-key invoices of the storefront ledger. Do not use for refunds.\"`; agent shop-qa with a quoted `\"description\"` key; agent shop-rev with `description: \"...\"`, `model: \"sonnet\" # fast enough` and `tools: \"Read, Grep\" # read only`; plain twins shop-good and shop-plain. First run: init.skills and init.agents read from the stream. Second run: the model asked to copy, without a tool, the description it was given for each, and the tools listed for each agent. One run each. Beside the runtime: 47 frontmatters written in less common YAML, read by PyYAML, by `claude plugin validate` and by this parser, compared key by key and value by value.",
+    "result": "shop-quoted is in init.skills, shop-qa and shop-rev in init.agents, like their twins. The descriptions came back as written between the quotes, and shop-rev with the tools Read, Grep where the other agents had all tools (the model's own account): the quoted keys were read as keys, and the comment after the quoted `tools` value was not part of the value. Which model shop-rev ran on was not observed: for the comment after its quoted `model` value, the reading rests on YAML and on the `tools` result, not on this run. On the 47 frontmatters the parser of 0.40.0 disagrees with the validator on one (a `? key` mapping) and with PyYAML's values on five, left as they are: a document end marker, a value starting with `&`, an anchor and its alias, keys indented under nothing, the `? key` form. The parser of 0.39.0 disagreed on two and ten."
+   }
+  },
+  "files-not-utf8": {
+   "documented": null,
+   "documented_note": "Not an audit.py check of its own: since 0.40.0 a configuration file that is not valid UTF-8 is read with each undecodable byte replaced, instead of being skipped (Markdown) or called \"not valid JSON\" (settings.json, .mcp.json and the other JSON files). No page was read for this entry: it stands on the two measurements.",
+   "reported": [],
+   "tested": {
+    "date": "2026-12-23",
+    "claude_code": "2.1.357",
+    "system": "Linux",
+    "how": "claude -p --model haiku --output-format stream-json --verbose --max-turns 1, from a temporary project, the operator's own user settings in force - the project and the two runs of `frontmatter-quoted`. Skill shop-latin and agent shop-accent saved in Latin-1 (ISO 8859-1), their descriptions holding `caf\u00e9`, `cr\u00e8me` and `R\u00e9vision`; plain twins shop-good and shop-plain.",
+    "result": "Both are listed (init.skills, init.agents), and their descriptions came back with U+FFFD in place of each accented letter (the model's own account). Claude Code loads such a file and replaces what it cannot decode. Until 0.39.0 audit.py could not read it: one such SKILL.md, agent or rule stopped the check that met it, and every other skill, agent or rule went unaudited (tests/test_non_utf8_files.py)."
+   },
+   "tested_json": {
+    "date": "2026-12-23",
+    "claude_code": "2.1.357",
+    "system": "Linux",
+    "how": "Settings: claude -p --model haiku --setting-sources project --strict-mcp-config --no-session-persistence --output-format stream-json --verbose --max-turns 2, from a temporary folder holding secret.txt, asked to Read that file, one run each. Project settings `{\"permissions\": {\"deny\": [\"Read(./secret.txt)\"], \"allow\": [\"Read\"]}, \"env\": {\"SHOP_PROBE\": \"caf\u00e9\"}}` saved in UTF-8 (control), saved in Latin-1 (one byte, 0xE9, for the accented letter), and saved in UTF-8 behind a byte order mark. MCP: `claude mcp list` with CLAUDE_CONFIG_DIR set to an empty folder, from a folder whose `.mcp.json` declares one stdio server, `shop-probe`, with `\"env\": {\"SHOP_LABEL\": \"caf\u00e9\"}`: saved in UTF-8 (control), then in Latin-1.",
+    "result": "Settings, all three runs: refused, \"File is in a directory that is denied by your permission settings.\", one entry in permission_denials. The deny rule of a settings file saved in Latin-1, or behind a byte order mark, stays in force: Claude Code loads the file. In each run stderr also said the workspace was not trusted and the `allow` entry was ignored; the deny rule applied all the same. MCP, both runs: `shop-probe: true - \u23f8 Pending approval`, the Latin-1 file listed like the control. Until 0.40.0 audit.py read both files strictly: one byte that is not UTF-8 made the file \"not valid JSON\" (ERROR 24-settings-parse, or the MCP file set aside) and its rules, hooks and servers went unaudited. It now reads every JSON file of a configuration with a byte order mark dropped and each undecodable byte replaced (tests/test_non_utf8_files.py). For the JSON files other than these two - plugin.json, hooks/hooks.json, an eval suite, the audit overlay - that reading is an inference from this measurement, not a measurement."
    }
   }
  }

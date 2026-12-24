@@ -65,19 +65,23 @@ summary that picks the familiar ones drops the surprising ones. "0 errors, 0 war
 whole report while notices exist. INFO lines are measurements every run emits (layout, budget,
 coverage): do not list them, give their count and ask whether to show them — they are already in
 the output, so a yes costs no second run. With no one to ask (a sub-agent, `-p`), append them.
+An INFO line marked `[excused by overlay]` is not a measurement: it is a finding the project
+excused down to INFO. Give the count of those apart, as the last lines of the report do.
 
 `CHECKS` in `scripts/deadweight_audit/catalog.py` is the authoritative inventory of what the script covers — read it there rather
-than trusting a count copied into prose; a clean run prints the number it executed (`Executed N
-check groups`). Most checks report only on failure; the budget always prints its total as INFO. Exit code 1 on any error. A check that fires more than
+than trusting a count copied into prose; every run prints how many checks ran and how many had no
+subject in this kind of repository (`Ran N checks (M skipped: …)`, and `K not run` when a check stopped and others read its list). Most checks report only on failure; the budget always prints its total as INFO. Exit code 1 on any error. A check that fires more than
 five times is rolled up in the text report - `--all` or `--json` show every finding, and the
 floor always counts every one, because the ceiling is a display decision, not a detection one.
 
 The cached findings the status line counts ("run deadweight"), and the other modes:
 `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/deadweight"` with `--errors`, `--info`, `--all`, `--fresh`,
 `--json`, `--semantic`, `--both`, `--environment`, or `--setup-statusline` when the user asks for
-the status line (it writes the project's settings). Since 0.36.0 there is no bare `deadweight` on
-the Bash tool's `PATH` (the plugin has no `bin/`); the variable is substituted in this text and is
-not set in Bash's environment, so copy the path as written here.
+the status line (it writes the project's settings). With no cached measurement - a first run, or
+no status line set up - it exits 1 and says so: run it again with `--fresh`, which measures first.
+Since 0.36.0 there is no bare `deadweight` on the Bash tool's `PATH` (the plugin has no `bin/`); the
+variable is substituted in this text and is not set in Bash's environment, so copy the path as
+written here.
 
 `claude plugin validate --strict <dir>` is the upstream check: it parses manifests, and since
 2.1.233 it reports `SKILL.md` frontmatter that does not parse. Run it first and do not duplicate

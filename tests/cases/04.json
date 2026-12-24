@@ -120,6 +120,56 @@
    ]
   },
   {
+   "id": "04-escaped-quotes-not-counted",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: \"Handle refund requests in the shop checkout. Handle refund requests in the shop checkout. Handle refund requests in the shop checkout. Handle refund requests in the shop checkout. Handle refund requests in the shop checkout. Handle refund requests in the shop checkout. Handle refund requests in the shop checkout. Handle refund requests in the shop checkout. Handle refund requests in the shop checkout. Handle refund requests in the shop checkout. Handle refund requests in the shop checkout. Handle refund requests in the shop checkout. Handle refund requests in the shop checkout. Handle refund requests in the shop checkout. Handle refund requests in the shop checkout. Handle refund requests in the shop checkout. Handle refund requests in the shop checkout. Handle refund requests in the shop checkout. Handle refund requests in the shop checkout. Handle refund requests in the shop checkout. Handle refund requests in the shop checkout. Handle refund requests in \\\"refund\\\" \\\"refund\\\" \\\"return\\\" \\\"return\\\" \\\"credit\\\" \\\"credit\\\"\"\n---\n\nSee `README.md`.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "04-skill-description-length",
+     "WARN",
+     0
+    ]
+   ]
+  },
+  {
+   "id": "04-escaped-quotes-witnesses",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: \"Handle refund requests in the shop checkout. Handle refund requests in the shop checkout. Handle refund requests in the shop checkout. Handle refund requests in the shop checkout. Handle refund requests in the shop checkout. Handle refund requests in the shop checkout. Handle refund requests in the shop checkout. Handle refund requests in the shop checkout. Handle refund requests in the shop checkout. Handle refund requests in the shop checkout. Handle refund requests in the shop checkout. Handle refund requests in the shop checkout. Handle refund requests in the shop checkout. Handle refund requests in the shop checkout. Handle refund requests in the shop checkout. Handle refund requests in the shop checkout. Handle refund requests in the shop checkout. Handle refund requests in the shop checkout. Handle refund requests in the shop checkout. Handle refund requests in the shop checkout. Handle refund requests in the shop checkout. Handle refund requests in \\\"refund\\\" \\\"refund\\\" \\\"return\\\" \\\"return\\\" \\\"credit\\\" \\\"credit\\\".\"\n---\n\nSee `README.md`.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "04-skill-description-length",
+     "WARN",
+     1
+    ]
+   ]
+  },
+  {
+   "id": "04-hash-on-the-next-line-of-a-quoted-value",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: \"Handle refund requests in the shop checkout: partial refunds,\n  chargebacks # and refund windows, receipts for customers. Do not use for invoicing.\"\n---\n\nSee `README.md`.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "04-skill-description-antitrigger",
+     "NOTICE",
+     0
+    ],
+    [
+     "04-skill-description-length",
+     "NOTICE",
+     0
+    ]
+   ]
+  },
+  {
    "id": "04-it-is-not-for-without-a-clause-opener",
    "files": {
     "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",

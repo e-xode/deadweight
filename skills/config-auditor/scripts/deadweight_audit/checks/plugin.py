@@ -1,7 +1,6 @@
 """Plugins: manifest, variables, documented flags, companion skills."""
 from __future__ import annotations
 
-import json
 import os
 import re
 from pathlib import Path
@@ -9,8 +8,9 @@ from pathlib import Path
 from ..identity import instrument_source
 from ..context import AuditContext
 from ..parsing.frontmatter import frontmatter_keys, parse_frontmatter
-from ..parsing.markdown import FENCE_RE, fenced_spans, in_spans
-from ..repo import claude_md_path, readable_files, git_ignored, walk_imports
+from ..parsing.markdown import FENCE_RE, fenced_spans, import_reads_as_file, in_spans
+from ..parsing.shapes import as_dict, as_list, load_json, read_lenient
+from ..repo import claude_md_path, config_walk, dir_glob, dir_rglob, git_ignored, readable_files, walk_imports
 from ..report import Report
 
 
@@ -33,9 +33,9 @@ def check_documented_flags(ctx: AuditContext, report: Report) -> None:
     # The audited copy of this auditor when there is one (this plugin auditing itself),
     # otherwise the running one. Its flags are declared in the package, not in audit.py.
     scripts = root / ctx.skills_dir / "config-auditor" / "scripts"
-    own_copy = (scripts / "audit.py").is_file()
+    own_copy = os.path.isfile(scripts / "audit.py")
     # None: the running auditor, canonicalised once per process (identity._own_source).
-    sources = ([scripts / "audit.py"] + sorted((scripts / "deadweight_audit").rglob("*.py"))
+    sources = ([scripts / "audit.py"] + sorted(dir_rglob(scripts / "deadweight_audit", "*.py"))
                if own_copy else None)
     # Elsewhere, `audit.py` alone may be the project's own script, which this check never
     # reads: its real flags were reported against this auditor's. Only a line naming this
@@ -52,15 +52,15 @@ def check_documented_flags(ctx: AuditContext, report: Report) -> None:
     if not declared_flags:
         return
     base = root / ctx.skills_dir
-    files = readable_files(base.rglob("*.md")) if base.is_dir() else []
+    files = readable_files(config_walk(base, "*.md")) if os.path.isdir(base) else []
     for extra in ("README.md", "CHANGELOG.md"):
         p = root / extra
-        if p.is_file():
+        if os.path.isfile(p):
             files.append(p)
     seen: dict[str, list[str]] = {}
     for f in files:
         try:
-            content = f.read_text(encoding="utf-8")
+            content = read_lenient(f)
         except (OSError, UnicodeDecodeError):
             continue
         # FENCED CODE BLOCKS ONLY. A first version read any line containing
@@ -99,9 +99,9 @@ def check_plugin_vars_in_project(ctx: AuditContext, report: Report) -> None:
     against an empty path. 8 of 600 public repositories, 2026-09-27.
     """
     root = ctx.root
-    for skill_md in readable_files((root / ctx.skills_dir).glob("*/SKILL.md")):
+    for skill_md in readable_files(dir_glob(root / ctx.skills_dir, "*/SKILL.md")):
         try:
-            text = skill_md.read_text(encoding="utf-8-sig")
+            text = read_lenient(skill_md, "utf-8-sig")
         except (OSError, UnicodeDecodeError):
             continue
         # Uses only: in `allowed-tools`, or a `${CLAUDE_PLUGIN_ROOT}/<path>` whose file exists
@@ -112,7 +112,7 @@ def check_plugin_vars_in_project(ctx: AuditContext, report: Report) -> None:
         for mm in re.finditer(r"\$\{?(CLAUDE_PLUGIN_(?:ROOT|DATA))\}?(/[\w./-]+)?", text):
             in_tools = re.search(r"^allowed-tools:.*" + re.escape(mm.group(0)), fm_text, re.M)
             rest = (mm.group(2) or "").strip("/")
-            exists_here = rest and ((skill_md.parent / rest).exists() or (root / rest).exists())
+            exists_here = rest and (os.path.exists(skill_md.parent / rest) or os.path.exists(root / rest))
             if in_tools or exists_here:
                 seen.add(mm.group(1))
         seen = sorted(seen)
@@ -143,16 +143,18 @@ def check_plugin_manifest(ctx: AuditContext, report: Report) -> None:
     root = ctx.root
     cp = root / ".claude-plugin"
     for d in ("skills", "agents", "hooks", "commands"):
-        if (cp / d).exists():
+        if os.path.exists(cp / d):
             report.add("44-plugin-layout", "ERROR",
                        f".claude-plugin/{d}/ is not loaded: component directories belong at the "
                        "plugin root, not inside .claude-plugin/ (plugins/manifest-reference).",
                        str(cp / d))
     manifest = cp / "plugin.json"
     try:
-        data = json.loads(manifest.read_text(encoding="utf-8-sig")) if manifest.is_file() else {}
-    except (json.JSONDecodeError, UnicodeDecodeError, OSError):
+        data = load_json(manifest) if os.path.isfile(manifest) else {}
+    except (OSError, ValueError):
         return
+    if not isinstance(data, dict):
+        return                            # `claude plugin validate` says so: nothing to read here
     for key in PLUGIN_PATH_FIELDS:
         if key.startswith("experimental."):
             box = data.get("experimental")
@@ -201,11 +203,15 @@ def check_plugin_manifest(ctx: AuditContext, report: Report) -> None:
         if isinstance(vals, dict):
             # `commands` "also accepts an object map" (plugins-reference): its sources count.
             vals = [x.get("source") if isinstance(x, dict) else x for x in vals.values()]
-        if vals is None or not (root / folder).is_dir():
+        if vals is None or not os.path.isdir(root / folder):
             continue
-        listed = {(root / v).resolve() for v in (vals if isinstance(vals, list) else [vals])
-                  if isinstance(v, str)}
-        stray = [p for p in readable_files((root / folder).glob(pattern))
+        listed = set()
+        for v in (vals if isinstance(vals, list) else [vals]):
+            try:
+                listed.add((root / v).resolve())
+            except (TypeError, OSError, ValueError):      # not a string, or a NUL in the path
+                continue
+        stray = [p for p in readable_files(dir_glob(root / folder, pattern))
                  if p.resolve() not in listed and p.parent.resolve() not in listed]
         if stray:
             report.add("44-plugin-path", "WARN",
@@ -213,10 +219,10 @@ def check_plugin_manifest(ctx: AuditContext, report: Report) -> None:
                        f"directory: {len(stray)} file(s) there are not loaded ({stray[0].name}...).",
                        str(manifest))
     market = cp / "marketplace.json"
-    if market.is_file() and data.get("version"):
+    if os.path.isfile(market) and data.get("version"):
         try:
-            entries = json.loads(market.read_text(encoding="utf-8-sig")).get("plugins") or []
-        except (json.JSONDecodeError, UnicodeDecodeError, OSError, AttributeError):
+            entries = as_list(as_dict(load_json(market)).get("plugins"))
+        except (OSError, ValueError):
             entries = []
         for e in entries:
             if (isinstance(e, dict) and e.get("name") == data.get("name")
@@ -232,9 +238,9 @@ def check_companions(ctx: AuditContext, report: Report, skills: dict[str, dict])
     """Files beside the configuration that change what it means."""
     root = ctx.root
     cmd_dir = root / ctx.claude_dir / "commands"
-    if cmd_dir.is_dir():
-        for p in readable_files(cmd_dir.rglob("*.md")):
-            if not p.exists():
+    if os.path.isdir(cmd_dir):
+        for p in readable_files(config_walk(cmd_dir, "*.md")):
+            if not os.path.exists(p):
                 continue        # a dangling link: 47-dangling-symlink reports it
             # `frontend/deploy.md` is `/frontend:deploy` (skills, command names): the
             # subdirectory is part of the name, so it does not collide with skill `deploy`.
@@ -251,9 +257,9 @@ def check_companions(ctx: AuditContext, report: Report, skills: dict[str, dict])
                                f"commands/{p.name} sets '{key}', which a command file does not "
                                "support (skills, 'Command files').", str(p))
     rules_dir = root / ctx.claude_dir / "rules"
-    if rules_dir.is_dir():
-        for p in readable_files(rules_dir.rglob("*.md")):
-            if not p.exists():
+    if os.path.isdir(rules_dir):
+        for p in readable_files(config_walk(rules_dir, "*.md")):
+            if not os.path.exists(p):
                 continue
             text = p.read_text(encoding="utf-8", errors="replace")
             for key in frontmatter_keys(text):
@@ -264,12 +270,12 @@ def check_companions(ctx: AuditContext, report: Report, skills: dict[str, dict])
                                           else "") + " (memory).", str(p))
     ign = git_ignored(root)
     local = root / "CLAUDE.local.md"
-    if local.is_file() and (root / ".git").exists() and not ign("CLAUDE.local.md"):
+    if os.path.isfile(local) and os.path.exists(root / ".git") and not ign("CLAUDE.local.md"):
         report.add("01-claude-local", "WARN",
                    "CLAUDE.local.md is not ignored by git: it holds personal, per-machine "
                    "instructions, and committed it becomes everyone's (memory).", str(local))
     md = claude_md_path(root)
-    if md.is_file():
+    if os.path.isfile(md):
         _check_imports(root, md, ign, report)
 
 
@@ -296,7 +302,7 @@ def _check_imports(root: Path, md: Path, ign, report: Report) -> None:
         if token.stop:
             # Claude Code reads no import here (evidence.json, 01-claude-md-import-syntax).
             # Reported only when the file it names exists: then the author meant to load it.
-            if site.target.is_file():
+            if os.path.isfile(site.target):
                 sides = [s for s, c in (("before the @", token.stop_before),
                                         ("after the path", token.stop_after)) if c]
                 stops = " and ".join(f"the '{c}' {s}" for s, c in
@@ -309,14 +315,16 @@ def _check_imports(root: Path, md: Path, ign, report: Report) -> None:
                            f"on 2.1.302, one probe run). To load the file, write a space {' and '.join(sides)}; "
                            "to only name it, put it in backticks.", str(site.importer))
             continue
-        if site.target.is_file():
+        if os.path.isfile(site.target):
             parent.setdefault(os.path.realpath(site.target), site.importer)
         if ign(os.path.normpath(os.path.relpath(site.target, root))):
             continue                      # generated or installed (node_modules/): machine-dependent
         # Relative to the importing file only (memory; measured, evidence.json). The
         # repository-root fallback hid a broken import in `.claude/CLAUDE.md` whenever the
         # path existed at the root.
-        if not site.target.exists():
+        if not os.path.exists(site.target):
+            if not import_reads_as_file(ref):
+                continue                  # `@pytest.fixture`, `@v2.1.0`: a mention, not a file
             here = f", here '{label(site.target)}'" if site.hop > 1 else ""
             report.add("01-claude-md-import", "WARN",
                        f"{where} imports '@{ref}', which does not exist - the import resolves "

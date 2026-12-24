@@ -1,7 +1,7 @@
 """The always-loaded budget: what every session pays before the first message."""
 from __future__ import annotations
 
-import json
+import math
 import os
 from pathlib import Path
 
@@ -10,7 +10,8 @@ from ..limits import (CHARS_PER_TOKEN, CONTEXT_WINDOW_TOKENS, DESCRIPTION_LISTIN
                       LISTING_FRACTION_DEFAULT)
 from ..parsing.frontmatter import YAML_TRUE, frontmatter_list, parse_frontmatter
 from ..parsing.markdown import injected_memory
-from ..repo import claude_md_path, expand_imports, project_memory_files, readable_files
+from ..parsing.shapes import as_dict, load_json, read_lenient
+from ..repo import claude_md_path, config_walk, expand_imports, project_memory_files, readable_files
 from ..report import Report, house, house_note
 
 
@@ -25,11 +26,11 @@ def project_settings(ctx: AuditContext) -> dict:
     merged: dict = {}
     for name in ("settings.json", "settings.local.json"):
         f = ctx.root / ctx.claude_dir / name
-        if not f.is_file():
+        if not os.path.isfile(f):
             continue
         try:
-            data = json.loads(f.read_text(encoding="utf-8-sig"))
-        except (json.JSONDecodeError, UnicodeDecodeError, OSError):
+            data = load_json(f)
+        except (OSError, ValueError):
             continue
         if not isinstance(data, dict):
             continue
@@ -47,12 +48,14 @@ def project_settings(ctx: AuditContext) -> dict:
 def listing_cap(ctx: AuditContext) -> int:
     """Per-entry cap of the listing: 1,536 chars, or `skillListingMaxDescChars` (skills)."""
     value = project_settings(ctx).get("skillListingMaxDescChars") if ctx.layout != "plugin" else None
-    return int(value) if isinstance(value, (int, float)) and value > 0 else DESCRIPTION_LISTING_MAX_CHARS
+    usable = (isinstance(value, (int, float)) and not isinstance(value, bool)
+              and 0 < value < float("inf"))           # `1e999` is a number JSON reads, and no cap
+    return int(value) if usable else DESCRIPTION_LISTING_MAX_CHARS
 
 
 def _when_to_use(meta: dict) -> str:
     try:
-        fm, _ = parse_frontmatter(Path(meta.get("path", "")).read_text(encoding="utf-8"))
+        fm, _ = parse_frontmatter(read_lenient(Path(meta.get("path", ""))))
     except (OSError, UnicodeDecodeError):
         return ""
     return (fm or {}).get("when_to_use", "").strip()
@@ -85,17 +88,17 @@ def listed_commands(ctx: AuditContext, skills: dict[str, dict]) -> dict[str, int
     names a command is not measured here (audit externe 2026-10-08, P2-C--03).
     """
     base = ctx.root / ctx.claude_dir / "commands"
-    if not base.is_dir():
+    if not os.path.isdir(base):
         return {}
     overrides = project_settings(ctx).get("skillOverrides", {}) if ctx.layout != "plugin" else {}
     cap = listing_cap(ctx)
     out: dict[str, int] = {}
-    for f in readable_files(base.rglob("*.md")):
+    for f in readable_files(config_walk(base, "*.md")):
         name = f.stem
         if name in skills or str(overrides.get(name, "on")).strip().lower() != "on":
             continue
         try:
-            text = f.read_text(encoding="utf-8")
+            text = read_lenient(f)
         except (OSError, UnicodeDecodeError):
             continue
         fm, end = parse_frontmatter(text)
@@ -104,8 +107,9 @@ def listed_commands(ctx: AuditContext, skills: dict[str, dict]) -> dict[str, int
             continue
         desc = fm.get("description", "").strip()
         if not desc:
-            body = text.splitlines()[end + 1:] if fm else text.splitlines()
-            desc = next((l.strip() for l in body if l.strip()), "")
+            # `end` is already the first line of the body. `end + 1` skipped it: a command
+            # opening with a 400-character line was counted for the 17 characters of the next.
+            desc = next((l.strip() for l in text.splitlines()[end:] if l.strip()), "")
         out[name] = min(len(desc) + len(fm.get("when_to_use", "").strip()), cap)
     return out
 
@@ -144,8 +148,8 @@ def always_loaded_memory(ctx: AuditContext) -> list[tuple[str, int]]:
     for f in memory:
         add(f, True)
     rules = root / ctx.claude_dir / "rules"
-    if rules.is_dir():
-        for f in readable_files(rules.rglob("*.md")):
+    if os.path.isdir(rules):
+        for f in readable_files(config_walk(rules, "*.md")):
             try:
                 fm, _ = parse_frontmatter(f.read_text(encoding="utf-8", errors="replace"))
             except OSError:
@@ -305,8 +309,15 @@ def check_listing_budget_derived(ctx: AuditContext, report: Report, skills: dict
     source = "harness default"
     settings = project_settings(ctx)
     value = settings.get("skillListingBudgetFraction")
-    if isinstance(value, (int, float)) and value > 0:
-        fraction, source = float(value), "skillListingBudgetFraction"
+    # A number a ceiling can be computed from: `1e999` is one JSON reads as infinite, `1e308`
+    # is finite and its ceiling is not, and an integer of 400 digits is no float at all. The
+    # last two still stopped this check (external audit, second pass, 2026-12-23).
+    if isinstance(value, (int, float)) and not isinstance(value, bool) and value > 0:
+        try:
+            if math.isfinite(float(value) * CONTEXT_WINDOW_TOKENS * CHARS_PER_TOKEN):
+                fraction, source = float(value), "skillListingBudgetFraction"
+        except OverflowError:
+            pass
     ceiling = int(fraction * CONTEXT_WINDOW_TOKENS * CHARS_PER_TOKEN)
     formula = (f"{fraction} x {CONTEXT_WINDOW_TOKENS} tokens x {CHARS_PER_TOKEN} chars/token, an "
                "optimistic ratio measured at 2.85 on this plugin's own description, so this "
@@ -364,8 +375,8 @@ def check_plugin_cost(
     root = ctx.root
     manifest = root / ".claude-plugin" / "plugin.json"
     try:
-        plugin_name = str(json.loads(manifest.read_text(encoding="utf-8-sig")).get("name") or root.name)
-    except (json.JSONDecodeError, UnicodeDecodeError, OSError):
+        plugin_name = str(as_dict(load_json(manifest)).get("name") or root.name)
+    except (OSError, ValueError):
         plugin_name = root.name
 
     hidden = listing_hidden_skills(ctx, skills)

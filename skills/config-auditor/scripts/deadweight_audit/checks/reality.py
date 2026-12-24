@@ -1,13 +1,14 @@
 """Instructions against the repository: commands, anchors, file trees."""
 from __future__ import annotations
 
-import json
+import os
 import re
 from pathlib import Path
 
 from ..context import AuditContext
 from ..parsing.markdown import fenced_spans, inline_code_spans, memory_imports
-from ..repo import readable_files, git_ignored, nested_prefix, tracked_paths
+from ..parsing.shapes import load_json, read_lenient
+from ..repo import config_walk, dir_glob, git_ignored, nested_prefix, readable_files, tracked_paths
 from ..report import Report
 
 
@@ -31,19 +32,45 @@ ANCHOR_SEVERITY = "WARN"
 ANCHOR_DIRS = "src|server|scripts|electron|docker|app|lib|packages|test|tests"
 
 
+# A folder name is not always a word: an npm scope (`packages/@acme/ui`), and what a file
+# router reads in a name - a parallel route (`@modal`), a dynamic segment (`[locale]`,
+# `[[...slug]]`), a route group (`(shop)`), an intercepting route (`(.)photo`). Until 0.40.0
+# a path stopped at the first of these characters and STARTED AGAIN after it:
+# `packages/@acme/ui/src/Button.tsx` was looked up as `acme/ui/src/Button.tsx` and reported
+# dead though the file is there, and `src/app/[locale]/lib/i18n.ts` became the absolute path
+# `/lib/i18n.ts`, "not verifiable". Whole segments only, never a loose bracket: in
+# `[a](src/a.ts)[b](src/b.ts)` the two paths stay two.
+_ANCHOR_NAME = r"[A-Za-z0-9_.-]+"
+# A placeholder written in angle brackets, alone or inside a name: `src/<kind>/index.ts`,
+# `src/components/<Name>.tsx`, `src/hooks/use<Name>.ts`. The summary line said such a path
+# was counted as a template; it was cut at the `<` like the others, and `src/<kind>/lib/x.ts`
+# was listed as the absolute path `/lib/x.ts` (external audit, second pass, 2026-12-23).
+_ANCHOR_PLACEHOLDER = rf"(?:{_ANCHOR_NAME})?<{_ANCHOR_NAME}>(?:{_ANCHOR_NAME})?"
+_ANCHOR_SEGMENT = (rf"(?:{_ANCHOR_NAME}|@{_ANCHOR_NAME}|\[{{1,2}}(?:\.{{3}})?{_ANCHOR_NAME}\]{{1,2}}"
+                   rf"|(?:\(\.{{1,3}}\))+{_ANCHOR_NAME}|\({_ANCHOR_NAME}\)|{_ANCHOR_PLACEHOLDER})")
+
+
 ANCHOR_PATH_RE = re.compile(
     # `:` too: `package:other/src/internal.dart` is a Dart import URI, not a path
-    # (second public sample, 2026-09-27).
-    r"(?<![\w./~$}:-])((?:/|~/|(?:\.{1,2}/)*)(?:[\w.-]+/)*?"
+    # (second public sample, 2026-09-27). `]` and `)` too: a path never starts on the tail
+    # of a segment this expression could not read. Not `@`: `@src/lib/x.ts` is a mention of
+    # `src/lib/x.ts`, so a scope is read after a first plain folder only.
+    r"(?<![\w./~$}:\])-])((?:/|~/|(?:\.{1,2}/)*)"
+    rf"(?:[\w.-]+/(?:{_ANCHOR_SEGMENT}/)*?)??"
     rf"(?:{ANCHOR_DIRS})"
-    r"/[A-Za-z0-9_./-]+\.[a-z]{2,4})\b(?!\.\w)"   # not the `.yml` of `x.yml.template`
+    rf"/(?:{_ANCHOR_SEGMENT}/)*(?:{_ANCHOR_NAME}|\[{{1,2}}(?:\.{{3}})?{_ANCHOR_NAME}\]{{1,2}}|{_ANCHOR_PLACEHOLDER})"
+    r"\.[a-z]{2,4})\b(?!\.\w)"                  # not the `.yml` of `x.yml.template`
 )
 
 
 ANCHOR_TEMPLATE_RE = re.compile(
     # `/.../` is an author eliding the middle of a path (`core/src/.../Rule.kt`): 7 dead
     # anchors on a second public sample were that, 2026-09-27.
-    r"(MyPage|Feature|Example|Foo|Bar|YourThing|your(?=[A-Z_-])|<[^>]+>|placeholder|xxx|/\.\.\./)", re.IGNORECASE
+    # A bracketed name that is not on disk is a placeholder as often as a route:
+    # `src/api/[feature]/[action].js` - the only 6 paths this reading added on 2,312 real
+    # configuration files (2026-12-23) were of that kind. On disk, it is checked like any path.
+    r"(MyPage|Feature|Example|Foo|Bar|YourThing|your(?=[A-Z_-])|<[^>]+>|placeholder|xxx|/\.\.\./|\[[^\]/]+\])",
+    re.IGNORECASE
 )
 
 
@@ -112,11 +139,16 @@ def anchor_verdict(root: Path, ref: str, body: str, fences: list, bases: tuple, 
     # alive on a machine that built the project and dead on a fresh clone. An absolute
     # path names the machine it runs on. Neither can be checked from here.
     if rel.startswith(("../", "/", "~/")) or ignored(rel):
+        # A name in angle brackets is a placeholder wherever the path starts:
+        # `/app/logs/<name>.log` names no file of any machine. Such a path is read whole
+        # since 0.40.0; listed here it would be a "not verifiable" NOTICE that 0.39.0 never gave.
+        if re.search(r"<[^>]+>", ref):
+            return "skip", "template"
         return "unverifiable", ""
-    if (root / rel).exists() or any((b / rel).exists() for b in bases):
+    if os.path.exists(root / rel) or any(os.path.exists(b / rel) for b in bases):
         return "alive", ""
     if ANCHOR_TEMPLATE_RE.search(ref):
-        return "skip", ""             # template / illustrative path
+        return "skip", "template"     # template / illustrative path: counted by the caller
     if _stated_absent(ref, body):
         return "skip", ""             # "There is no `x`": true of a missing file, not an anchor
     at = body.find(ref)
@@ -161,7 +193,7 @@ def _repo_commands(root: Path) -> dict:
         base = t.rsplit("/", 1)[-1]
         try:
             if base == "package.json":
-                sc = json.loads((root / t).read_text(encoding="utf-8-sig")).get("scripts") or {}
+                sc = load_json(root / t).get("scripts") or {}
                 out["npm"] = (out["npm"] or set()) | set(sc)
             elif base in ("Makefile", "makefile", "GNUmakefile") or base.endswith(".mk"):
                 txt = (root / t).read_text(encoding="utf-8", errors="replace")
@@ -180,18 +212,18 @@ def _repo_commands(root: Path) -> dict:
                 # `import` and `mod` pull recipes from other files (just manual, "Imports",
                 # "Modules"), which this reading does not follow - the `include` of make.
                 out["just_partial"] |= bool(re.search(r"^(?:import|mod)\??[ \t]+\S", txt, re.M))
-        except (OSError, UnicodeDecodeError, json.JSONDecodeError, AttributeError):
+        except (OSError, ValueError, AttributeError):
             continue
     return out
 
 
 def _instruction_files(root: Path) -> list[Path]:
     """What the model is told to follow in every session or on demand: CLAUDE.md, rules, commands, agents."""
-    files = [root / n for n in ("CLAUDE.md", ".claude/CLAUDE.md") if (root / n).is_file()]
+    files = [root / n for n in ("CLAUDE.md", ".claude/CLAUDE.md") if os.path.isfile(root / n)]
     for d in ("rules", "commands", "agents"):
         base = root / ".claude" / d
-        if base.is_dir():
-            files += readable_files(base.rglob("*.md"))
+        if os.path.isdir(base):
+            files += readable_files(config_walk(base, "*.md"))
     return files
 
 
@@ -220,7 +252,7 @@ def _imported_files(root: Path, start: Path, depth: int = 4) -> list[Path]:
                 if ref.startswith("~/"):
                     continue
                 target = (f.parent / ref).resolve()
-                if target.is_file() and resolved_root in target.parents and target not in seen \
+                if os.path.isfile(target) and resolved_root in target.parents and target not in seen \
                         and target != start.resolve():
                     seen.append(target)
                     nxt.append(target)
@@ -243,7 +275,7 @@ def check_repository_reality(ctx: AuditContext, report: Report) -> None:
     ignored = git_ignored(root)
     for f in _instruction_files(root):
         try:
-            text = f.read_text(encoding="utf-8")
+            text = read_lenient(f)
         except (OSError, UnicodeDecodeError):
             continue
         fences = fenced_spans(text)
@@ -333,7 +365,7 @@ def check_repository_reality(ctx: AuditContext, report: Report) -> None:
     # A repository that defines a verification command and never tells Claude about it.
     defines = sorted({n for n in (cmds["npm"] or set()) | (cmds["make"] or set()) | (cmds["just"] or set())
                       if _VERIFY_RE.fullmatch(n.split(":")[0])})
-    claude_md = next((root / n for n in ("CLAUDE.md", ".claude/CLAUDE.md") if (root / n).is_file()), None)
+    claude_md = next((root / n for n in ("CLAUDE.md", ".claude/CLAUDE.md") if os.path.isfile(root / n)), None)
     if defines and claude_md is not None:
         told = " ".join(p.read_text(encoding="utf-8", errors="replace")
                         for p in _instruction_files(root) + _imported_files(root, claude_md))
@@ -357,17 +389,18 @@ def check_skill_anchors(ctx: AuditContext, report: Report) -> None:
     """
     root = ctx.root
     skills_dir = root / ctx.skills_dir
-    if not skills_dir.is_dir():
+    if not os.path.isdir(skills_dir):
         return
     total = anchored = alive = dead = 0
     unverifiable: list[str] = []
+    templates: list[str] = []
     ignored = git_ignored(root)
     tracked_cache: list = []
-    for skill_md in readable_files(skills_dir.glob("*/SKILL.md")):
+    for skill_md in readable_files(dir_glob(skills_dir, "*/SKILL.md")):
         total += 1
         name = skill_md.parent.name
         try:
-            text = skill_md.read_text(encoding="utf-8")
+            text = read_lenient(skill_md)
         except OSError:
             continue
         body = re.sub(r"^---\n.*?\n---\n", "", text, flags=re.S)
@@ -387,6 +420,8 @@ def check_skill_anchors(ctx: AuditContext, report: Report) -> None:
             if verdict == "alive":
                 alive += 1
             elif verdict == "skip":
+                if note == "template":
+                    templates.append(ref)
                 continue
             elif verdict == "unverifiable":
                 unverifiable.append(f"{name}: {ref}{note}")
@@ -407,7 +442,15 @@ def check_skill_anchors(ctx: AuditContext, report: Report) -> None:
             f"- one through {ANCHOR_DIRS.replace('|', '/, ')}/ ({100 * anchored / total:.0f}%). "
             # Scoped to this check: 20-relative-links does verify markdown links into docs/
             # (audit externe 3, g7-03).
-            f"Live anchors {alive}, dead {dead}. This check does not read paths elsewhere "
+            f"Live anchors {alive}, dead {dead}"
+            # Said, not only skipped: a route file that was deleted (`src/app/[id]/page.ts`)
+            # reads like the placeholder `src/api/[feature]/[action].js`, and neither is on
+            # disk. The reader of the report is the one who can tell them apart.
+            + (f", and {len(templates)} path(s) not on disk read as a template or a placeholder, "
+               f"counted neither way ({', '.join(sorted(set(templates))[:3])}"
+               f"{', ...' if len(set(templates)) > 3 else ''}): a name in brackets or angle "
+               "brackets, an elided `/.../`, a sample name" if templates else "")
+            + ". This check does not read paths elsewhere "
             "(`docs/`, `config/`...); markdown links are verified separately, by 20-relative-links. "
             "A skill whose paths go unchecked cannot be shown wrong by this check - it can only "
             "rot quietly.",

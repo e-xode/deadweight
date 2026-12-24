@@ -1,13 +1,16 @@
 """The project overlay, `.claude/audit.local.json`: exemptions and threshold overrides."""
 from __future__ import annotations
 
-import json
+import math
+import os
+
 from pathlib import Path
 
 from .catalog import CHECK_ID_ALIASES, RETIRED_CHECK_IDS
 from .context import AuditContext, STATE_DIR
 from .limits import ISO_DATE_RE, MECHANISM_THRESHOLDS, OVERRIDABLE_THRESHOLDS
-from .report import SEVERITY_ORDER, Finding, Report
+from .parsing.shapes import load_json
+from .report import EXCUSED_MARK, SEVERITY_ORDER, Finding, Report
 
 
 def load_local_config(root: Path) -> dict:
@@ -35,12 +38,12 @@ def load_local_config(root: Path) -> dict:
     Absent, unreadable or malformed: no exemption, and the audit says so.
     """
     path = root / STATE_DIR / "audit.local.json"
-    if not path.is_file():
+    if not os.path.isfile(path):
         return {}
     try:
-        data = json.loads(path.read_text(encoding="utf-8-sig"))
+        data = load_json(path)
         return data if isinstance(data, dict) else {}
-    except (json.JSONDecodeError, UnicodeDecodeError, OSError):
+    except (OSError, ValueError):
         return {"__error__": str(path)}
 
 
@@ -108,7 +111,11 @@ def apply_thresholds(ctx: AuditContext, report: Report) -> None:
         previous = getattr(ctx.limits, name)
         try:
             value = type(previous)(spec["value"])
-        except (TypeError, ValueError):
+            # `1e999` is infinite and `NaN` is no number: `int` refuses both, `float` took
+            # them, and a threshold became `inf` on an INFO line (external audit, second pass).
+            if isinstance(value, float) and not math.isfinite(value):
+                raise ValueError("not a finite number")
+        except (TypeError, ValueError, OverflowError):       # `1e999`: an infinite number
             report.add("31-overlay-threshold", "ERROR",
                        f"`{name}`: `value` is not a {type(previous).__name__}.", "")
             continue
@@ -155,16 +162,16 @@ def apply_overlay(ctx: AuditContext, report: "Report", local: dict) -> None:
         return
     resolved_links: list[tuple[str, Path, str | None, int]] = []
     for i, e in entries:
-        chk = CHECK_ID_ALIASES.get(e.get("check"), e.get("check"))
-        pth = e.get("path")
+        chk, pth = e.get("check"), e.get("path")
         if not isinstance(chk, str) or not isinstance(pth, str) or not pth:
-            continue
+            continue                      # 31-overlay-schema reports the entry
+        chk = CHECK_ID_ALIASES.get(chk, chk)
         if chk in UNEXEMPTABLE:
             continue
         sev = e.get("severity")
         sev = sev if isinstance(sev, str) and sev.upper() in DOWNGRADE_TO else None
         for base in (root / ctx.skills_dir / pth, root / pth):
-            if base.exists():
+            if os.path.exists(base):
                 resolved_links.append((chk, base.resolve(), sev and sev.upper(), i))
                 break
     if not resolved_links:
@@ -196,7 +203,10 @@ def apply_overlay(ctx: AuditContext, report: "Report", local: dict) -> None:
             if SEVERITY_ORDER.get(covered_by, 0) > SEVERITY_ORDER.get(f.severity, 0):
                 raised.setdefault(i, (f.check, f.severity, covered_by))
                 covered_by = f.severity
-            retained.append(Finding(f.check, covered_by, f.message + " [excused by overlay]",
+            # A measurement (INFO) under an exemption is still a measurement: marked, it
+            # was announced as a finding "excused down to INFO" (external audit, 2026-12-23).
+            retained.append(Finding(f.check, covered_by,
+                                   f.message + (EXCUSED_MARK if f.severity != "INFO" else ""),
                                    f.location))
     report.findings = retained
     # An exemption that excused nothing on this run. Check 31 already catches an

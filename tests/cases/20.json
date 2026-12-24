@@ -18,6 +18,23 @@
    ]
   },
   {
+   "id": "20-dead-link-after-a-quote-or-defined",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/docs/sizes.md": "# Sizes\n\nThe banner is 5\" tall, see [the spec](./dead-doc.md).\n\nThe fields are in [the format][fmt].\n\n[fmt]: ./dead-format.md\n",
+    ".claude/rules/sizes.md": "# Sizes\n\nSee [the table][sizes].\n\n[sizes]: ./dead-rule.md\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "20-relative-links",
+     "ERROR",
+     3
+    ]
+   ]
+  },
+  {
    "id": "20-dead-link-in-reference",
    "files": {
     "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
@@ -30,6 +47,24 @@
      "20-relative-links",
      "ERROR",
      1
+    ]
+   ]
+  },
+  {
+   "id": "20-folder-named-venv-witnesses",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/skills/venv/SKILL.md": "---\nname: venv\ndescription: Create and repair the Python virtual environment of the shop services, pin its interpreter and rebuild it after a lock change. Do not use for Node dependencies.\n---\n\nSee `README.md`.\n",
+    ".claude/skills/venv/references/page.md": "# Page\n\nSee [the next page](./gone.md).\n",
+    ".claude/docs/.venv/page.md": "# Page\n\nSee [the next page](./gone.md).\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "20-relative-links",
+     "ERROR",
+     2
     ]
    ]
   },
@@ -132,6 +167,72 @@
    ]
   },
   {
+   "id": "20-links-of-a-worktree",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/worktrees/fix-refunds/docs/page.md": "# Page\n\nSee [the next page](./gone.md).\n",
+    ".claude/worktrees/fix-refunds/.claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee [the policy](../../docs/gone.md).\n",
+    ".claude/skills/shop-refunds/node_modules/shop-dep/README.md": "# Page\n\nSee [the next page](./gone.md).\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "20-relative-links",
+     "ERROR",
+     0
+    ],
+    [
+     "20-relative-links",
+     "NOTICE",
+     0
+    ]
+   ]
+  },
+  {
+   "id": "20-links-of-a-worktree-witnesses",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/docs/page.md": "# Page\n\nSee [the next page](./gone.md).\n",
+    ".claude/docs/worktrees/page.md": "# Page\n\nSee [the next page](./gone.md).\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "20-relative-links",
+     "ERROR",
+     2
+    ]
+   ]
+  },
+  {
+   "id": "20-listed-folder-that-is-one-skill",
+   "files": {
+    ".claude-plugin/plugin.json": "{\n  \"name\": \"shop-kit\",\n  \"version\": \"1.2.0\",\n  \"skills\": \"./shop-thumbs\"\n}",
+    "shop-thumbs/SKILL.md": "---\nname: shop-thumbs\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee [the sizes](./references/sizes.md).\n",
+    "shop-thumbs/references/sizes.md": "# Page\n\nSee [the next page](./gone.md).\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "20-relative-links",
+     "ERROR",
+     1
+    ],
+    [
+     "40-skill-not-loaded",
+     "ERROR",
+     0
+    ],
+    [
+     "02-skill-md-exists",
+     "WARN",
+     0
+    ]
+   ]
+  },
+  {
    "id": "20-nested-fences-same-length",
    "files": {
     "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
@@ -174,6 +275,30 @@
     [
      "20-relative-links",
      "ERROR",
+     0
+    ]
+   ]
+  },
+  {
+   "id": "20-python-environment-under-a-skill",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/skills/shop-refunds/.venv/pyvenv.cfg": "home = /usr/bin\nversion = 3.12.3\n",
+    ".claude/skills/shop-refunds/.venv/lib/python3.12/site-packages/shop_dep/README.md": "# Page\n\nSee [the next page](./gone.md).\n",
+    ".claude/skills/shop-refunds/env/pyvenv.cfg": "home = /usr/bin\nversion = 3.12.3\n",
+    ".claude/skills/shop-refunds/env/lib/python3.12/site-packages/shop_dep/README.md": "# Page\n\nSee [the next page](./gone.md).\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "20-relative-links",
+     "ERROR",
+     0
+    ],
+    [
+     "20-relative-links",
+     "NOTICE",
      0
     ]
    ]

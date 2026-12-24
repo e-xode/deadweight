@@ -1,12 +1,12 @@
 """44-plugin-agent-bare-name: a plugin asks for its own agent by the name Claude Code does not register."""
 from __future__ import annotations
 
-import json
 import re
 
 from ..context import AuditContext
 from ..parsing.frontmatter import parse_frontmatter
-from ..repo import readable_files
+from ..parsing.shapes import as_dict, load_json, read_lenient
+from ..repo import config_walk, dir_glob, readable_files
 from ..report import Report
 
 # sub-agents, Built-in subagents (read 2026-11-22: `web-fetch` joined the "Other" table).
@@ -23,17 +23,17 @@ def check_plugin_agent_bare_name(ctx: AuditContext, report: Report) -> None:
     `claude --agent <bare>` is the documented exception and is not read here."""
     root = ctx.root
     try:
-        manifest = json.loads((root / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8-sig"))
-        plugin = manifest.get("name")
-    except (OSError, ValueError, UnicodeDecodeError):
+        manifest = load_json(root / ".claude-plugin" / "plugin.json")
+        plugin = as_dict(manifest).get("name")
+    except (OSError, ValueError):
         return
     if not isinstance(plugin, str) or not plugin:
         return
     agents_dir = root / ctx.agents_dir
     expected: dict[str, str] = {}
-    for p in readable_files(agents_dir.rglob("*.md")):
+    for p in readable_files(config_walk(agents_dir, "*.md")):
         try:
-            fm, _ = parse_frontmatter(p.read_text(encoding="utf-8-sig"))
+            fm, _ = parse_frontmatter(read_lenient(p, "utf-8-sig"))
         except (OSError, UnicodeDecodeError):
             continue
         name = (fm or {}).get("name") or p.stem
@@ -42,12 +42,12 @@ def check_plugin_agent_bare_name(ctx: AuditContext, report: Report) -> None:
     if not expected:
         return
     files = []
-    files += readable_files((root / "commands").rglob("*.md"))
-    files += readable_files((root / ctx.skills_dir).glob("*/SKILL.md"))
-    files += readable_files(agents_dir.rglob("*.md"))
+    files += readable_files(config_walk((root / "commands"), "*.md"))
+    files += readable_files(dir_glob(root / ctx.skills_dir, "*/SKILL.md"))
+    files += readable_files(config_walk(agents_dir, "*.md"))
     for p in files:
         try:
-            text = p.read_text(encoding="utf-8-sig")
+            text = read_lenient(p, "utf-8-sig")
         except (OSError, UnicodeDecodeError):
             continue
         seen: set[str] = set()

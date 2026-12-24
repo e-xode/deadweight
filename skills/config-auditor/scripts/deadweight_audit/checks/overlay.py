@@ -1,6 +1,7 @@
 """The overlay audits itself: every exemption has a reason and a date."""
 from __future__ import annotations
 
+import os
 
 from ..catalog import CHECK_ID_ALIASES, RETIRED_CHECK_IDS, known_check_ids
 from ..context import AuditContext, STATE_DIR
@@ -28,7 +29,7 @@ def check_project_overlay(ctx: AuditContext, report: Report, local: dict) -> Non
                    "audit.local.json is unreadable or is not valid JSON: no exemption is "
                    "applied, so unrelated checks below may fire.", str(path))
         return
-    if not path.is_file():
+    if not os.path.isfile(path):
         report.add("31-overlay", "INFO",
                    "No .claude/audit.local.json: this project grants no exemption. "
                    "Absent is a valid state - do not go looking for one.", str(path))
@@ -110,7 +111,7 @@ def check_project_overlay(ctx: AuditContext, report: Report, local: dict) -> Non
             report.add("31-overlay-schema", "WARN",
                        f"{where} date `{e['date']}` is not YYYY-MM-DD.", str(path))
         if isinstance(pth, str) and pth:
-            if not ((root / ctx.skills_dir / pth).exists() or (root / pth).exists()):
+            if not (os.path.exists(root / ctx.skills_dir / pth) or os.path.exists(root / pth)):
                 stale += 1
                 report.add("31-overlay-stale", "WARN",
                            f"{where} exempts `{pth}`, which no longer exists. A stale exemption "

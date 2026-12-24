@@ -42,9 +42,25 @@ fifth file, `~/.claude.json`, holds trust decisions, MCP configurations and the 
 - [doc] Shared `.claude/settings.json` is read from the session's primary working directory: a file
   committed at the repository root does not apply to a session started in `api-socket/`
   (`settings § Where Claude Code keeps the local file`).
-- **`24-settings-parse`** — invalid JSON or not an object. [doc] Interactive start-up shows a
-  Settings Error dialog; a `-p` run skips the file silently, and `claude doctor` says what was
-  dropped (`settings § Fix a broken settings file`).
+- **`24-settings-parse`** — invalid JSON or not an object. [doc] "Settings files are strict JSON: a
+  `//` comment or a trailing comma is a syntax error". Interactive start-up shows a Settings Error
+  dialog; a `-p` run goes on without the file, and `claude doctor` says what was dropped
+  (`settings § Fix a broken settings file`). [doc] "a value the schema rejects" has the same effect:
+  the file does not load, "including hooks, permission rules and sandbox settings".
+  [measured] 2.1.357, one `-p` run each: with a `//` comment, a trailing comma,
+  `"cleanupPeriodDays": "thirty"`, `allow`, `ask` or `deny` written as one string, or
+  `"allow": null`, the file's deny rule refused nothing; an unknown key cost nothing. In the default
+  text format stderr named the file for the comment, for `allow` written as a string or as `null`,
+  and for `permissions` written as a list; with `--output-format stream-json` it stayed empty
+  (`evidence.json`, `24-settings-parse` and `42-permissions-rule`). [doc] Not every bad value costs
+  the file: elsewhere "only individual entries fail, such as a malformed permission rule or an
+  unknown hook event name" (same section).
+  [measured] An empty file, or one holding only blank lines, raised no error; a file saved in Latin-1
+  or behind a byte order mark kept its deny rule (`evidence.json`, `files-not-utf8`). `audit.py`
+  reads such a file as Claude Code does, and reports nothing for an empty one.
+  `audit.py` reports a wrong type for the three permission lists and for `permissions` itself
+  (`42-permissions-rule`, ERROR), and under `hooks` (`35-hooks-shape`, ERROR). For the other keys it
+  holds no table of the type each expects.
 - **`24-settings-keys`** (INFO) lists the top-level keys, for the reader to compare with intent.
 
 ## Key scope: a key that is valid and inert

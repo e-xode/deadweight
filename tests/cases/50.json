@@ -150,6 +150,22 @@
    ]
   },
   {
+   "id": "50-documented-value-options",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".mcp.json": "{\n  \"mcpServers\": {\n    \"shop-a\": {\n      \"command\": \"npx\",\n      \"args\": [\n        \"--loglevel\",\n        \"silent\",\n        \"shop-mcp@1.4.2\"\n      ]\n    },\n    \"shop-b\": {\n      \"command\": \"npx\",\n      \"args\": [\n        \"-y\",\n        \"--package=shop-mcp@1.4.2\",\n        \"shop-cli\"\n      ]\n    },\n    \"shop-c\": {\n      \"command\": \"uvx\",\n      \"args\": [\n        \"--index-strategy\",\n        \"unsafe-best-match\",\n        \"shop-mcp==1.4.2\"\n      ]\n    },\n    \"shop-d\": {\n      \"command\": \"bunx\",\n      \"args\": [\n        \"--cwd\",\n        \"api\",\n        \"shop-mcp@1.4.2\"\n      ]\n    }\n  }\n}"
+   },
+   "git": true,
+   "expected": [
+    [
+     "50-security-mcp-unpinned",
+     "WARN",
+     0
+    ]
+   ]
+  },
+  {
    "id": "50-download-and-execute",
    "files": {
     "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
@@ -162,6 +178,28 @@
      "50-security-remote-exec",
      "ERROR",
      1
+    ]
+   ]
+  },
+  {
+   "id": "50-extras-and-bounds-of-one-requirement-witnesses",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".mcp.json": "{\n  \"mcpServers\": {\n    \"shop-a\": {\n      \"command\": \"uvx\",\n      \"args\": [\n        \"--with\",\n        \"httpx[http2,socks]==0.27.0\",\n        \"shop-mcp==1.4.2\"\n      ]\n    },\n    \"shop-b\": {\n      \"command\": \"uvx\",\n      \"args\": [\n        \"--from\",\n        \"shop-mcp[cli]==1.4.2\",\n        \"--with\",\n        \"fastapi[standard,all]==1.0, shop-extra==2.0\",\n        \"shop-cli\"\n      ]\n    },\n    \"shop-c\": {\n      \"command\": \"uvx\",\n      \"args\": [\n        \"--with\",\n        \"requests>=2.1,<3\",\n        \"shop-mcp==1.4.2\"\n      ]\n    }\n  }\n}"
+   },
+   "git": true,
+   "expected": [
+    [
+     "50-security-mcp-unpinned",
+     "WARN",
+     1
+    ]
+   ],
+   "forbidden_messages": [
+    [
+     "50-security-mcp-unpinned",
+     "httpx\\[http2'|runs 'requests>=2\\.1'|fastapi\\[standard'"
     ]
    ]
   },
@@ -420,6 +458,22 @@
    ]
   },
   {
+   "id": "50-named-package-without-a-version",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".mcp.json": "{\n  \"mcpServers\": {\n    \"shop-a\": {\n      \"command\": \"npx\",\n      \"args\": [\n        \"--package\",\n        \"shop-mcp\",\n        \"shop-cli\"\n      ]\n    },\n    \"shop-b\": {\n      \"command\": \"uvx\",\n      \"args\": [\n        \"--env-file\",\n        \".env\",\n        \"shop-mcp\"\n      ]\n    },\n    \"shop-c\": {\n      \"command\": \"uvx\",\n      \"args\": [\n        \"--with\",\n        \"shop-extra==1.0.0\",\n        \"shop-mcp\"\n      ]\n    }\n  }\n}"
+   },
+   "git": true,
+   "expected": [
+    [
+     "50-security-mcp-unpinned",
+     "WARN",
+     3
+    ]
+   ]
+  },
+  {
    "id": "50-named-sibling-directory",
    "files": {
     "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
@@ -463,6 +517,38 @@
    ]
   },
   {
+   "id": "50-option-names-cut-in-two",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".mcp.json": "{\n  \"mcpServers\": {\n    \"shop-a\": {\n      \"command\": \"npx\",\n      \"args\": [\n        \"--audit-level\",\n        \"high\",\n        \"shop-mcp@1.4.2\"\n      ]\n    },\n    \"shop-b\": {\n      \"command\": \"npx\",\n      \"args\": [\n        \"--fetch-retries\",\n        \"5\",\n        \"shop-mcp@1.4.2\"\n      ]\n    },\n    \"shop-c\": {\n      \"command\": \"npx\",\n      \"args\": [\n        \"--min-release-age-exclude\",\n        \"shop-ui\",\n        \"shop-mcp@1.4.2\"\n      ]\n    },\n    \"shop-d\": {\n      \"command\": \"npx\",\n      \"args\": [\n        \"--pack-destination\",\n        \"dist\",\n        \"shop-mcp@1.4.2\"\n      ]\n    },\n    \"shop-e\": {\n      \"command\": \"npx\",\n      \"args\": [\n        \"--script-shell\",\n        \"bash\",\n        \"shop-mcp@1.4.2\"\n      ]\n    }\n  }\n}"
+   },
+   "git": true,
+   "expected": [
+    [
+     "50-security-mcp-unpinned",
+     "WARN",
+     0
+    ]
+   ]
+  },
+  {
+   "id": "50-option-values-for-each-runner",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".mcp.json": "{\n  \"mcpServers\": {\n    \"shop-a\": {\n      \"command\": \"pnpm\",\n      \"args\": [\n        \"dlx\",\n        \"--allow-build\",\n        \"shop-native\",\n        \"shop-mcp@1.4.2\"\n      ]\n    },\n    \"shop-b\": {\n      \"command\": \"yarn\",\n      \"args\": [\n        \"dlx\",\n        \"--registry\",\n        \"https://registry.shop.example\",\n        \"shop-mcp@1.4.2\"\n      ]\n    },\n    \"shop-c\": {\n      \"command\": \"npx\",\n      \"args\": [\n        \"--depth\",\n        \"0\",\n        \"shop-mcp@1.4.2\"\n      ]\n    },\n    \"shop-d\": {\n      \"command\": \"npx\",\n      \"args\": [\n        \"--diff\",\n        \"shop-old@1.0.0\",\n        \"shop-mcp@1.4.2\"\n      ]\n    },\n    \"shop-e\": {\n      \"command\": \"pnpx\",\n      \"args\": [\n        \"--dir\",\n        \"tools\",\n        \"shop-mcp@1.4.2\"\n      ]\n    }\n  }\n}"
+   },
+   "git": true,
+   "expected": [
+    [
+     "50-security-mcp-unpinned",
+     "WARN",
+     0
+    ]
+   ]
+  },
+  {
    "id": "50-plugin-hooks-json-curl",
    "files": {
     ".claude-plugin/plugin.json": "{\"name\": \"shop-kit\", \"version\": \"1.0.0\"}\n",
@@ -474,6 +560,22 @@
     [
      "50-security-remote-exec",
      "ERROR",
+     1
+    ]
+   ]
+  },
+  {
+   "id": "50-pnpm-w-switch-witnesses",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".mcp.json": "{\n  \"mcpServers\": {\n    \"shop-db\": {\n      \"command\": \"pnpm\",\n      \"args\": [\n        \"dlx\",\n        \"-w\",\n        \"shop-mcp\"\n      ]\n    }\n  }\n}"
+   },
+   "git": true,
+   "expected": [
+    [
+     "50-security-mcp-unpinned",
+     "WARN",
      1
     ]
    ]
@@ -754,6 +856,86 @@
     [
      "50-security-hidden-unicode",
      "'CLAUDE\\.md'"
+    ]
+   ]
+  },
+  {
+   "id": "50-value-of-a-uvx-option",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".mcp.json": "{\n  \"mcpServers\": {\n    \"shop-db\": {\n      \"command\": \"uvx\",\n      \"args\": [\n        \"--index-url\",\n        \"https://pypi.shop.example/simple\",\n        \"shop-mcp==1.4.2\"\n      ]\n    }\n  }\n}"
+   },
+   "git": true,
+   "expected": [
+    [
+     "50-security-mcp-unpinned",
+     "WARN",
+     0
+    ]
+   ]
+  },
+  {
+   "id": "50-value-of-a-uvx-option-witnesses",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".mcp.json": "{\n  \"mcpServers\": {\n    \"shop-db\": {\n      \"command\": \"uvx\",\n      \"args\": [\n        \"--index-url\",\n        \"https://pypi.shop.example/simple\",\n        \"shop-mcp\"\n      ]\n    },\n    \"shop-git\": {\n      \"command\": \"uvx\",\n      \"args\": [\n        \"--from\",\n        \"git+https://git.shop.example/shop-mcp@main\",\n        \"shop-mcp\"\n      ]\n    }\n  }\n}"
+   },
+   "git": true,
+   "expected": [
+    [
+     "50-security-mcp-unpinned",
+     "WARN",
+     2
+    ]
+   ]
+  },
+  {
+   "id": "50-value-of-an-npx-option",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".mcp.json": "{\n  \"mcpServers\": {\n    \"shop-db\": {\n      \"command\": \"npx\",\n      \"args\": [\n        \"--registry\",\n        \"https://npm.shop.example\",\n        \"shop-mcp@1.4.2\"\n      ]\n    }\n  }\n}"
+   },
+   "git": true,
+   "expected": [
+    [
+     "50-security-mcp-unpinned",
+     "WARN",
+     0
+    ]
+   ]
+  },
+  {
+   "id": "50-value-of-an-npx-option-witnesses",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".mcp.json": "{\n  \"mcpServers\": {\n    \"shop-db\": {\n      \"command\": \"npx\",\n      \"args\": [\n        \"--registry\",\n        \"https://npm.shop.example\",\n        \"shop-mcp\"\n      ]\n    }\n  }\n}"
+   },
+   "git": true,
+   "expected": [
+    [
+     "50-security-mcp-unpinned",
+     "WARN",
+     1
+    ]
+   ]
+  },
+  {
+   "id": "50-with-split-as-uv-splits-it",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".mcp.json": "{\n  \"mcpServers\": {\n    \"shop-a\": {\n      \"command\": \"uvx\",\n      \"args\": [\n        \"--with\",\n        \"shop-a==1.0,shop-b\",\n        \"shop-mcp==1.4.2\"\n      ]\n    },\n    \"shop-b\": {\n      \"command\": \"uvx\",\n      \"args\": [\n        \"--with=shop-c==2.0, shop-d\",\n        \"shop-mcp==1.4.2\"\n      ]\n    }\n  }\n}"
+   },
+   "git": true,
+   "expected": [
+    [
+     "50-security-mcp-unpinned",
+     "WARN",
+     2
     ]
    ]
   },

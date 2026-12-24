@@ -123,21 +123,23 @@ def run_checks(ctx: AuditContext, report: Report) -> None:
         """Dispatch, skipping checks whose subject the current container lacks."""
         name = fn.__name__
         layout = ctx.layout
-        if "check_skills" in crashed and name in NEEDS_SKILLS:
-            return None
-        if layout != "project" and name in PROJECT_ONLY:
-            return None
-        if layout != "plugin" and name in PLUGIN_ONLY:
-            return None
         # A marketplace holds a catalogue. Everything that inspects a configuration -
         # skills, agents, rules, references, budget - has no subject here, and running
         # it reports the auditor's own ignorance as the repository's defect.
-        if layout == "marketplace" and name not in MARKETPLACE_CHECKS:
+        if (layout != "project" and name in PROJECT_ONLY) \
+                or (layout != "plugin" and name in PLUGIN_ONLY) \
+                or (layout == "marketplace" and name not in MARKETPLACE_CHECKS) \
+                or (layout == "library" and name not in LIBRARY_CHECKS) \
+                or (layout == "none" and name not in NONE_CHECKS):
+            report.skipped.add(name)
             return None
-        if layout == "library" and name not in LIBRARY_CHECKS:
+        # After the layout, not before: a check with no subject in this kind of repository
+        # was counted as "not run" because check_skills had stopped, and the last line
+        # overstated what the stop cost (external audit, second pass, 2026-12-23).
+        if "check_skills" in crashed and name in NEEDS_SKILLS:
+            report.not_run.add(name)
             return None
-        if layout == "none" and name not in NONE_CHECKS:
-            return None
+        report.ran.add(name)
         # Every check goes through here. Until 2026-09-22 half of them were called
         # directly, so PROJECT_ONLY and PLUGIN_ONLY governed only the half that
         # happened to be wrapped - a dispatch that decides for some of its subjects
@@ -162,7 +164,7 @@ def run_checks(ctx: AuditContext, report: Report) -> None:
     run(check_dangling_symlinks, ctx, report)
     run(check_claude_md, ctx, report)
     skills = run(check_skills, ctx, report) or {}
-    agents = (run(check_agents, ctx, report) or {}) if ctx.layout not in ("library", "none") else {}
+    agents = run(check_agents, ctx, report) or {}       # the layout lists decide, as for the others
     run(check_agent_descriptions, ctx, report, agents)
     run(check_cross_refs, ctx, report, skills, agents)
     run(check_english_only, ctx, report)

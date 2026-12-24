@@ -204,6 +204,22 @@
    ]
   },
   {
+   "id": "42-null-rule-list",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/settings.json": "{\n  \"permissions\": {\n    \"allow\": null,\n    \"deny\": [\n      \"Read(./.env)\"\n    ]\n  }\n}"
+   },
+   "git": true,
+   "expected": [
+    [
+     "42-permissions-rule",
+     "ERROR",
+     1
+    ]
+   ]
+  },
+  {
    "id": "42-parentheses-in-rule",
    "files": {
     "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
@@ -215,6 +231,38 @@
      "42-permissions-rule",
      "ERROR",
      0
+    ]
+   ]
+  },
+  {
+   "id": "42-permissions-as-a-list",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/settings.json": "{\n  \"permissions\": [\n    \"Read(./.env)\"\n  ]\n}"
+   },
+   "git": true,
+   "expected": [
+    [
+     "42-permissions-rule",
+     "ERROR",
+     1
+    ]
+   ]
+  },
+  {
+   "id": "42-permissions-of-the-wrong-type",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/settings.json": "{\n  \"permissions\": {\n    \"allow\": 7,\n    \"additionalDirectories\": true,\n    \"deny\": [\n      \"Write(./dist/**)\"\n    ]\n  }\n}"
+   },
+   "git": true,
+   "expected": [
+    [
+     "42-permissions-rule",
+     "ERROR",
+     2
     ]
    ]
   },
@@ -250,6 +298,53 @@
     [
      "42-permissions-rule",
      "ERROR",
+     0
+    ]
+   ]
+  },
+  {
+   "id": "42-rule-list-witnesses",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/settings.json": "{\n  \"permissions\": {\n    \"allow\": [\n      \"Bash(npm test)\"\n    ],\n    \"deny\": [\n      \"Read(./.env)\"\n    ],\n    \"ask\": []\n  }\n}"
+   },
+   "git": true,
+   "expected": [
+    [
+     "42-permissions-rule",
+     "ERROR",
+     0
+    ],
+    [
+     "42-permissions-rule",
+     "WARN",
+     0
+    ],
+    [
+     "42-permissions-rule",
+     "NOTICE",
+     0
+    ]
+   ]
+  },
+  {
+   "id": "42-rule-list-written-as-a-string",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/settings.json": "{\n  \"permissions\": {\n    \"allow\": \"Bash(npm test)\",\n    \"deny\": \"Read(./.env)\"\n  }\n}"
+   },
+   "git": true,
+   "expected": [
+    [
+     "42-permissions-rule",
+     "ERROR",
+     2
+    ],
+    [
+     "42-permissions-rule",
+     "WARN",
      0
     ]
    ]

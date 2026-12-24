@@ -52,6 +52,28 @@
    ]
   },
   {
+   "id": "17-first-line-of-a-command",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/commands/shop-deploy.md": "---\nallowed-tools: Bash(make *)\n---\nDeploy the shop to staging. Deploy the shop to staging. Deploy the shop to staging. Deploy the shop to staging. Deploy the shop to staging. Deploy the shop to staging. Deploy the shop to staging. Deploy the shop to staging. Deploy the shop to staging. Deploy the shop to staging. Deploy the shop to staging. Deploy the shop to staging. Deploy the shop to staging. Deploy the shop to staging. Done.\n\nThen report it.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "17-always-loaded-budget",
+     "INFO",
+     1
+    ]
+   ],
+   "forbidden_messages": [
+    [
+     "17-always-loaded-budget",
+     "command descriptions 15\\b"
+    ]
+   ]
+  },
+  {
    "id": "17-import-colon-and-comma-not-counted",
    "files": {
     "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n\nSee @docs/b.md: the checkout rules, and @docs/c.md, the refund rules.\n",

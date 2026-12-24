@@ -1,6 +1,7 @@
 """The audited repository as files: walking it, git's view of it, specimen directories."""
 from __future__ import annotations
 
+import fnmatch
 import os
 import subprocess
 from dataclasses import dataclass
@@ -22,6 +23,104 @@ WALK_PRUNE_DIRS = {
 }
 
 
+# Folders met under a configuration directory that hold no configuration: what a package
+# manager, an interpreter or git wrote.
+CONFIG_PRUNE_DIRS = frozenset({".git", "node_modules", "__pycache__"})
+
+
+def dir_entries(folder: Path) -> list[Path]:
+    """What `folder` holds, sorted; nothing when it cannot be listed.
+
+    `Path.iterdir` raises on a folder the auditor may not enter, and up to Python 3.11
+    `Path.glob` raises on a folder whose PARENT it may not enter. Called directly, one locked
+    `skills/` stopped the four checks that list it, and one locked folder listed in
+    `plugin.json` stopped the audit of every skill of the plugin (external audit, second
+    pass, 2026-12-23). Every listing of the audited repository goes through these three.
+    """
+    try:
+        return sorted(folder.iterdir())
+    except OSError:
+        return []
+
+
+def dir_glob(folder: Path, pattern: str) -> list[Path]:
+    """`folder.glob(pattern)`, sorted; nothing when it cannot be listed (dir_entries)."""
+    try:
+        return sorted(folder.glob(pattern))
+    except OSError:
+        return []
+
+
+def dir_rglob(folder: Path, pattern: str) -> list[Path]:
+    """`folder.rglob(pattern)`, sorted; nothing when it cannot be listed (dir_entries)."""
+    try:
+        return sorted(folder.rglob(pattern))
+    except OSError:
+        return []
+
+
+def config_walk(base: Path, pattern: str = "*") -> list[Path]:
+    """The files under `base` whose name matches `pattern`, sorted, minus what is not configuration.
+
+    Every walk of `.claude/`, of a skill or of a plugin's folders went through `rglob`,
+    which enters everything. Three kinds of folder were audited as configuration (0.39.0):
+
+    - `.claude/worktrees/`, where Claude Code creates its worktrees - each a full copy of
+      the repository, its own `.claude/` included. Measured on a toy with 20,000 files
+      there: 5,000 ERRORs for broken links, none of them in the project's configuration;
+    - `node_modules/`, under a skill that ships a script with dependencies, and a Python
+      virtual environment, known by its `pyvenv.cfg` and not by its name: a skill may be
+      called `venv`;
+    - `__pycache__/`: a `.pyc` beside a script was reported as a script.
+
+    A link is listed whether or not its target exists (47-dangling-symlink needs the dead
+    ones); a linked directory is not entered, as with `rglob`.
+    """
+    found: list[Path] = []
+    for dirpath, dirnames, filenames in os.walk(base):
+        here = Path(dirpath)
+        kept = []
+        for name in dirnames:
+            # os.path.isfile, not Path.is_file: up to Python 3.11 the latter raises
+            # PermissionError on a folder that cannot be entered, and one such folder stopped
+            # every check that walks (external audit, 2026-12-23).
+            if (name in CONFIG_PRUNE_DIRS or (name == "worktrees" and here.name == ".claude")
+                    or os.path.isfile(os.path.join(dirpath, name, "pyvenv.cfg"))):
+                continue
+            if os.path.islink(here / name):
+                filenames.append(name)        # listed, not entered
+                continue
+            kept.append(name)
+        dirnames[:] = kept
+        found += [here / name for name in filenames if fnmatch.fnmatch(name, pattern)]
+    return sorted(found)
+
+
+# What a person writes stays small. Two walks read whatever they met, whole: a 150 MB binary
+# under `bin/` and a 30 MB corpus under `src/` cost seconds and gigabytes for files no
+# check has anything to say about (measured on 0.39.0: 5 s and 334 MB, 14 s and 4 GB).
+def reference_pages(skills_dir: Path) -> list[Path]:
+    """Every `<skill>/references/**/*.md`, by the walk every other check uses.
+
+    `glob("*/references/**/*.md")` entered what config_walk leaves out: the README files of
+    a `node_modules/` or of a virtual environment kept beside a reference script were
+    measured as reference pages, each one a size finding (external audit, 2026-12-23).
+    """
+    return [f for d in sorted(dir_glob(skills_dir, "*/references")) if os.path.isdir(d)
+            for f in config_walk(d, "*.md")]
+
+
+HAND_WRITTEN_MAX_BYTES = 1_000_000
+
+
+def hand_written(path: Path) -> bool:
+    """False for a file too large to be a script or a page someone wrote."""
+    try:
+        return path.stat().st_size <= HAND_WRITTEN_MAX_BYTES
+    except OSError:
+        return False
+
+
 def exists_from_root(root: Path, link: str) -> bool:
     """A bare link (`docs/x.md`, no `./` or `../`) that exists from the repository root.
 
@@ -30,7 +129,7 @@ def exists_from_root(root: Path, link: str) -> bool:
     finds. Resolving it from the file's folder called 27 live links dead on a second
     public sample (2026-09-27). `./` and `../` say "next to me" and stay strict.
     """
-    return not link.startswith(("./", "../")) and (root / link).exists()
+    return not link.startswith(("./", "../")) and os.path.exists(root / link)
 
 
 def leaves_repo(origin: Path, link: str, root: Path) -> bool:
@@ -101,7 +200,7 @@ def claude_md_path(root: Path) -> Path:
     an ERROR on a project that had one.
     """
     for p in (root / "CLAUDE.md", root / ".claude" / "CLAUDE.md"):
-        if p.is_file():
+        if os.path.isfile(p):
             return p
     return root / "CLAUDE.md"
 
@@ -121,7 +220,7 @@ def project_memory_files(root: Path) -> list[Path]:
     out: list[Path] = []
     for p in (root / "CLAUDE.md", root / ".claude" / "CLAUDE.md", root / "CLAUDE.local.md"):
         real = os.path.realpath(p)
-        if p.is_file() and real not in seen:
+        if os.path.isfile(p) and real not in seen:
             seen.add(real)
             out.append(p)
     return out
@@ -169,7 +268,7 @@ def walk_imports(path: Path) -> list[ImportSite]:
                 if token.stop or token.ref.startswith(("~/", "/")):
                     continue
                 real = os.path.realpath(target)
-                if real in seen or not target.is_file():
+                if real in seen or not os.path.isfile(target):
                     continue
                 seen.add(real)
                 nxt.append(target)
@@ -188,7 +287,7 @@ def expand_imports(path: Path) -> list[Path]:
         if site.token.stop or site.token.ref.startswith(("~/", "/")):
             continue
         real = os.path.realpath(site.target)
-        if real not in seen and site.target.is_file():
+        if real not in seen and os.path.isfile(site.target):
             seen.add(real)
             found.append(site.target)
     return found
@@ -201,7 +300,7 @@ def is_vendored_skill(skill_dir: Path) -> bool:
     re-sync from upstream; a table of contents is still required so the file
     stays navigable.
     """
-    return (skill_dir / "LICENSE.txt").is_file() or (skill_dir / "LICENSE").is_file()
+    return os.path.isfile(skill_dir / "LICENSE.txt") or os.path.isfile(skill_dir / "LICENSE")
 
 
 def readable_files(paths) -> list[Path]:
@@ -211,7 +310,7 @@ def readable_files(paths) -> list[Path]:
     committed link to its author's disk crashed the audit (2026-09-27). The link itself
     is 47-dangling-symlink's to report.
     """
-    return sorted(p for p in paths if p.exists())
+    return sorted(p for p in paths if os.path.exists(p))
 
 
 def tracked_paths(root: Path) -> list[str]:
@@ -232,8 +331,8 @@ def tracked_paths(root: Path) -> list[str]:
         r = None
     if r is not None and r.returncode == 0:
         return [f for f in r.stdout.decode("utf-8", "surrogateescape").split("\0") if f]
-    return [str(p.relative_to(root)) for p in root.rglob("*")
-            if p.is_file() and ".git" not in p.parts]
+    return [str(p.relative_to(root)) for p in dir_rglob(root, "*")
+            if os.path.isfile(p) and ".git" not in p.parts]
 
 
 def nested_prefix(rel: str, tracked: list[str]) -> str | None:
@@ -288,7 +387,7 @@ def git_ignored(root: Path):
     excludes. Outside a git repository nothing is ignored.
     """
     cache: dict[str, bool] = {}
-    if not (root / ".git").exists():
+    if not os.path.exists(root / ".git"):
         return lambda rel: False
 
     def ignored(rel: str) -> bool:

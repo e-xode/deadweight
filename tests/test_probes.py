@@ -304,6 +304,10 @@ class Sandbox:
         with contextlib.ExitStack() as stack:
             stack.enter_context(mock.patch.dict(os.environ, {"HOME": str(self.home),
                                                              "USERPROFILE": str(self.home)}))
+            # The sandbox owns the environment: a CLAUDE_CONFIG_DIR set by whoever runs the
+            # suite reached the model calls, which inherit it by design, and nine replays
+            # failed for a reason that was not theirs (external audit, 2026-12-23).
+            os.environ.pop("CLAUDE_CONFIG_DIR", None)
             stack.enter_context(mock.patch.object(probes.tempfile, "mkdtemp", side_effect=self.mkdtemp))
             stack.enter_context(mock.patch.object(probes.subprocess, "run", side_effect=fake))
             stack.enter_context(mock.patch.object(probes.shutil, "which", return_value=FAKE))

@@ -637,6 +637,22 @@ NOT_IMPLEMENTED: dict[tuple[str, str], str] = {
                                                "here; the runner has no probe for it yet",
     ("24-settings-deny-instead-of-prompting", "tested"): "recorded by hand on 2.1.322; the runner has no "
                                                          "probe for it yet (the method is in `how`)",
+    ("42-permissions-rule", "tested_list_as_string"): "recorded by hand on 2.1.357; the runner has no "
+                                                      "probe for it yet (the method is in `how`)",
+    ("24-settings-parse", "tested"): "recorded by hand on 2.1.357; the runner has no probe for it yet "
+                                     "(the method is in `how`)",
+    ("02-skill-md-exists", "tested"): "recorded by hand on 2.1.357, with the operator's user settings "
+                                      "in force; the runner has no probe for it yet",
+    ("frontmatter-quoted", "tested"): "recorded by hand on 2.1.357; part of the result is the model's "
+                                      "own account",
+    ("files-not-utf8", "tested"): "recorded by hand on 2.1.357; part of the result is the model's own "
+                                  "account",
+    ("files-not-utf8", "tested_json"): "recorded by hand on 2.1.357; the runner has no probe for it yet "
+                                       "(the method is in `how`)",
+    ("24-settings-parse", "tested_empty"): "recorded by hand on 2.1.357: the verdict is an empty stderr in "
+                                           "the text format, which the runner does not capture",
+    ("42-permissions-rule", "tested_null_and_non_object"): "recorded by hand on 2.1.357; two of its three "
+                                                           "runs read stderr in the text format",
 }
 
 

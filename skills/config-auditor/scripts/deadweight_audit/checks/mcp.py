@@ -1,11 +1,12 @@
 """`.mcp.json`: secrets, credentials, approvals."""
 from __future__ import annotations
 
-import json
+import os
 import re
 
 from ..checks.security import SECRET_LITERAL_RE
 from ..context import AuditContext
+from ..parsing.shapes import as_dict, as_list, json_trouble, load_json
 from ..report import Report
 
 
@@ -38,7 +39,7 @@ def check_mcp(ctx: AuditContext, report: Report) -> None:
     """
     root = ctx.root
     path = root / ".mcp.json"
-    if not path.is_file():
+    if not os.path.isfile(path):
         return
     try:
         # utf-8-sig, like every JSON file this script reads: Claude Code reads a .mcp.json
@@ -46,9 +47,9 @@ def check_mcp(ctx: AuditContext, report: Report) -> None:
         # a BOM-prefixed settings.json (its `env` reached a Bash call), 2026-09-27. Fixed
         # first for .mcp.json alone - the one file measured - and the next fresh sample
         # found the same BOM in a settings.json: the defect was the reader, not the file.
-        data = json.loads(path.read_text(encoding="utf-8-sig"))
-    except (json.JSONDecodeError, UnicodeDecodeError) as exc:
-        report.add("43-mcp-shape", "ERROR", f"'.mcp.json' is not valid JSON: {exc}", str(path))
+        data = load_json(path)
+    except ValueError as exc:
+        report.add("43-mcp-shape", "ERROR", json_trouble(".mcp.json", exc), str(path))
         return
     servers = data.get("mcpServers") if isinstance(data, dict) else None
     if not isinstance(servers, dict):
@@ -73,9 +74,9 @@ def check_mcp(ctx: AuditContext, report: Report) -> None:
                        f"MCP server '{srv}' uses the SSE transport, which is deprecated (mcp).",
                        str(path))
         blobs = [("url", conf.get("url"))]
-        blobs += [(f"headers.{k}", v) for k, v in (conf.get("headers") or {}).items()]
-        blobs += [(f"env.{k}", v) for k, v in (conf.get("env") or {}).items()]
-        blobs += [(f"args[{i}]", v) for i, v in enumerate(conf.get("args") or [])]
+        blobs += [(f"headers.{k}", v) for k, v in as_dict(conf.get("headers")).items()]
+        blobs += [(f"env.{k}", v) for k, v in as_dict(conf.get("env")).items()]
+        blobs += [(f"args[{i}]", v) for i, v in enumerate(as_list(conf.get("args")))]
         for where, val in blobs:
             if not isinstance(val, str):
                 continue

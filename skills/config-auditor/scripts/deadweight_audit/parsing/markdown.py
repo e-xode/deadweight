@@ -1,6 +1,7 @@
 """Markdown as the harness reads it: code spans, fences, links, imports."""
 from __future__ import annotations
 
+import bisect
 import re
 from dataclasses import dataclass
 from typing import Iterable
@@ -99,6 +100,41 @@ IMPORT_RE = re.compile(r"(?<![\w./@-])@((?:~/|\.{0,2}/)?(?:[\w./@-]|\\ )+\.[A-Za
 # mention, and nothing tells them apart.
 IMPORT_STOP_BEFORE = "(\"'`"
 IMPORT_STOP_AFTER = ":,.\";!?)"
+
+
+# What a file an author imports is usually called. A token whose target is missing is a
+# broken import only when it reads as a file: until 0.40.0 every `@word.word` in the prose of
+# a memory file did - `@pytest.fixture`, `@app.route`, `@john.doe`, `@types/node@20.11.5` gave
+# four WARNs "imports ..., which does not exist". What Claude Code makes of such a token was
+# not measured; a file that is not there loads in neither reading, so only the report changes.
+IMPORT_FILE_EXTENSIONS = frozenset(
+    "md mdx mdc markdown txt rst adoc json jsonc json5 yaml yml toml ini cfg conf env xml html htm css scss "
+    "js jsx mjs cjs ts tsx py rb go rs java kt kts swift c h cpp hpp cs php sh bash zsh fish ps1 sql csv tsv "
+    "lock log proto graphql gql tf gradle properties vue svelte astro ipynb dart prisma scala lua "
+    "example sample template dist".split())
+
+
+def import_reads_as_file(ref: str) -> bool:
+    """True when a missing `@ref` is a file someone meant to import, not a mention.
+
+    A version is not an extension (`@v2.1.0`, `@types/node@20.11.5`), unless a known one
+    follows it (`@docs/release@2.0.md`). A dotfile is a file (`@.env.example`). With a folder
+    in it, a known extension or any lower-case one names a file (`@docs/api.http`,
+    `@docs/guide.markdown`, not `@app/services.UserService`); alone, only a known one does
+    (`@notes.md`, not `@app.route`). A first version capped the extension at five characters
+    whatever the list said, and three broken imports 0.39.0 reported went silent (external
+    audit, 2026-12-23).
+    """
+    name = ref.rsplit("/", 1)[-1]
+    ext = name.rsplit(".", 1)[-1] if "." in name else ""
+    known = ext.lower() in IMPORT_FILE_EXTENSIONS
+    if ext.isdigit() or (not known and re.search(r"@\d[^/]*$", ref)):
+        return False
+    if name.startswith("."):
+        return True
+    if "/" in ref:
+        return known or bool(re.fullmatch(r"[a-z0-9]{1,12}", ext))
+    return known
 
 
 @dataclass(frozen=True)
@@ -214,6 +250,37 @@ def in_spans(pos: int, spans: list[tuple[int, int]]) -> bool:
     return any(a <= pos < b for a, b in spans)
 
 
+_REFERENCE_DEFINITION = re.compile(
+    r"""(?m)^[ ]{0,3}\[(?!\^)([^\]\n]+)\]:[ \t]*(?![a-zA-Z][\w+.-]*:|\#|/|<)(\S+)"""
+    r"""[ \t]*(?:"[^"\n]*"|'[^'\n]*'|\([^()\n]*\))?[ \t\r]*$""")
+
+# Where the block a link sits in ends: a blank line, or a line that opens a list item, a table
+# row or a heading. A heading and a table row are one line each.
+_BLOCK_BREAK = re.compile(r"\n(?=[ \t]*(?:\r?\n|[-*+][ \t]|\d+[.)][ \t]|\||\#{1,6}[ \t]))")
+_ONE_LINE_BLOCK = re.compile(r"[ \t]*(?:\||\#{1,6}[ \t])")
+
+
+def _span_test(spans: list[tuple[int, int]]):
+    """`inside(pos)` for a list of spans, by bisection: a page of 24,000 links asked each span."""
+    merged: list[list[int]] = []
+    for a, b in sorted(spans):
+        if merged and a <= merged[-1][1]:
+            merged[-1][1] = max(merged[-1][1], b)
+        else:
+            merged.append([a, b])
+    starts = [a for a, _ in merged]
+
+    def inside(pos: int) -> bool:
+        i = bisect.bisect_right(starts, pos) - 1
+        return i >= 0 and pos < merged[i][1]
+    return inside
+
+
+def _label_key(label: str) -> str:
+    """A reference label as Markdown compares it: case folded, inner whitespace collapsed."""
+    return " ".join(label.split()).casefold()
+
+
 def iter_relative_links(text: str) -> Iterable[tuple[str, int]]:
     # A link inside a fenced block is a specimen, not a reference: the file that
     # shows a reader how to write a context map links to the `src/ordering/`
@@ -229,8 +296,12 @@ def iter_relative_links(text: str) -> Iterable[tuple[str, int]]:
     # `](rules/x.md)` is as relative as `](./rules/x.md)`: only the `./` form was
     # checked, so the same dead link was reported or not by its spelling (2026-09-27).
     # Not a URL (`scheme:`), an anchor (`#`), an absolute path or a `<...>` placeholder.
+    inside = _span_test(spans)
+    # The offsets of every line end, quote and block break, listed at the first link: counted
+    # from the text for each link, a page of 24,000 links on one long line took seconds.
+    marks: tuple[list[int], list[int], list[int]] | None = None
     for m in re.finditer(r"\]\((?![a-zA-Z][\w+.-]*:|#|/|<)([^)\s]+)", text):
-        if any(a <= m.start() < b for a, b in spans):
+        if inside(m.start()):
             continue
         link = m.group(1)
         link = link.split("#", 1)[0]
@@ -244,8 +315,53 @@ def iter_relative_links(text: str) -> Iterable[tuple[str, int]]:
             continue
         # Inside a quoted sentence the file tells an agent to WRITE ("Please read our
         # [Code of Conduct](CODE_OF_CONDUCT.md)"), the link is text for another repository.
-        line_start = text.rfind("\n", 0, m.start()) + 1
-        if text.count('"', line_start, m.start()) % 2:
-            continue
+        # Inside: an odd number of quotes before the link, on its line, AND an odd number after
+        # it, before its block ends - the quote that opened is the one that closes, and the
+        # sentence may wrap. An odd count before was enough until 0.40.0, and `The banner is
+        # 5" tall, see [the spec](./dead.md)` hid its dead link behind an inch mark. A first
+        # correction took ANY quote later in the paragraph for the closing one: the next
+        # list item holding `the "sale" tag` hid the link again (external audit, second pass).
+        if marks is None:
+            marks = ([n.start() for n in re.finditer("\n", text)], [q.start() for q in re.finditer('"', text)],
+                     [b.start() for b in _BLOCK_BREAK.finditer(text)])
+        line_ends, quotes, breaks = marks
+        at = bisect.bisect_left(line_ends, m.start())
+        line_start = line_ends[at - 1] + 1 if at else 0
+        if (bisect.bisect_left(quotes, m.start()) - bisect.bisect_left(quotes, line_start)) % 2:
+            if _ONE_LINE_BLOCK.match(text, line_start):
+                end = line_ends[at] if at < len(line_ends) else len(text)
+            else:
+                i = bisect.bisect_left(breaks, m.end())
+                end = breaks[i] if i < len(breaks) else len(text)
+            if (bisect.bisect_left(quotes, end) - bisect.bisect_left(quotes, m.end())) % 2:
+                continue
         if link and not link.startswith("..."):
             yield link, m.start()
+    # A reference definition - `[spec]: ./references/spec.md` - is a link too: not read at all
+    # until 0.40.0. Not a footnote (`[^1]:`). Only a title may follow the target, and the text
+    # must use the label (`[the spec][spec]`, `[spec]`): a first version took every line
+    # `[label]: word.ext ...` for one, and a skill showing its output format - `[Version]: 1.2.3`,
+    # `[Assistant]: README.md was updated` - got one ERROR a line (external audit, 2026-12-23).
+    # A use is the label in brackets anywhere but in code and at the head of its own
+    # definition: "not followed by a colon" also dropped `see [the format][fmt]: it lists
+    # them`, and a label wrapped over two lines is the same label (second pass).
+    used: set[str] | None = None
+    for m in _REFERENCE_DEFINITION.finditer(text):
+        if inside(m.start()):
+            continue
+        if used is None:
+            used = set()
+            for u in re.finditer(r"\[([^\]\[]+)\]", text):
+                head = text[text.rfind("\n", 0, u.start()) + 1:u.start()]
+                defines = text.startswith(":", u.end()) and len(head) <= 3 and not head.strip(" ")
+                if not defines and not inside(u.start()):
+                    used.add(_label_key(u.group(1)))
+        if _label_key(m.group(1)) not in used:
+            continue
+        link = m.group(2).split("#", 1)[0]
+        if "%" in link:
+            link = unquote(link)
+        if not link.startswith(".") and not re.search(r"\.\w{1,5}$", link.split("/")[-1] or "x"):
+            continue
+        if link and not link.startswith("..."):
+            yield link, m.start(2)

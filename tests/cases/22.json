@@ -2,6 +2,40 @@
  "_note": "Labelled cases for the auditor: a fictional repository, and the findings it must produce. Every case was checked by hand - the expected counts are what the configuration IS, not what the auditor happened to say; most come from a false positive found on real repositories, which the case keeps fixed. GENERATED from the maintainer's labelled source, which records where each verdict comes from - do not edit by hand. Fields: files {path: content}, links {path: target}, gitignore, git (init a repository), expected [[check, severity, exact count]], forbidden_messages [[check, regex]], runtime [{file, session_id, load_reason, ts}] (an InstructionsLoaded log given with --runtime), known_failure (a known defect: reported, not failed).",
  "cases": [
   {
+   "id": "22-doubled-apostrophe-in-a-list-witnesses",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/rules/docs.md": "---\npaths:\n  - 'docs/it''s/**'\n---\n\nKeep handlers thin.\n",
+    "docs/it's/a.md": "# A\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "22-rule-glob-match",
+     "WARN",
+     0
+    ]
+   ]
+  },
+  {
+   "id": "22-escape-in-a-list-item",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/rules/api.md": "---\npaths:\n  - \"docs/\\x61pi/**\"\n---\n\nKeep handlers thin.\n",
+    "docs/api/a.md": "# A\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "22-rule-glob-match",
+     "WARN",
+     0
+    ]
+   ]
+  },
+  {
    "id": "22-escaped-or-invalid-bracket",
    "files": {
     "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
@@ -190,6 +224,94 @@
     [
      "22-rule-glob-match",
      "docker/build"
+    ]
+   ]
+  },
+  {
+   "id": "22-hash-in-a-list-item",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/rules/notes.md": "---\npaths:\n  - \"docs/release #1/**\"\n---\n\nKeep handlers thin.\n",
+    ".claude/rules/both.md": "---\npaths: [\"docs/release #1/**\", \"src/**\"]\n---\n\nKeep handlers thin.\n",
+    "docs/release #1/notes.md": "# Notes\n",
+    "src/a.ts": "export {}\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "22-rule-glob-match",
+     "WARN",
+     0
+    ]
+   ]
+  },
+  {
+   "id": "22-quoted-list-without-brackets-witnesses",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/rules/handlers.md": "---\npaths: \"src/**\", \"src/*.ts\"\n---\n\nKeep handlers thin.\n",
+    "src/checkout/refund.ts": "export {}\n",
+    "src/index.ts": "export {}\n",
+    ".claude/agents/shop-review.md": "---\nname: shop-review\ndescription: Review shop code changes for correctness before merge. Do not use for writing code.\ntools: \"Read\", \"Grep\"\n---\n\nReview the change.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "22-rule-glob-match",
+     "WARN",
+     0
+    ],
+    [
+     "23-agent-tools",
+     "ERROR",
+     0
+    ],
+    [
+     "23-agent-tools",
+     "WARN",
+     0
+    ]
+   ]
+  },
+  {
+   "id": "22-readable-brackets-witnesses",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    "src/api.ts": "export {}\n",
+    "src/[id].ts": "export {}\n",
+    ".claude/rules/a-range.md": "---\npaths: \"src/[a-z]*.ts\"\n---\n\nValidate amounts.\n",
+    ".claude/rules/b-not.md": "---\npaths: \"src/[!z]pi.ts\"\n---\n\nValidate amounts.\n",
+    ".claude/rules/c-literal.md": "---\npaths: \"src/[[]id].ts\"\n---\n\nValidate ids.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "22-rule-glob-match",
+     "WARN",
+     0
+    ]
+   ]
+  },
+  {
+   "id": "22-unreadable-brackets",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    "src/api.ts": "export {}\n",
+    "docs/x.md": "# x\n",
+    ".claude/rules/a-range.md": "---\npaths: \"src/[z-a]*.ts\"\n---\n\nValidate amounts.\n",
+    ".claude/rules/b-empty.md": "---\npaths: \"docs/[]x.md\"\n---\n\nKeep the docs short.\n",
+    ".claude/rules/c-dead.md": "---\npaths: \"nowhere/**\"\n---\n\nNever loaded.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "22-rule-glob-match",
+     "WARN",
+     3
     ]
    ]
   }

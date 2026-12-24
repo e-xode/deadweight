@@ -111,7 +111,7 @@ def _listing_text(sk: dict) -> str:
     """
     desc = sk.get("description") or ""
     try:
-        with open(sk["path"], encoding="utf-8") as fh:
+        with open(sk["path"], encoding="utf-8", errors="replace") as fh:
             raw = fh.read()
         fm, _ = parse_frontmatter(raw)
     except (OSError, UnicodeDecodeError, KeyError):

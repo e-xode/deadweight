@@ -18,6 +18,22 @@
    ]
   },
   {
+   "id": "44-catalogue-whose-list-is-a-number",
+   "files": {
+    ".claude-plugin/plugin.json": "{\n  \"name\": \"shop-kit\",\n  \"version\": \"1.2.0\",\n  \"agents\": \"./agents/\"\n}",
+    "skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude-plugin/marketplace.json": "{\n  \"name\": \"shop-market\",\n  \"plugins\": 7\n}"
+   },
+   "git": true,
+   "expected": [
+    [
+     "44-plugin-path",
+     "ERROR",
+     1
+    ]
+   ]
+  },
+  {
    "id": "44-default-dirs-not-md",
    "files": {
     ".claude-plugin/plugin.json": "{\"name\": \"shop-tools\", \"workflows\": [\"./workflows/release.js\"], \"experimental\": {\"themes\": \"./themes/dark.json\", \"monitors\": \"./config/monitors.json\"}}\n",
@@ -91,6 +107,26 @@
    ]
   },
   {
+   "id": "44-manifest-that-is-not-an-object",
+   "files": {
+    ".claude-plugin/plugin.json": "[]",
+    "skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "00-layout",
+     "INFO",
+     1
+    ],
+    [
+     "44-plugin-path",
+     "ERROR",
+     0
+    ]
+   ]
+  },
+  {
    "id": "44-monitors-path-outside-plugin",
    "files": {
     ".claude-plugin/plugin.json": "{\n  \"name\": \"shop-kit\",\n  \"version\": \"1.2.0\",\n  \"monitors\": \"./../shop-shared/monitors.json\"\n}",
@@ -117,6 +153,22 @@
     [
      "44-plugin-path",
      "ERROR",
+     1
+    ]
+   ]
+  },
+  {
+   "id": "44-nul-character-in-a-path",
+   "files": {
+    ".claude-plugin/plugin.json": "{\"name\": \"shop-kit\", \"version\": \"1.2.0\", \"commands\": [\"./commands/a\\u0000b.md\"]}",
+    "skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    "commands/a.md": "---\ndescription: Do a thing for the shop.\n---\nDo a.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "44-plugin-path",
+     "WARN",
      1
     ]
    ]

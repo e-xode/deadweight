@@ -239,13 +239,13 @@ def check_other_tools(ctx: AuditContext, report: Report) -> None:
     # help), Copilot "a single CLAUDE.md [...] stored in the root of the repository" (Copilot
     # custom instructions); neither documents .claude/CLAUDE.md (audit externe 2026-10-08).
     claude_md = root / "CLAUDE.md"
-    if claude_md.is_file():
+    if os.path.isfile(claude_md):
         text = strip_code_fences(injected_memory(claude_md.read_text(encoding="utf-8", errors="replace")))
         readers = []
-        if (root / ".cursor").is_dir() or (root / ".cursorrules").is_file():
+        if os.path.isdir(root / ".cursor") or os.path.isfile(root / ".cursorrules"):
             readers.append(("55-cursor-reads-claude-md", "Cursor applies it to every conversation "
                             "(Cursor rules help)", claude_only_re("cursor")))
-        if (root / ".github/copilot-instructions.md").is_file() or (root / ".github/instructions").is_dir():
+        if os.path.isfile(root / ".github/copilot-instructions.md") or os.path.isdir(root / ".github/instructions"):
             dot = SHARED_WITH["copilot"]["dot"] | ({"settings", "hooks"} if _copilot_reads_claude_hooks(root) else set())
             readers.append(("56-copilot-reads-claude-md", "Copilot's agent, CLI and code review read "
                             "it (Copilot custom instructions)", claude_only_re("copilot", dot)))
@@ -260,7 +260,7 @@ def check_other_tools(ctx: AuditContext, report: Report) -> None:
                        f"({shown}), and {how}: that agent reads them as instructions it cannot "
                        "follow. Say in CLAUDE.md which lines are for Claude Code - Cursor also loads "
                        ".claude/skills/, so moving them to a skill does not hide them.", str(claude_md))
-    if (root / ".cursorrules").is_file():
+    if os.path.isfile(root / ".cursorrules"):
         report.add("55-cursorrules-legacy", "NOTICE",
                    "'.cursorrules' is Cursor's legacy format - \"legacy and will be deprecated\" "
                    "(Cursor rules help): move it to .cursor/rules/*.mdc.", str(root / ".cursorrules"))
@@ -276,7 +276,7 @@ def check_other_tools(ctx: AuditContext, report: Report) -> None:
         # `.cursor/rules/skills/<name>/` read as plain .md files gave 35 findings for 23
         # skills in one repository, their references/ each reported as a rule (2026-09-29).
         skill_dir = next((rel[:rules_at] + "/".join(below[:i]) for i in range(1, len(below))
-                          if (root / rel[:rules_at] / "/".join(below[:i]) / "SKILL.md").is_file()), None)
+                          if os.path.isfile(root / rel[:rules_at] / "/".join(below[:i]) / "SKILL.md")), None)
         if skill_dir:
             if rel == f"{skill_dir}/SKILL.md":
                 report.add("55-cursor-rule-ignored", "WARN",

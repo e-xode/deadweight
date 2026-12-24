@@ -32,6 +32,65 @@
    ]
   },
   {
+   "id": "28-absolute-path-with-angle-brackets-witnesses",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    "src/checkout/refund.ts": "export {}\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nThe handler is `src/checkout/refund.ts`. Logs go to `/app/logs/<name>.access.log` and certificates to `~/app/ssl/<name>.crt`.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "28-skill-anchors",
+     "NOTICE",
+     0
+    ],
+    [
+     "28-skill-anchors",
+     "WARN",
+     0
+    ],
+    [
+     "28-skill-anchors",
+     "INFO",
+     1
+    ]
+   ],
+   "forbidden_messages": [
+    [
+     "28-skill-anchors",
+     "not verifiable"
+    ]
+   ]
+  },
+  {
+   "id": "28-anchor-in-a-listed-folder-witnesses",
+   "files": {
+    ".claude-plugin/plugin.json": "{\n  \"name\": \"shop-kit\",\n  \"version\": \"1.2.0\",\n  \"skills\": [\n    \"./extra-skills\"\n  ]\n}",
+    "skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    "extra-skills/shop-thumbs/SKILL.md": "---\nname: shop-thumbs\ndescription: Resize the product thumbnails of the shop catalogue to the three storefront sizes and report the ones that fail. Do not use for banners.\n---\n\nRead `src/lib/gone.ts` first.\n",
+    "extra-skills/shop-thumbs/references/sizes.md": "# Page\n\nSee [the next page](./gone.md).\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "28-skill-anchors",
+     "WARN",
+     1
+    ],
+    [
+     "20-relative-links",
+     "ERROR",
+     1
+    ],
+    [
+     "02-skills-dir",
+     "INFO",
+     1
+    ]
+   ]
+  },
+  {
    "id": "28-anchor-in-claude-md",
    "files": {
     "CLAUDE.md": "# shop-api\n\nCart rules live in `src/shop/cart.ts`. Copy `src/shop/yourModule.ts`. See `~/workspace/shop-docs/src/index.md`.\n"
@@ -55,6 +114,73 @@
    "expected": [
     [
      "28-config-anchors",
+     "NOTICE",
+     0
+    ]
+   ]
+  },
+  {
+   "id": "28-anchor-under-a-route-segment",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    "src/app/[locale]/lib/i18n.ts": "export {}\n",
+    "src/app/(shop)/lib/cart.ts": "export {}\n",
+    "src/app/[[...slug]]/page.tsx": "export {}\n",
+    "src/pages/[id].tsx": "export {}\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nTranslations: `src/app/[locale]/lib/i18n.ts`. Cart: `src/app/(shop)/lib/cart.ts`. Catch-all: `src/app/[[...slug]]/page.tsx`. Product page: `src/pages/[id].tsx`.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "28-skill-anchors",
+     "WARN",
+     0
+    ],
+    [
+     "28-skill-anchors",
+     "NOTICE",
+     0
+    ]
+   ]
+  },
+  {
+   "id": "28-anchor-under-a-scope-witnesses",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    "packages/@shop/ui/src/Button.tsx": "export {}\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nGone: `packages/@shop/ui/src/Missing.tsx` and `src/app/(shop)/lib/gone.ts`. One handler per action: `src/api/[feature]/[action].ts`.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "28-skill-anchors",
+     "WARN",
+     2
+    ],
+    [
+     "28-skill-anchors",
+     "NOTICE",
+     0
+    ]
+   ]
+  },
+  {
+   "id": "28-anchor-under-an-npm-scope-or-a-parallel-route",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    "packages/@shop/ui/src/Button.tsx": "export {}\n",
+    "src/app/@modal/lib/dialog.tsx": "export {}\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nThe button is `packages/@shop/ui/src/Button.tsx`; the dialog is `src/app/@modal/lib/dialog.tsx`.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "28-skill-anchors",
+     "WARN",
+     0
+    ],
+    [
+     "28-skill-anchors",
      "NOTICE",
      0
     ]
@@ -87,6 +213,22 @@
      "28-skill-anchors",
      "WARN",
      2
+    ]
+   ]
+  },
+  {
+   "id": "28-config-anchor-under-an-npm-scope",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n\nThe shared button is `packages/@shop/ui/src/Button.tsx`.\n",
+    "packages/@shop/ui/src/Button.tsx": "export {}\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "28-config-anchors",
+     "NOTICE",
+     0
     ]
    ]
   },
@@ -246,6 +388,27 @@
    ]
   },
   {
+   "id": "28-missing-file-under-an-intercepting-route",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    "src/app/(.)photo/page.tsx": "export {}\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nThe overlay is `src/app/(.)photo/page.tsx`; its loader was `src/app/(.)photo/gone.tsx`.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "28-skill-anchors",
+     "WARN",
+     1
+    ],
+    [
+     "28-skill-anchors",
+     "NOTICE",
+     0
+    ]
+   ]
+  },
+  {
    "id": "28-monorepo-subpackage",
    "files": {
     "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
@@ -263,6 +426,33 @@
      "28-skill-anchors",
      "NOTICE",
      1
+    ]
+   ]
+  },
+  {
+   "id": "28-name-in-angle-brackets",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    "src/checkout/refund.ts": "export {}\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nThe handler is `src/checkout/refund.ts`. One module per kind: `src/<kind>/lib/gone.ts`.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "28-skill-anchors",
+     "WARN",
+     0
+    ],
+    [
+     "28-skill-anchors",
+     "INFO",
+     1
+    ]
+   ],
+   "forbidden_messages": [
+    [
+     "28-skill-anchors",
+     "not verifiable"
     ]
    ]
   },

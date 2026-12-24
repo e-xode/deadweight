@@ -91,6 +91,35 @@
    ]
   },
   {
+   "id": "26-coverage-without-support-folders",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/skills/shop-refunds/evals/evals.json": "{\n  \"skill_name\": \"shop-refunds\",\n  \"evals\": [\n    {\n      \"id\": 1,\n      \"prompt\": \"Refund order 1042 partially.\",\n      \"expected_output\": \"A partial refund.\",\n      \"expectations\": [\n        \"names the amount\"\n      ]\n    }\n  ]\n}",
+    ".claude/skills/_shared/glossary.md": "# Glossary\n\nRefund: money back.\n",
+    ".claude/skills/templates/reply.md": "# Reply\n\nDear customer.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "26-evals-coverage",
+     "NOTICE",
+     0
+    ],
+    [
+     "26-evals-coverage",
+     "INFO",
+     1
+    ]
+   ],
+   "forbidden_messages": [
+    [
+     "26-evals-coverage",
+     "1/3 skills"
+    ]
+   ]
+  },
+  {
    "id": "26-evals-at-minimum",
    "files": {
     "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
@@ -181,6 +210,22 @@
      "26-evals-schema",
      "NOTICE",
      0
+    ]
+   ]
+  },
+  {
+   "id": "26-evals-name-and-list-of-the-wrong-type",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/skills/shop-refunds/evals/evals.json": "{\n  \"skill_name\": [\n    \"shop-refunds\"\n  ],\n  \"schema\": \"evals/1\",\n  \"evals\": 3\n}"
+   },
+   "git": true,
+   "expected": [
+    [
+     "26-evals-schema",
+     "ERROR",
+     2
     ]
    ]
   },

@@ -1,18 +1,20 @@
 """Settings: scope, keys, permission rules."""
 from __future__ import annotations
 
+import os
 import json
 import re
 from pathlib import Path
 
-from ..checks.hooks import HOME_PREFIXES, hook_paths
+from ..checks.hooks import HOME_PREFIXES, hook_paths, resolve_hook_path
 from ..checks.mcp import SENSITIVE_ENV_RE
 from ..context import AuditContext
 from ..parsing.frontmatter import parse_frontmatter
-from ..repo import readable_files, git_ignores, git_tracked
+from ..parsing.shapes import as_list, load_json, read_lenient, UnreadableJson
+from ..repo import dir_glob, git_ignores, git_tracked, readable_files
 from ..report import Report
 from ..vocabulary.frontmatter import AUTO_COMPACT_WINDOW_MIN
-from ..vocabulary.hooks import HOOK_PROJECT_DIR_VARS
+from ..vocabulary.hooks import HOOK_PLUGIN_ROOT_VARS, HOOK_PROJECT_DIR_VARS
 from ..vocabulary.settings import (
     ENV_IGNORED_EVERYWHERE,
     ENV_IGNORED_PROJECT_NAMES,
@@ -70,15 +72,31 @@ def check_settings_scope(ctx: AuditContext, report: Report) -> None:
     root = ctx.root
     for name in ("settings.json", "settings.local.json"):
         path = root / ctx.claude_dir / name
-        if not path.is_file():
+        if not os.path.isfile(path):
             continue
         try:
-            data = json.loads(path.read_text(encoding="utf-8-sig"))
-        except (json.JSONDecodeError, UnicodeDecodeError) as exc:
-            report.add("24-settings-parse", "ERROR", f"'{name}' is not valid JSON: {exc}", str(path))
+            data = load_json(path)
+        except ValueError as exc:
+            # An empty file is not a broken one: measured on 2.1.357 (2026-12-23, `claude -p`
+            # in text format, one run each), an empty settings.json and one holding only
+            # blank lines print no "These settings did not load". It was an ERROR here.
+            if not read_lenient(path, "utf-8-sig").strip():
+                continue
+            # "Settings files are strict JSON: a `//` comment or a trailing comma is a syntax
+            # error" (settings). Measured on 2.1.357, one `claude -p` run each: with either, the
+            # file's deny rule refused nothing; without, it refused.
+            if isinstance(exc, UnreadableJson):
+                report.add("24-settings-parse", "ERROR",
+                           f"'{name}' is not read: {exc}. Nothing in it is audited, and what Claude "
+                           "Code makes of such a file is not measured.", str(path))
+                continue
+            report.add("24-settings-parse", "ERROR",
+                       f"'{name}' is not valid JSON: {exc}. A `//` comment or a trailing comma is "
+                       f"enough. {_SETTINGS_NOT_LOADED}", str(path))
             continue
         if not isinstance(data, dict):
-            report.add("24-settings-parse", "ERROR", f"'{name}' does not hold a JSON object.", str(path))
+            report.add("24-settings-parse", "ERROR",
+                       f"'{name}' does not hold a JSON object. {_SETTINGS_NOT_LOADED}", str(path))
             continue
 
         report.add(
@@ -102,15 +120,13 @@ def check_settings_scope(ctx: AuditContext, report: Report) -> None:
         overrides = data.get("skillOverrides")
         if isinstance(overrides, dict):
             for skill_name in sorted(overrides):
-                if not (root / ctx.skills_dir / skill_name / "SKILL.md").is_file():
+                if not os.path.isfile(root / ctx.skills_dir / skill_name / "SKILL.md"):
                     # `folder:name` also names a command in a project subfolder (`commands/frontend/
                     # component.md` is `frontend:component`) and a nested skill: those stay a NOTICE.
                     # Only a key no project file can answer to reads as a plugin skill (external audit
                     # 0.31.0, A-00).
                     prefix, _, leaf = skill_name.partition(":")
-                    project_answer = ("/" in skill_name or (
-                        root / ctx.claude_dir / "commands" / prefix / f"{leaf}.md").is_file() or (
-                        root / ctx.skills_dir / prefix / leaf / "SKILL.md").is_file())
+                    project_answer = ("/" in skill_name or os.path.isfile(root / ctx.claude_dir / "commands" / prefix / f"{leaf}.md") or os.path.isfile(root / ctx.skills_dir / prefix / leaf / "SKILL.md"))
                     if ":" in skill_name and not project_answer:
                         # `plugin:skill` is the namespaced name of a plugin skill. The docs: "Plugin
                         # skills are not affected by `skillOverrides`. Manage those through `/plugin`
@@ -156,6 +172,20 @@ def _rule_tool(rule: str) -> str:
     return rule.split("(", 1)[0].strip()
 
 
+_SETTINGS_NOT_LOADED = (
+    "Claude Code does not load a broken settings file: \"nothing in them is in effect, "
+    "including hooks, permission rules and sandbox settings\" (settings), and a `claude -p` "
+    "run shows no dialog.")
+
+
+def _json_kind(value: object) -> str:
+    """The JSON type of a value, as a reader of the file would name it."""
+    return ("`null`" if value is None else "a string" if isinstance(value, str)
+            else "a boolean" if isinstance(value, bool)
+            else "a number" if isinstance(value, (int, float))
+            else "a list" if isinstance(value, list) else "an object")
+
+
 def check_settings_semantics(ctx: AuditContext, report: Report) -> None:
     """What a settings file says and the harness does not do - silently.
 
@@ -167,11 +197,11 @@ def check_settings_semantics(ctx: AuditContext, report: Report) -> None:
     root = ctx.root
     for name in ("settings.json", "settings.local.json"):
         path = root / ctx.claude_dir / name
-        if not path.is_file():
+        if not os.path.isfile(path):
             continue
         try:
-            data = json.loads(path.read_text(encoding="utf-8-sig"))
-        except (json.JSONDecodeError, UnicodeDecodeError, OSError):
+            data = load_json(path)
+        except (OSError, ValueError):
             continue                      # 24-settings-parse already reports it
         if not isinstance(data, dict):
             continue
@@ -354,8 +384,36 @@ def check_settings_semantics(ctx: AuditContext, report: Report) -> None:
                            "(settings).", str(path))
 
         perms = data.get("permissions")
+        if perms is not None and not isinstance(perms, dict):
+            # Measured on 2.1.357 (2026-12-23, `claude -p` in text format, one run) with a
+            # list: "(permissions): Expected object, but received array", under "These
+            # settings did not load". `null` here was not measured, and is not reported.
+            report.add("42-permissions-rule", "ERROR",
+                       f"'permissions' in '{name}' is {_json_kind(perms)}, not an object holding "
+                       "`allow`, `ask` and `deny`. Claude Code rejects the value and does not load "
+                       "the file: \"nothing in them is in effect, including hooks, permission "
+                       "rules and sandbox settings\" (settings; measured on 2.1.357 with a list). "
+                       "Write \"permissions\": {\"deny\": [\"Read(./.env)\"]}.", str(path))
         if isinstance(perms, dict):
-            lists = {k: [r for r in (perms.get(k) or []) if isinstance(r, str)]
+            for k in ("allow", "ask", "deny"):
+                # A value the schema rejects is a Settings Error, and the file does not load at
+                # all (settings, "Fix a broken settings file"). Measured on 2.1.357, one
+                # `claude -p` run each with `--setting-sources project`: with `deny`, `ask` or
+                # `allow` written as one string, a file the same settings denied was read and
+                # `permission_denials` stayed empty; written as lists, the read was refused.
+                # `null` is rejected like a string (same day, `"allow": null`: "Expected array,
+                # but received null", and the deny rule refused nothing); it was let through.
+                if k in perms and not isinstance(perms[k], list):
+                    report.add("42-permissions-rule", "ERROR",
+                               f"'permissions.{k}' in '{name}' is {_json_kind(perms[k])}, not a list "
+                               "of rules. Claude Code rejects the value and does not load the file: "
+                               "\"nothing in them is in effect, including hooks, permission rules "
+                               "and sandbox settings\" (settings). Measured on 2.1.357: with "
+                               "`allow`, `ask` or `deny` written as one string, or `allow` as `null`, "
+                               "the file's deny rule refused nothing, and a `claude -p` run in "
+                               "stream-json reported nothing. Write a list, for example "
+                               f"\"{k}\": [\"Bash(npm test)\"].", str(path))
+            lists = {k: [r for r in as_list(perms.get(k)) if isinstance(r, str)]
                      for k in ("allow", "ask", "deny")}
             for rule in sorted(set(lists["allow"]) & (set(lists["deny"]) | set(lists["ask"]))):
                 report.add("42-permissions-conflict", "WARN",
@@ -481,16 +539,14 @@ def check_settings_semantics(ctx: AuditContext, report: Report) -> None:
             for token in hook_paths(str(sl.get("command", ""))):
                 # Resolved as the hooks check does: `~/.claude/statusline.sh` is the docs' own
                 # example, and an absolute path is a path - neither lives under the repository.
-                resolved = token
-                for var in HOOK_PROJECT_DIR_VARS:
-                    resolved = resolved.replace(var, str(root))
                 outside = token.startswith(HOME_PREFIXES) or token.startswith("/")
-                for pre in HOME_PREFIXES:
-                    if resolved.startswith(pre):
-                        resolved = str(Path.home() / resolved[len(pre):])
-                resolved = resolved[2:] if resolved.startswith("./") else resolved
-                target = Path(resolved) if resolved.startswith("/") else root / resolved
-                if not target.exists():
+                # `${CLAUDE_PLUGIN_ROOT}` is not set for a project's status line: left
+                # unresolved on purpose, it reads as the path that does not exist.
+                target = (root / token if token.startswith(HOOK_PLUGIN_ROOT_VARS)
+                          else resolve_hook_path(token, root, HOOK_PROJECT_DIR_VARS))
+                if target is None:
+                    continue                  # a second variable: its value exists at run time only
+                if not os.path.exists(target):
                     report.add("24-settings-statusline", "WARN",
                                f"statusLine command in '{name}' runs '{token}', which does not "
                                "exist" + (" on this machine" if outside else "")
@@ -499,10 +555,10 @@ def check_settings_semantics(ctx: AuditContext, report: Report) -> None:
         style = data.get("outputStyle")
         if isinstance(style, str) and style:
             custom = {p.stem for d in (root / ctx.claude_dir / "output-styles",)
-                      if d.is_dir() for p in readable_files(d.glob("*.md"))}
+                      if os.path.isdir(d) for p in readable_files(dir_glob(d, "*.md"))}
             for d in (root / ctx.claude_dir / "output-styles",):
-                if d.is_dir():
-                    for p in readable_files(d.glob("*.md")):
+                if os.path.isdir(d):
+                    for p in readable_files(dir_glob(d, "*.md")):
                         fm, _ = parse_frontmatter(p.read_text(encoding="utf-8", errors="replace"))
                         if fm and fm.get("name"):
                             custom.add(fm["name"].strip())
@@ -559,8 +615,8 @@ def _mcp_names_needing_wildcard(root) -> dict[str, str]:
     """`mcp__<normalized name>` -> server, for the .mcp.json servers whose normalized name
     contains `__` or ends in `_`. Characters such as `.` or spaces "become `_`" (permissions)."""
     try:
-        data = json.loads((root / ".mcp.json").read_text(encoding="utf-8-sig"))
-    except (OSError, json.JSONDecodeError, UnicodeDecodeError):
+        data = load_json(root / ".mcp.json")
+    except (OSError, ValueError):
         return {}
     servers = data.get("mcpServers") if isinstance(data, dict) else None
     out = {}
@@ -598,6 +654,6 @@ def _absolute_path(spec: str, root, ctx, name: str) -> str | None:
     m = re.match(r"^/([A-Za-z]+)(/|$)", spec)
     if not m or spec.startswith("//") or m.group(1) not in SYSTEM_ROOTS:
         return None
-    if (root / m.group(1)).exists():
+    if os.path.exists(root / m.group(1)):
         return None
     return "/" + spec

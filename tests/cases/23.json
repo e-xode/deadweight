@@ -243,6 +243,48 @@
    ]
   },
   {
+   "id": "23-comment-after-a-quoted-value",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/agents/shop-reviewer.md": "---\nname: shop-reviewer\ndescription: Review shop code changes for correctness before merge. Do not use for writing code.\ntools: \"Read, Grep\" # read only\nmodel: \"sonnet\" # fast enough\n---\n\nReview.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "23-agent-tools",
+     "WARN",
+     0
+    ],
+    [
+     "23-agent-model",
+     "NOTICE",
+     0
+    ]
+   ]
+  },
+  {
+   "id": "23-comment-after-a-quoted-value-witnesses",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/agents/shop-reviewer.md": "---\nname: shop-reviewer\ndescription: Review shop code changes for correctness before merge. Do not use for writing code.\ntools: \"Read, Telepathy\" # read only\nmodel: 'sonet' # typo\n---\n\nReview.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "23-agent-tools",
+     "WARN",
+     1
+    ],
+    [
+     "23-agent-model",
+     "NOTICE",
+     1
+    ]
+   ]
+  },
+  {
    "id": "23-connector-and-mcp-event-tools",
    "files": {
     "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",

@@ -1,13 +1,15 @@
 """Evals: schema, coverage, and what a case can actually judge."""
 from __future__ import annotations
 
+import os
 import json
 import re
 from pathlib import Path
 
 from ..context import AuditContext
 from ..parsing.frontmatter import parse_frontmatter
-from ..repo import readable_files
+from ..parsing.shapes import as_dict, as_list, load_json, read_lenient
+from ..repo import config_walk, dir_entries, dir_glob, readable_files
 from ..report import Report, house, house_note
 
 
@@ -110,12 +112,12 @@ def trigger_eval_has_negative(evals_dir: Path) -> bool:
     should-trigger and should-not-trigger. Save as JSON: [{"query": ..., "should_trigger":
     false}]") and names no path for it, so any JSON file of the skill's `evals/` counts.
     """
-    for p in readable_files(evals_dir.glob("*.json")):
+    for p in readable_files(dir_glob(evals_dir, "*.json")):
         if p.name == "evals.json":
             continue
         try:
-            data = json.loads(p.read_text(encoding="utf-8-sig"))
-        except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+            data = load_json(p)
+        except (OSError, ValueError):
             continue
         if isinstance(data, list) and any(isinstance(c, dict) and c.get("should_trigger") is False
                                           for c in data):
@@ -132,10 +134,10 @@ def eval_case_dirs(root: Path) -> list[Path]:
     cases, and a folder inside a case (its fixture, its graders) is not another case.
     """
     base = root / "evals"
-    if not base.is_dir():
+    if not os.path.isdir(base):
         return []
     found: list[Path] = []
-    for marker in sorted(list(base.rglob("case.yaml")) + list(base.rglob("prompt.md"))):
+    for marker in sorted(list(config_walk(base, "case.yaml")) + list(config_walk(base, "prompt.md"))):
         case = marker.parent
         rel = case.relative_to(base).parts
         if not rel or rel[0] == "results" or any(x.startswith(".") for x in rel):
@@ -156,16 +158,16 @@ def skills_of_case(case: Path, base: Path, names: list[str]) -> set[str]:
     named: set[str] = set()
     gdir = case / "graders"
     graders: list[dict] = []
-    for g in readable_files(gdir.glob("*.md")) if gdir.is_dir() else []:
+    for g in readable_files(dir_glob(gdir, "*.md")) if os.path.isdir(gdir) else []:
         try:
-            fm, _ = parse_frontmatter(g.read_text(encoding="utf-8"))
+            fm, _ = parse_frontmatter(read_lenient(g))
         except (OSError, UnicodeDecodeError):
             continue
         graders.append(fm or {})
     # An inline `graders:` entry is the other documented form (plugin-evals): read for
     # check 39 and not here, it made a covered skill count as uncovered (audit externe 3, g7-04).
     try:
-        graders += [k for k, _ in case_yaml_grader_keys((case / "case.yaml").read_text(encoding="utf-8"))]
+        graders += [k for k, _ in case_yaml_grader_keys(read_lenient(case / "case.yaml"))]
     except (OSError, UnicodeDecodeError):
         pass
     for fm in graders:
@@ -204,9 +206,9 @@ def check_eval_quality(ctx: AuditContext, report: Report) -> None:
         types: list[str] = []
         headings: list[tuple[str, str]] = []      # (focus, rubric) of each llm grader
         case_text = ""
-        if (folder / "case.yaml").is_file():
+        if os.path.isfile(folder / "case.yaml"):
             try:
-                case_text = (folder / "case.yaml").read_text(encoding="utf-8")
+                case_text = read_lenient(folder / "case.yaml")
             except (OSError, UnicodeDecodeError):
                 case_text = ""
         for t, focus, raw_text in case_yaml_graders(case_text):
@@ -214,10 +216,10 @@ def check_eval_quality(ctx: AuditContext, report: Report) -> None:
             if t == "llm":
                 headings.append((focus, raw_text))
         gdir = folder / "graders"
-        if gdir.is_dir():
-            for g in readable_files(gdir.glob("*.md")):
+        if os.path.isdir(gdir):
+            for g in readable_files(dir_glob(gdir, "*.md")):
                 try:
-                    raw_text = g.read_text(encoding="utf-8")
+                    raw_text = read_lenient(g)
                 except (OSError, UnicodeDecodeError):
                     continue
                 # parse_frontmatter returns (fields, end line), not a body: the rubric
@@ -301,9 +303,11 @@ def check_evals(ctx: AuditContext, report: Report) -> None:
     """
     root = ctx.root
     skills_dir = root / ctx.skills_dir
-    if not skills_dir.is_dir():
+    if not os.path.isdir(skills_dir):
         return
-    dirs = [d for d in sorted(skills_dir.iterdir()) if d.is_dir()]
+    # A skill is a folder holding a SKILL.md: `_shared/` and `templates/` beside one covered
+    # skill made the coverage "1/3 skills", two of them folders nothing loads.
+    dirs = [d for d in sorted(dir_entries(skills_dir)) if os.path.isdir(d) and os.path.isfile(d / "SKILL.md")]
     # Two layouts count as a suite. The house one, `<skill>/evals/evals.json`, and the
     # one `claude plugin eval` actually runs: case directories anywhere under the root's
     # `evals/`, each holding `case.yaml` or `prompt.md`. Until 2026-09-22 this check
@@ -323,7 +327,7 @@ def check_evals(ctx: AuditContext, report: Report) -> None:
     if not covered and len(dirs) == 1 and eval_case_dirs(root):
         covered = set(names)          # one skill: every case is about it
     withed = [d for d in dirs
-              if (d / "evals" / "evals.json").is_file() or d.name in covered]
+              if os.path.isfile(d / "evals" / "evals.json") or d.name in covered]
     if dirs:
         pct = len(withed) / len(dirs)
         missing = [d.name for d in dirs if d not in withed]
@@ -344,12 +348,12 @@ def check_evals(ctx: AuditContext, report: Report) -> None:
         )
     for skill_dir in dirs:
         path = skill_dir / "evals" / "evals.json"
-        if not path.is_file():
+        if not os.path.isfile(path):
             continue
         name = skill_dir.name
         try:
-            data = json.loads(path.read_text(encoding="utf-8-sig"))
-        except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+            data = load_json(path)
+        except ValueError as exc:
             report.add("26-evals-schema", "ERROR", f"evals.json in '{name}' does not parse: {exc}", str(path))
             continue
         if not isinstance(data, dict) or "skill_name" not in data or "evals" not in data:
@@ -371,21 +375,26 @@ def check_evals(ctx: AuditContext, report: Report) -> None:
         # frontmatter name were ERRORs (third public sample, 2026-09-27).
         fm_name = ""
         try:
-            fm_skill, _ = parse_frontmatter((skill_dir / "SKILL.md").read_text(encoding="utf-8"))
+            fm_skill, _ = parse_frontmatter(read_lenient(skill_dir / "SKILL.md"))
             fm_name = (fm_skill or {}).get("name", "").strip()
         except (OSError, UnicodeDecodeError):
             pass
-        if data["skill_name"] not in {name, fm_name} - {""}:
+        declared = data["skill_name"]
+        if not isinstance(declared, str) or declared not in {name, fm_name} - {""}:
+            declared = declared if isinstance(declared, str) else json.dumps(declared)
             report.add(
                 "26-evals-schema",
                 "ERROR",
-                f"evals.json in '{name}' declares skill_name '{data['skill_name']}', which is "
+                f"evals.json in '{name}' declares skill_name '{declared}', which is "
                 f"neither the frontmatter name{f' ({fm_name!r})' if fm_name else ''} nor the folder.",
                 str(path),
             )
         cases = data["evals"]
+        if not isinstance(cases, list):
+            report.add("26-evals-schema", "ERROR", f"'evals' in '{name}' is not a list.", str(path))
+            continue
         # projection evals/1
-        if isinstance(data, dict) and data.get("schema") == "evals/1":
+        if data.get("schema") == "evals/1":
             # Schema evals/1 (2026-09-20): the expectations live under `assertions`.
             # Projected onto the historical keys in memory, so the checks downstream
             # stay unchanged. The file itself is never rewritten.
@@ -393,17 +402,14 @@ def check_evals(ctx: AuditContext, report: Report) -> None:
                 c if not isinstance(c, dict) else {
                     **c,
                     "expectations": c.get("expectations")
-                    or [a.get("text", "") for a in (c.get("assertions") or []) if isinstance(a, dict)]
+                    or [a.get("text", "") for a in as_list(c.get("assertions")) if isinstance(a, dict)]
                     or [f"selects skill {c.get('expected_skill', '')}"],
                     "expected_output": c.get("expected_output")
-                    or ((c.get("assertions") or [{}])[0] or {}).get("text", "")
+                    or as_dict((as_list(c.get("assertions")) or [{}])[0]).get("text", "")
                     or f"selects skill {c.get('expected_skill', '')}",
                 }
                 for c in cases
             ]
-        if not isinstance(cases, list):
-            report.add("26-evals-schema", "ERROR", f"'evals' in '{name}' is not a list.", str(path))
-            continue
 
         ids: list = []
         without_assertions = without_expected = 0

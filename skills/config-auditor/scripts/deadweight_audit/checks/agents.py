@@ -1,7 +1,7 @@
 """Sub-agents: frontmatter, tools, preloaded skills."""
 from __future__ import annotations
 
-import json
+import os
 import re
 
 from ..context import AuditContext
@@ -13,7 +13,8 @@ from ..parsing.frontmatter import (
     frontmatter_yaml_error,
     parse_frontmatter,
 )
-from ..repo import readable_files
+from ..parsing.shapes import load_json, read_lenient
+from ..repo import config_walk, dir_entries, dir_glob, readable_files
 from ..report import Report
 from ..vocabulary.frontmatter import (
     AGENT_PERMISSION_MODES,
@@ -40,8 +41,8 @@ def _main_thread_agents(ctx: AuditContext) -> set[str]:
     names = set()
     for name in ("settings.json", "settings.local.json"):
         try:
-            data = json.loads((ctx.root / ctx.claude_dir / name).read_text(encoding="utf-8-sig"))
-        except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+            data = load_json(ctx.root / ctx.claude_dir / name)
+        except (OSError, ValueError):
             continue
         if isinstance(data, dict) and isinstance(data.get("agent"), str):
             names.add(data["agent"].strip())
@@ -51,7 +52,7 @@ def _main_thread_agents(ctx: AuditContext) -> set[str]:
 def check_agents(ctx: AuditContext, report: Report) -> dict[str, dict]:
     root = ctx.root
     agents_dir = root / ctx.agents_dir
-    if not agents_dir.is_dir():
+    if not os.path.isdir(agents_dir):
         # A project without agents/ has lost a container it is expected to have.
         # A plugin without agents/ is simply a plugin that ships only skills -
         # the directory is optional in the manifest, so its absence is not news.
@@ -64,10 +65,10 @@ def check_agents(ctx: AuditContext, report: Report) -> dict[str, dict]:
     # Subdirectories are scanned recursively, and the identity is `name`, not the
     # filename: "The filename doesn't have to match" (sub-agents, 2026-09-23).
     seen_names: dict[str, str] = {}
-    for entry in readable_files(agents_dir.rglob("*.md")):
-        if not entry.is_file():
+    for entry in readable_files(config_walk(agents_dir, "*.md")):
+        if not os.path.isfile(entry):
             continue
-        text = entry.read_text(encoding="utf-8")
+        text = read_lenient(entry)
         fm, _ = parse_frontmatter(text)
         rel = entry.relative_to(agents_dir)
         if not text.startswith("---") and text.lstrip().startswith("---"):
@@ -167,14 +168,14 @@ def check_agent_frontmatter_validity(ctx: AuditContext, report: Report, skills: 
     """Agent frontmatter names things that exist: tools, preloadable skills, a model tier."""
     root = ctx.root
     agents_dir = root / ctx.agents_dir
-    if not agents_dir.is_dir():
+    if not os.path.isdir(agents_dir):
         return
     inventory: dict[str, int] = {}
     unvalidated: dict[str, int] = {}
     main_thread = _main_thread_agents(ctx)
-    for entry in readable_files(agents_dir.rglob("*.md")):
+    for entry in readable_files(config_walk(agents_dir, "*.md")):
         try:
-            text = entry.read_text(encoding="utf-8")
+            text = read_lenient(entry)
         except (OSError, UnicodeDecodeError):
             continue
         fm, _ = parse_frontmatter(text)
@@ -243,7 +244,7 @@ def check_agent_frontmatter_validity(ctx: AuditContext, report: Report, skills: 
             )
 
         for preload in frontmatter_list(fm.get("skills", "")):
-            if not (root / ctx.skills_dir / preload / "SKILL.md").is_file():
+            if not os.path.isfile(root / ctx.skills_dir / preload / "SKILL.md"):
                 # `plugin:skill` and user skills preload legitimately and live outside
                 # this repository - unverifiable here, not missing.
                 report.add(
@@ -420,10 +421,10 @@ def check_agents_dir_skills(ctx: AuditContext, report: Report) -> None:
     `.claude/skills/`: 28 of 600 public repositories, often every skill they have.
     """
     root = ctx.root
-    found = readable_files((root / ".agents" / "skills").glob("*/SKILL.md"))
+    found = readable_files(dir_glob(root / ".agents" / "skills", "*/SKILL.md"))
     if not found:
         return
-    visible = {p.name for p in (root / ctx.skills_dir).iterdir()} if (root / ctx.skills_dir).is_dir() else set()
+    visible = {p.name for p in dir_entries(root / ctx.skills_dir)} if os.path.isdir(root / ctx.skills_dir) else set()
     missing_skills = sorted(p.parent.name for p in found if p.parent.name not in visible)
     if not missing_skills:
         return

@@ -250,6 +250,27 @@
    ]
   },
   {
+   "id": "35-hook-type-as-a-list",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/settings.json": "{\n  \"hooks\": {\n    \"PostToolUse\": [\n      {\n        \"matcher\": \"Edit\",\n        \"hooks\": [\n          {\n            \"type\": [\n              \"command\"\n            ],\n            \"command\": \"echo done\",\n            \"timeout\": 5\n          }\n        ]\n      }\n    ],\n    \"ShopEvent\": [\n      {\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"command\": \"echo x\",\n            \"timeout\": 5\n          }\n        ]\n      }\n    ]\n  }\n}"
+   },
+   "git": true,
+   "expected": [
+    [
+     "35-hooks-shape",
+     "ERROR",
+     1
+    ],
+    [
+     "35-hooks-event",
+     "ERROR",
+     1
+    ]
+   ]
+  },
+  {
    "id": "35-hook-without-context",
    "files": {
     "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
@@ -803,6 +824,54 @@
    ]
   },
   {
+   "id": "35-path-with-a-substitution",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/settings.json": "{\n  \"hooks\": {\n    \"PostToolUse\": [\n      {\n        \"matcher\": \"Edit\",\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"command\": \"sh \\\"$CLAUDE_PROJECT_DIR/.claude/hooks/`hostname`.sh\\\"\",\n            \"timeout\": 5\n          },\n          {\n            \"type\": \"command\",\n            \"command\": \"cat \\\"$CLAUDE_PROJECT_DIR/.claude/state/$(date +%F).json\\\"\",\n            \"timeout\": 5\n          }\n        ]\n      }\n    ]\n  }\n}"
+   },
+   "git": true,
+   "expected": [
+    [
+     "35-hooks-command",
+     "ERROR",
+     0
+    ]
+   ]
+  },
+  {
+   "id": "35-path-with-two-variables",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/settings.json": "{\n  \"hooks\": {\n    \"PostToolUse\": [\n      {\n        \"matcher\": \"Edit\",\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"command\": \"cd \\\"$CLAUDE_PROJECT_DIR/$PKG_DIR\\\" && npm test\",\n            \"timeout\": 5\n          },\n          {\n            \"type\": \"command\",\n            \"command\": \"cat \\\"$CLAUDE_PROJECT_DIR/.claude/state/${SESSION}.json\\\"\",\n            \"timeout\": 5\n          }\n        ]\n      }\n    ]\n  }\n}"
+   },
+   "git": true,
+   "expected": [
+    [
+     "35-hooks-command",
+     "ERROR",
+     0
+    ]
+   ]
+  },
+  {
+   "id": "35-path-with-two-variables-witnesses",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/settings.json": "{\n  \"hooks\": {\n    \"PostToolUse\": [\n      {\n        \"matcher\": \"Edit\",\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"command\": \"\\\"$CLAUDE_PROJECT_DIR\\\"/.claude/hooks/shop-missing.sh\",\n            \"timeout\": 5\n          },\n          {\n            \"type\": \"command\",\n            \"command\": \"\\\"${CLAUDE_PLUGIN_ROOT}/$SHOP_DIR/run.sh\\\"\",\n            \"timeout\": 5\n          }\n        ]\n      }\n    ]\n  }\n}"
+   },
+   "git": true,
+   "expected": [
+    [
+     "35-hooks-command",
+     "ERROR",
+     2
+    ]
+   ]
+  },
+  {
    "id": "35-pre-skill-shell-command-event",
    "files": {
     "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
@@ -824,6 +893,27 @@
     ],
     [
      "35-hooks-matcher",
+     "ERROR",
+     0
+    ]
+   ]
+  },
+  {
+   "id": "35-quoted-hooks-key",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/agents/shop-review.md": "---\nname: shop-review\ndescription: Review shop code changes for correctness before merge. Do not use for writing code.\n\"hooks\":\n  PreToolUze:\n    - matcher: Bash\n      hooks:\n        - type: command\n          command: echo ok\n---\n\nReview the change.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "35-hooks-event",
+     "ERROR",
+     1
+    ],
+    [
+     "08-agent-frontmatter",
      "ERROR",
      0
     ]
@@ -1117,6 +1207,22 @@
      "35-hooks-shape",
      "ERROR",
      1
+    ]
+   ]
+  },
+  {
+   "id": "35-url-ending-in-py",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/settings.json": "{\n  \"hooks\": {\n    \"PostToolUse\": [\n      {\n        \"matcher\": \"Edit\",\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"command\": \"curl -s -o /dev/null https://hooks.shop.example/ping.py\",\n            \"timeout\": 5\n          }\n        ]\n      }\n    ]\n  }\n}"
+   },
+   "git": true,
+   "expected": [
+    [
+     "35-hooks-command",
+     "ERROR",
+     0
     ]
    ]
   }

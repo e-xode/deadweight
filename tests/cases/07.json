@@ -22,6 +22,21 @@
    ]
   },
   {
+   "id": "07-dead-link-after-an-odd-quote",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nThe banner is 5\" tall, see [the spec](./references/dead-one.md).\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "07-skill-broken-link",
+     "ERROR",
+     1
+    ]
+   ]
+  },
+  {
    "id": "07-elided-link",
    "files": {
     "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
@@ -38,6 +53,66 @@
      "20-relative-links",
      "ERROR",
      0
+    ]
+   ]
+  },
+  {
+   "id": "07-label-followed-by-a-colon",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nFor the fields, see [the format][fmt]: it lists them. The sizes are in [the\nsize table].\n\n[fmt]: ./references/dead-format.md\n[the size table]: ./references/dead-sizes.md\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "07-skill-broken-link",
+     "ERROR",
+     2
+    ]
+   ]
+  },
+  {
+   "id": "07-label-named-in-code-witnesses",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nThe `[Version]` line gives the number, the `[Output]` line the file.\n\n[Version]: 1.2.3\n[Output]: report.md\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "07-skill-broken-link",
+     "ERROR",
+     0
+    ]
+   ]
+  },
+  {
+   "id": "07-odd-quote-then-next-paragraph",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nThe banner is 5\" tall, see [the spec](./references/dead-para.md).\n\nThe other banner is 7\" wide.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "07-skill-broken-link",
+     "ERROR",
+     1
+    ]
+   ]
+  },
+  {
+   "id": "07-odd-quote-then-quotes-further-down",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\n- The banner is 5\" tall, see [the spec](./references/dead-list.md).\n- The other banner is 7\" wide.\n\n| Size | Page |\n| --- | --- |\n| 5\" | [the spec](./references/dead-table.md) |\n| 7\" | the wide one |\n\nThe poster is 9\" tall, see [the spec](./references/dead-sentence.md).\nApply the \"sale\" tag to it.\n\n## The 11\" poster, see [the spec](./references/dead-heading.md)\nIts frame is 12\" wide.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "07-skill-broken-link",
+     "ERROR",
+     4
     ]
    ]
   },
@@ -59,6 +134,82 @@
      "25-orphan-reference",
      "WARN",
      0
+    ]
+   ]
+  },
+  {
+   "id": "07-quotation-over-two-lines-witnesses",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nThe old README said \"see [the guide](./gone.md) for the\nfull story\" and nothing more.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "07-skill-broken-link",
+     "ERROR",
+     0
+    ]
+   ]
+  },
+  {
+   "id": "07-quoted-or-defined-links-witnesses",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/references/spec.md": "# Spec\n\nSizes.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nAdd this line to the README: \"Please read our [Code of Conduct](CODE_OF_CONDUCT.md)\".\n\nThe sizes are in [the spec][spec], the API in [the docs][docs].[^1]\n\n[spec]: ./references/spec.md\n[docs]: https://shop.example/docs/api.md\n[^1]: ./references/gone.md is the old name.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "07-skill-broken-link",
+     "ERROR",
+     0
+    ]
+   ]
+  },
+  {
+   "id": "07-quoted-sentences-in-a-block-witnesses",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\n- Write \"Please read our [Code of Conduct](CODE_OF_CONDUCT.md)\n  before you open an issue.\"\n- Then the \"next\" item.\n\n## Write \"see [the guide](./gone-heading.md)\" here\n\nSay \"read [the guide](./gone-said.md)\" and then \"thanks\".\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "07-skill-broken-link",
+     "ERROR",
+     0
+    ]
+   ]
+  },
+  {
+   "id": "07-reference-definition-in-prose-witnesses",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nAnswer in this shape:\n\n[Assistant]: README.md was updated\n[Version]: 1.2.3\n[docs]: www.example.com\n[Output]: report.md\n\nSee [the refund policy][fenced].\n\n```\n[fenced]: ./gone-fenced.md\n```\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "07-skill-broken-link",
+     "ERROR",
+     0
+    ]
+   ]
+  },
+  {
+   "id": "07-reference-link",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nThe sizes are in [the spec][spec].\n\n[spec]: ./references/dead-two.md\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "07-skill-broken-link",
+     "ERROR",
+     1
     ]
    ]
   },

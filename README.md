@@ -7,7 +7,8 @@
 
 Your coding agent ignores part of its configuration, and it doesn't tell you.
 
-A deny rule that is never checked. A sub-agent that never loads. A Cursor rule that Cursor skips. A
+A deny rule that is never checked. A sub-agent that never loads. A Cursor rule that Cursor's
+Agents Window skips. A
 `CLAUDE.md` that grows on every turn while half of it points at files that are gone. Claude Code,
 Copilot and Cursor accept all of these without an error. Codex is read where it differs: an `AGENTS.override.md`, and the `@path` imports of an `AGENTS.md` it passes through unexpanded. Deadweight reads the configuration of a
 repository and lists what the agents ignore, with the reason and the fix.
@@ -22,15 +23,16 @@ Three files that look fine, from a real run:
 
 === WARN (2) ===
   [55-cursor-rule-ignored] '.cursor/rules/style.md' is a plain .md in .cursor/rules/: "ignored by
-      the rules system because it has no frontmatter" (Cursor rules). Rename it .mdc with a
-      frontmatter, or move it to AGENTS.md.
+      the rules system because it has no frontmatter" in the Agents Window (Grok Build, formerly
+      Cursor); its Terminal UI reads it. Rename it .mdc with a frontmatter, or move it to
+      AGENTS.md, which both surfaces read.
   [42-permissions-rule] deny rule 'Bash(git:* push --force)' in 'settings.json': `:*` is recognised
       only at the end of a pattern; here the colon is literal and the rule matches nothing it seems
       to (permissions).
 ```
 
 - The `reviewer` agent is dropped at load. Calling it gives "Agent type not found", nothing else.
-- Cursor never applies the style rule.
+- The Agents Window never applies the style rule; only the Terminal UI reads it.
 - The deny rule blocks nothing: `git push --force` runs as if the rule did not exist.
 
 ## Install
@@ -58,11 +60,14 @@ plugins for your user, in every project.
 
 ## Use
 
-- In Claude Code the audit runs in the background when a session opens. It prints nothing into
-  the conversation.
-- Ask "run deadweight" to see the findings for this project, errors first.
-- Ask "check my agent configuration" for a review: the auditor explains each finding and its fix.
-- Run `deadweight --setup-statusline` once to see the count in your status line.
+- Ask "check my agent configuration" for a review: Claude runs the audit, then explains each
+  finding and its fix, errors first. It proposes; it changes nothing on its own.
+- Ask "run deadweight" to see the findings alone.
+- Nothing runs by itself after the install: the plugin ships no hook. To have the audit run in the
+  background each time a session opens, with its count in your status line, run
+  `deadweight --setup-statusline` once from the project's root. It writes that hook into the
+  project's settings, and the hook prints nothing into the conversation
+  ([Reading the status line](#reading-the-status-line) says what it does when a line already exists).
 
 In this README, **`deadweight` is the shell function defined in [Running the command](#running-the-command)**:
 the plugin puts no command on your `PATH`, and Claude runs the same script by its full path.
@@ -109,7 +114,9 @@ measured: [semantic layer](skills/config-auditor/references/semantic-layer.md).
 
 ## The checks in detail
 
-Each report ends with the number of check groups it ran. Check ids are stable (see
+Each report ends with the number of checks that ran, and the number skipped because this kind of
+repository gives them nothing to read; when a check stopped, it also gives the number that did not
+run because they read its list. Check ids are stable (see
 [Check ids are a public API](#check-ids-are-a-public-api)).
 
 | Family | What goes wrong | Examples of checks |
@@ -123,7 +130,7 @@ Each report ends with the number of check groups it ran. Check ids are stable (s
 | **What is silently ignored** | settings and permissions that look active and do nothing | keys outside their scope (most with no documented warning), allow rules naming no tool, a rule both allowed and denied |
 | **What leaks** | credentials in files every clone receives | literal tokens in `.mcp.json`, credential variables read as empty, committed MCP approvals, routing `env` |
 | **Plugin packaging** | a plugin that ships what does not load | components inside `.claude-plugin/`, paths without `./`, fields replacing a default directory, version drift |
-| **What other agents read** | Cursor, Copilot and the `AGENTS.md` family skip misplaced files without a word, and read Claude Code's own | a `.md` in `.cursor/rules/` (only `.mdc` is read), an instructions file without the `.instructions.md` suffix, `AGENTS.override.md` that Claude Code never reads, `CLAUDE.md` lines only Claude Code can follow - Cursor applies that file to every conversation; and, still loaded but deprecated, a chat mode in `.github/chatmodes/` |
+| **What other agents read** | Cursor, Copilot and the `AGENTS.md` family skip misplaced files without a word, and read Claude Code's own | a `.md` in `.cursor/rules/` (Cursor's Agents Window reads only `.mdc`), an instructions file without the `.instructions.md` suffix, `AGENTS.override.md` that Claude Code never reads, `CLAUDE.md` lines only Claude Code can follow - Cursor applies that file to every conversation; and, still loaded but deprecated, a chat mode in `.github/chatmodes/` |
 
 | **What a reader sees** (opt-in) | two instructions that cannot both be followed; one rule copied into two files that drift apart | `scripts/semantic.py` asks a model, through your Claude Code session, with every quote checked and nothing counted ([what it is worth, measured, and what it sends](skills/config-auditor/references/semantic-layer.md)) |
 | **What actually loads** (opt-in) | a rule or a nested `CLAUDE.md` that no session needed; a `paths:` the harness did not honour | `--runtime <log>` reads an `InstructionsLoaded` hook log you record yourself ([how](skills/config-auditor/references/runtime-data.md)) |
@@ -138,7 +145,7 @@ or **none** — a repository with no Claude Code configuration, which gets no fi
 | You want | Do |
 | --- | --- |
 | Claude to review the configuration | ask for it — the `deadweight:config-auditor` skill loads when the task is about configuration |
-| the findings for this project | ask Claude to run `deadweight`, or run it yourself (see below) |
+| the findings for this project | ask Claude to run `deadweight`, or run it yourself (see below): it shows the last measurement, and with none yet it says so and exits 1 — `deadweight --fresh` measures first |
 | errors only | `deadweight --errors` |
 | the measurements too (INFO) | `deadweight --info` |
 | to measure again after editing | `deadweight --fresh` — measures, updates the status line, shows the result |
@@ -146,7 +153,7 @@ or **none** — a repository with no Claude Code configuration, which gets no fi
 | contradictions and duplicates a model reads (sends the files, costs per run) | `deadweight --semantic`; `deadweight --both` for the findings then this |
 | what your account, plugins, mods and MCP servers add to every session, beyond the project | `deadweight --environment` (estimate from file sizes); `--measure` adds a measurement (four `claude -p` runs on Haiku, a few cents; runs the project's hooks, MCP servers and mods) — see below |
 | the counts in your status line | `deadweight --setup-statusline` from the project's root — Claude Code, Copilot CLI or both — then a new session |
-| to stop the configuration from getting worse | `--set-floor` once, `--check-floor` in CI — see [The ratchet](#the-ratchet) |
+| to stop the configuration from getting worse | `audit.py --set-floor` once, `audit.py --check-floor` in CI — [The ratchet](#the-ratchet) gives both commands; `deadweight` takes neither option |
 | to turn it off in one project | `claude plugin disable deadweight --scope project`; if the status line was set up, also delete the `SessionStart` hook whose command ends in `statusline.py --measure` from the project's `.claude/settings.json`: the launcher finds the plugin in `installed_plugins.json` without reading which plugins are enabled, so the hook goes on measuring |
 
 ### Running the command
@@ -309,10 +316,9 @@ python3 "$PLUGIN/skills/config-auditor/scripts/audit.py" --root . --json   # JSO
 
 ## Per-project exceptions
 
-One file, in **your** project, never in the plugin:
+One file, in **your** project, never in the plugin: `.claude/audit.local.json`.
 
-```jsonc
-// .claude/audit.local.json
+```json
 {
   "exemptions": [
     {
@@ -326,7 +332,7 @@ One file, in **your** project, never in the plugin:
       "path": ".claude/rules/admin-api-guard.md",
       "reason": "guards a route that ships next quarter; the rule lands before the code",
       "date": "2026-09-22",
-      "severity": "NOTICE"        // downgrade instead of erase - the finding stays visible
+      "severity": "NOTICE"
     }
   ],
   "thresholds": {
@@ -334,6 +340,10 @@ One file, in **your** project, never in the plugin:
   }
 }
 ```
+
+The file is plain JSON and takes no comment: with one, `31-overlay-parse` (ERROR) says the file is
+not valid JSON, and no exemption applies. The second exemption lowers its finding rather than
+erasing it: the finding stays visible, as a notice.
 
 **House conventions.** Some checks encode this plugin's own conventions rather than Anthropic's
 documentation — each is listed, with its source and its evidence, in
@@ -345,7 +355,9 @@ and one without a date is a decision nobody can age out. An exemption that no lo
 (`31-overlay-unused`, NOTICE): after an update that fixed a false positive, drop it, or it will hide
 the next real finding of that check under that path. `severity` is optional and accepts only
 `WARN`, `NOTICE` or `INFO` — the finding stays in the report, marked `[excused by overlay]`, at a level that
-does not fail CI. Prefer it to erasing: an erased finding is one `--check-floor` can no longer
+does not fail CI. At `INFO` it leaves the default view of `deadweight`, which says how many such
+findings it hides (`--info` shows them); `audit.py` prints them, and counts them apart from the
+measurements. Prefer it to erasing: an erased finding is one `--check-floor` can no longer
 watch grow.
 
 An exemption may not silence the checks that audit the overlay, nor the ratchet itself
@@ -367,9 +379,32 @@ Every applied override prints itself on every run, so a doctrine is never rewrit
 ## The ratchet
 
 ```bash
-python3 skills/config-auditor/scripts/audit.py --root . --set-floor    # freeze today's counts
-python3 skills/config-auditor/scripts/audit.py --root . --check-floor  # fail if they rose
+PLUGIN=$(deadweight --where)                                                     # the plugin's root
+python3 "$PLUGIN/skills/config-auditor/scripts/audit.py" --root . --set-floor    # freeze today's counts
+python3 "$PLUGIN/skills/config-auditor/scripts/audit.py" --root . --check-floor  # fail if they rose
 ```
+
+`deadweight` takes neither option: the floor belongs to `audit.py`, run by its path. In a session,
+ask Claude to set or to check the floor: the skill runs the same two commands.
+
+A CI runner has no plugin installed. Fetch the release that wrote the floor and run its `audit.py`:
+
+```yaml
+# .github/workflows/deadweight.yml
+on: [push, pull_request]
+jobs:
+  floor:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: git clone --depth 1 --branch deadweight--v0.40.0 https://github.com/e-xode/deadweight "$RUNNER_TEMP/deadweight"
+      - run: python3 "$RUNNER_TEMP/deadweight/skills/config-auditor/scripts/audit.py" --root . --check-floor
+```
+
+Keep that tag equal to the `plugin_version` recorded in `floor.json`. With an auditor whose logic
+differs from the one that set the floor, `--check-floor` compares nothing and says so in a
+`34-floor` warning: the floor then fails no job. An ERROR of the audit still does, as it does with
+the same auditor.
 
 A measurement with no floor is one people learn to ignore: the numbers move, nobody owns the
 direction, and a year later every step looked reasonable. The floor is the number the configuration
@@ -483,14 +518,16 @@ settings keys and their scope). Claude Code ships about one release a day, so th
   for the versions it has not covered;
 - it lists the camelCase keys the plugin has never named, the lines about removals and deprecations, and
   the lines touching frontmatter, `settings.json`, hooks, permissions, `plugin.json` or marketplaces;
-- `.github/scripts/vocabulary_drift.py` compares 17 lists of the plugin with the raw documentation pages;
+- `.github/scripts/vocabulary_drift.py` compares 41 lists of the plugin with the raw documentation pages;
 - one issue labelled `claude-code-drift` per range of new versions carries the result. The issues are
   the watch's only state.
 
 An optional Google Chat message needs a `GOOGLE_CHAT_WEBHOOK` repository secret; without it the step
 does nothing. GitHub disables a scheduled workflow in a public repository after 60 days without
-activity: re-enable it from the Actions tab. Run `python3 .github/scripts/claude_code_watch.py` without
-`--create-issue` to print the issue body locally. The watch reads names, not meaning: a known key
+activity: re-enable it from the Actions tab. Run
+`python3 .github/scripts/claude_code_watch.py --repo <owner>/<name>` without `--create-issue` to print
+the issue body locally (it needs `gh`); without `--repo` no issue is read, the range starts after the
+last Claude Code version the plugin was measured on, and the body says so. The watch reads names, not meaning: a known key
 that gains a new place or a new value range is caught only by the lines that mention a surface.
 
 To add a labelled test case without access to the maintainer's corpus, see `CONTRIBUTING.md` and
@@ -517,7 +554,7 @@ skills/config-auditor/scripts/
     context.py             AuditContext: the state of one audit, passed to every check
     catalog.py             check inventory and id aliases (the public API above)
     report.py  layout.py  overlay.py  floor.py  identity.py  limits.py  repo.py
-    parsing/               frontmatter, markdown spans and links, globs
+    parsing/               frontmatter, markdown spans and links, globs, JSON values
     vocabulary/            lists copied from the documentation: tools, keys, hook events
     checks/                one module per family: skills, agents, hooks, settings, security…
   semantic.py              a separate command: never counted, outside the auditor's sha
@@ -529,6 +566,22 @@ repository through `ctx` (root, layout, where skills and agents live, thresholds
 to `report`; it never keeps state of its own, so two audits in one process cannot leak into each
 other. To add one: write it, call it from `registry.run_checks`, name its containers in the
 registry's lists if it does not apply everywhere, and add its line to `catalog.CHECKS`.
+
+What a check reads, and what it leaves:
+
+- Every text and JSON file of a configuration is read whatever its encoding: a byte that is not
+  UTF-8 is replaced and a byte order mark dropped, which is what Claude Code was measured to do for
+  a skill, an agent, `settings.json` and `.mcp.json`. No finding says a file is not UTF-8.
+- Nothing under `.claude/worktrees/`, `node_modules/`, `__pycache__/`, `.git/` or a Python virtual
+  environment (a folder holding `pyvenv.cfg`) is read as configuration.
+- Two checks scan sources, and leave what nobody wrote by hand: `50-security-headless-isolation`
+  reads scripts of at most 1 MB and skips a line of more than 20,000 characters; `11-english-only`
+  skips a text over 1 MB under `src/`. No finding names a file left unread for its size.
+- In a plugin, every skill folder that loads gets the per-skill checks; the checks that walk the
+  skills one level deep (links, anchors, evals, scripts, hooks) read one directory, the first one
+  `plugin.json` lists under `skills`, or `skills/`. `02-skills-dir` says so when skills load from
+  another one. A `SKILL.md` at the plugin root itself is not read by any check, and `02-skills-dir`
+  says so when Claude Code loads it. The `skills` list of a marketplace entry is not read.
 
 ```bash
 python3 -m unittest discover -s tests    # labelled cases + the auditor's assumptions about itself
@@ -581,10 +634,11 @@ claude plugin install deadweight@e-xode --scope project
 ```
 
 **Then open a new session in that project.** Plugins are read when a session starts: on the first
-one after installing, the skill is loaded and the audit runs silently in the background.
+one after installing, the skill is loaded. The background audit comes with the hook that
+`deadweight --setup-statusline` writes, not with the plugin.
 
-**Check that it is active:** in that new session, ask Claude to run `deadweight`. It prints this
-project's findings. (`claude plugin list` shows the installs of every project on the machine, not
+**Check that it is active:** in that new session, ask Claude to run `deadweight --fresh`. It
+measures, then prints this project's findings. (`claude plugin list` shows the installs of every project on the machine, not
 only this one.)
 
 ## Status

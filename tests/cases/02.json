@@ -163,6 +163,49 @@
    ]
   },
   {
+   "id": "02-listed-folder-outside-the-plugin",
+   "files": {
+    ".claude-plugin/plugin.json": "{\n  \"name\": \"shop-kit\",\n  \"version\": \"1.2.0\",\n  \"skills\": [\n    \"../shop-other\"\n  ]\n}",
+    "skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    "skills/shop-thumbs/SKILL.md": "---\nname: shop-thumbs\n---\n\nResize the product thumbnails.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "02-skill-frontmatter",
+     "WARN",
+     1
+    ],
+    [
+     "44-plugin-path",
+     "ERROR",
+     1
+    ]
+   ]
+  },
+  {
+   "id": "02-marketplace-entry-list-witnesses",
+   "files": {
+    ".claude-plugin/plugin.json": "{\n  \"name\": \"shop-kit\",\n  \"version\": \"1.2.0\"\n}",
+    "skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    "extra-skills/shop-thumbs/SKILL.md": "---\nname: shop-thumbs\n---\n\nResize the product thumbnails.\n",
+    ".claude-plugin/marketplace.json": "{\n  \"name\": \"shop-market\",\n  \"owner\": {\n    \"name\": \"Shop\"\n  },\n  \"plugins\": [\n    {\n      \"name\": \"shop-kit\",\n      \"source\": \"./\",\n      \"skills\": [\n        \"./extra-skills\"\n      ]\n    }\n  ]\n}"
+   },
+   "git": true,
+   "expected": [
+    [
+     "02-skills-dir",
+     "INFO",
+     0
+    ],
+    [
+     "02-skill-frontmatter",
+     "WARN",
+     0
+    ]
+   ]
+  },
+  {
    "id": "02-name-optional-in-project",
    "files": {
     "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
@@ -192,6 +235,138 @@
    ]
   },
   {
+   "id": "02-plugin-skill-category-listed",
+   "files": {
+    ".claude-plugin/plugin.json": "{\n  \"name\": \"shop-kit\",\n  \"version\": \"1.2.0\",\n  \"skills\": [\n    \"./skills/media\"\n  ]\n}",
+    "skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\n---\n\nResize the product thumbnails.\n",
+    "skills/media/shop-thumbs/SKILL.md": "---\nname: shop-thumbs\n---\n\nResize the product thumbnails.\n",
+    "skills/media/deep/shop-deeper/SKILL.md": "---\nname: shop-deeper\n---\n\nResize the product thumbnails.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "02-skill-frontmatter",
+     "WARN",
+     2
+    ],
+    [
+     "02-skill-md-exists",
+     "WARN",
+     1
+    ],
+    [
+     "02-skills-dir",
+     "INFO",
+     1
+    ]
+   ]
+  },
+  {
+   "id": "02-plugin-skill-directory-listed-alone",
+   "files": {
+    ".claude-plugin/plugin.json": "{\n  \"name\": \"shop-kit\",\n  \"version\": \"1.2.0\",\n  \"skills\": \"./shop-skills\"\n}",
+    "shop-skills/shop-thumbs/SKILL.md": "---\nname: shop-thumbs\n---\n\nResize the product thumbnails.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "02-skill-frontmatter",
+     "WARN",
+     1
+    ],
+    [
+     "02-skill-md-exists",
+     "WARN",
+     0
+    ],
+    [
+     "02-skills-dir",
+     "INFO",
+     0
+    ]
+   ]
+  },
+  {
+   "id": "02-plugin-skill-directory-listed-beside",
+   "files": {
+    ".claude-plugin/plugin.json": "{\n  \"name\": \"shop-kit\",\n  \"version\": \"1.2.0\",\n  \"skills\": [\n    \"./extra-skills/\"\n  ]\n}",
+    "skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\n---\n\nResize the product thumbnails.\n",
+    "extra-skills/shop-thumbs/SKILL.md": "---\nname: shop-thumbs\n---\n\nResize the product thumbnails.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "02-skill-frontmatter",
+     "WARN",
+     2
+    ],
+    [
+     "02-skill-md-exists",
+     "WARN",
+     0
+    ],
+    [
+     "02-skills-dir",
+     "INFO",
+     1
+    ]
+   ]
+  },
+  {
+   "id": "02-plugin-skill-under-a-category",
+   "files": {
+    ".claude-plugin/plugin.json": "{\n  \"name\": \"shop-kit\",\n  \"version\": \"1.2.0\"\n}",
+    "skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    "skills/media/shop-thumbs/SKILL.md": "---\nname: shop-thumbs\n---\n\nResize the product thumbnails.\n",
+    "skills/media/tools/SKILL.md": "---\nname: tools\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    "skills/billing/tools/SKILL.md": "---\nname: tools\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "02-skill-md-exists",
+     "WARN",
+     2
+    ],
+    [
+     "02-skill-frontmatter",
+     "WARN",
+     0
+    ],
+    [
+     "06-skill-duplicate-name",
+     "ERROR",
+     0
+    ],
+    [
+     "02-skills-dir",
+     "INFO",
+     0
+    ]
+   ]
+  },
+  {
+   "id": "02-plugin-with-one-skill-at-its-root",
+   "files": {
+    ".claude-plugin/plugin.json": "{\n  \"name\": \"shop-kit\",\n  \"version\": \"1.2.0\"\n}",
+    "SKILL.md": "---\nname: shop-thumbs\ndescription: \"Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\"\n---\n\nResize the product thumbnails.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "02-skills-dir",
+     "INFO",
+     1
+    ]
+   ],
+   "forbidden_messages": [
+    [
+     "02-skills-dir",
+     "nothing here declares anything"
+    ]
+   ]
+  },
+  {
    "id": "02-project-with-agents-no-skills",
    "files": {
     "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
@@ -203,6 +378,100 @@
      "02-skills-dir",
      "INFO",
      1
+    ]
+   ]
+  },
+  {
+   "id": "02-quoted-keys",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\n\"name\": shop-refunds\n\"description\": \"Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\"\n---\n\nSee `README.md`.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "02-skill-frontmatter",
+     "WARN",
+     0
+    ]
+   ]
+  },
+  {
+   "id": "02-root-listed-with-a-slash-and-no-skills-folder",
+   "files": {
+    ".claude-plugin/plugin.json": "{\n  \"name\": \"shop-kit\",\n  \"version\": \"1.2.0\",\n  \"skills\": \"./\"\n}",
+    "shop-thumbs/SKILL.md": "---\nname: shop-thumbs\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nThe resizer is `src/media/gone.ts`.\n",
+    "src/media/resize.ts": "export {}\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "40-skill-not-loaded",
+     "ERROR",
+     0
+    ],
+    [
+     "28-skill-anchors",
+     "WARN",
+     1
+    ]
+   ]
+  },
+  {
+   "id": "02-root-listed-with-a-slash-witnesses",
+   "files": {
+    ".claude-plugin/plugin.json": "{\n  \"name\": \"shop-kit\",\n  \"version\": \"1.2.0\",\n  \"skills\": \"./\"\n}",
+    "skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nThe handler is `src/checkout/gone.ts`.\n",
+    "src/checkout/refund.ts": "export {}\n",
+    "README.md": "# shop-kit\n\nSee [the guide](./docs/missing.md).\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "28-skill-anchors",
+     "WARN",
+     1
+    ],
+    [
+     "20-relative-links",
+     "ERROR",
+     0
+    ]
+   ]
+  },
+  {
+   "id": "02-skill-at-a-plugin-root-said-not-read",
+   "files": {
+    ".claude-plugin/plugin.json": "{\n  \"name\": \"shop-kit\",\n  \"version\": \"1.2.0\",\n  \"skills\": \".\"\n}",
+    "SKILL.md": "---\nname: shop-thumbs\ndescription: \"Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\"\n---\n\nResize the product thumbnails.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "02-skills-dir",
+     "INFO",
+     1
+    ],
+    [
+     "02-skill-md-exists",
+     "WARN",
+     0
+    ]
+   ]
+  },
+  {
+   "id": "02-skill-at-the-root-witnesses",
+   "files": {
+    ".claude-plugin/plugin.json": "{\n  \"name\": \"shop-kit\",\n  \"version\": \"1.2.0\"\n}",
+    "skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    "SKILL.md": "---\nname: shop-thumbs\ndescription: \"Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\"\n---\n\nResize the product thumbnails.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "02-skills-dir",
+     "INFO",
+     0
     ]
    ]
   },
@@ -225,6 +494,27 @@
     [
      "02-frontmatter-block-scalar",
      "parser failed"
+    ]
+   ]
+  },
+  {
+   "id": "02-skill-nested-in-a-listed-folder",
+   "files": {
+    ".claude-plugin/plugin.json": "{\n  \"name\": \"shop-kit\",\n  \"version\": \"1.2.0\",\n  \"skills\": [\n    \"./extra-skills\"\n  ]\n}",
+    "skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    "extra-skills/media/shop-thumbs/SKILL.md": "---\nname: shop-thumbs\n---\n\nResize the product thumbnails.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "02-skill-md-exists",
+     "WARN",
+     1
+    ],
+    [
+     "02-skill-frontmatter",
+     "WARN",
+     0
     ]
    ]
   },
@@ -262,6 +552,54 @@
     [
      "02-skill-md-exists",
      "synced"
+    ]
+   ]
+  },
+  {
+   "id": "02-two-listed-categories",
+   "files": {
+    ".claude-plugin/plugin.json": "{\n  \"name\": \"shop-kit\",\n  \"version\": \"1.2.0\",\n  \"skills\": [\n    \"./skills/media\",\n    \"./skills/docs\"\n  ]\n}",
+    "skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    "skills/media/shop-thumbs/SKILL.md": "---\nname: shop-thumbs\n---\n\nResize the product thumbnails.\n",
+    "skills/docs/shop-guide/SKILL.md": "---\nname: shop-guide\n---\n\nResize the product thumbnails.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "02-skill-frontmatter",
+     "WARN",
+     2
+    ],
+    [
+     "02-skill-md-exists",
+     "WARN",
+     0
+    ],
+    [
+     "02-skills-dir",
+     "INFO",
+     1
+    ]
+   ]
+  },
+  {
+   "id": "02-two-single-skill-folders",
+   "files": {
+    ".claude-plugin/plugin.json": "{\n  \"name\": \"shop-kit\",\n  \"version\": \"1.2.0\",\n  \"skills\": [\n    \"./shop-thumbs\",\n    \"./shop-labels\"\n  ]\n}",
+    "shop-thumbs/SKILL.md": "---\nname: shop-thumbs\n---\n\nResize the product thumbnails.\n",
+    "shop-labels/SKILL.md": "---\nname: shop-labels\n---\n\nResize the product thumbnails.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "02-skill-frontmatter",
+     "WARN",
+     2
+    ],
+    [
+     "40-skill-not-loaded",
+     "ERROR",
+     0
     ]
    ]
   },

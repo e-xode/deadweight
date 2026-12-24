@@ -1,10 +1,12 @@
 """A skill that copies the doctrine of this plugin instead of pointing at it."""
 from __future__ import annotations
 
+import os
 import re
 
 from ..context import AuditContext
-from ..repo import readable_files
+from ..parsing.shapes import read_lenient
+from ..repo import readable_files, reference_pages
 from ..report import Report
 from ..vocabulary.doctrine import DOCTRINE_CODE_TERMS, DOCTRINE_REFERENCE_NAMES
 
@@ -36,11 +38,11 @@ def check_doctrine_copy(ctx: AuditContext, report: Report) -> None:
     if ctx.layout != "project":
         return
     skills_dir = root / ctx.skills_dir
-    if not skills_dir.is_dir():
+    if not os.path.isdir(skills_dir):
         return
-    for f in readable_files(skills_dir.glob("*/references/**/*.md")):
+    for f in readable_files(reference_pages(skills_dir)):
         try:
-            terms = set(re.findall(r"`([^`\n]{2,60})`", f.read_text(encoding="utf-8")))
+            terms = set(re.findall(r"`([^`\n]{2,60})`", read_lenient(f)))
         except (OSError, UnicodeDecodeError):
             continue
         share = sum(1 for t in terms if t in DOCTRINE_CODE_TERMS) / len(terms) if terms else 0.0

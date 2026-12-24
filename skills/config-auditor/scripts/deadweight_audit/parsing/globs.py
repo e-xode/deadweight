@@ -46,8 +46,16 @@ def glob_to_regex(pattern: str) -> re.Pattern[str]:
                     # expression, such as `photos [2024/**`, is invalid: it matches nothing".
                     return re.compile(r"(?!)")
                 else:
-                    body = segment[pos + 1 : close]
-                    compiled += "[" + ("^" + body[1:] if body.startswith("!") else body) + "]"
+                    body = segment[pos + 1 : close].replace("[", "\\[")     # `[[]`: a literal `[`
+                    bracket = "[" + ("^" + body[1:] if body.startswith("!") else body) + "]"
+                    try:
+                        re.compile(bracket)
+                    except re.error:
+                        # `[z-a]`, `[]x`: a `[` "that can't be read as a bracket expression"
+                        # all the same - "it matches nothing" (memory). Compiled as written,
+                        # it raised, and check_rule_globs stopped at that rule.
+                        return re.compile(r"(?!)")
+                    compiled += bracket
                     pos = close
             else:
                 compiled += re.escape(char)

@@ -1,6 +1,7 @@
 """Path-scoped rules in `.claude/rules/`."""
 from __future__ import annotations
 
+import os
 import re
 
 from ..checks.language import FRENCH_HEURISTIC_THRESHOLD, FRENCH_HEURISTIC_WORDS
@@ -8,7 +9,8 @@ from ..context import AuditContext
 from ..parsing.frontmatter import frontmatter_list, parse_frontmatter
 from ..parsing.globs import glob_match_count
 from ..parsing.markdown import strip_code_fences
-from ..repo import readable_files, git_ignored, rule_scope_files, tracked_paths
+from ..parsing.shapes import read_lenient
+from ..repo import config_walk, git_ignored, readable_files, rule_scope_files, tracked_paths
 from ..report import Report, house, house_note
 
 
@@ -31,10 +33,11 @@ _ONDEMAND_PRUNED = frozenset({"node_modules", "vendor", ".git"})
 def _chars(path) -> int | None:
     """Characters of a file as `wc -m` counts them: a CRLF is two, which `read_text` would make one.
 
-    None when it cannot be read as UTF-8 (catch-up and 0.29.0 audits, A-04).
+    A byte that is not UTF-8 counts for one character, as Claude Code reads it (U+FFFD);
+    None when the file cannot be read at all.
     """
     try:
-        with open(path, encoding="utf-8", newline="") as fh:
+        with open(path, encoding="utf-8", errors="replace", newline="") as fh:
             return len(fh.read())
     except (OSError, UnicodeDecodeError):
         return None
@@ -86,13 +89,13 @@ def _ondemand_files(ctx: AuditContext) -> list[tuple[str, str]]:
         if _ONDEMAND_PRUNED & set(d.split("/")) or d.split("/")[0] == ctx.claude_dir:
             continue
         local = f"{d}/CLAUDE.local.md"
-        if (root / local).is_file():
+        if os.path.isfile(root / local):
             wanted.add((local, "a subdirectory instruction file"))
         # Read from the disk, not from git: a project that ignores `.claude/` keeps its rules there
         # all the same (re-audit of 0.29.0, A-00). A folder with no tracked file is not visited (A-01).
         rules = root / d / ".claude" / "rules"
-        if rules.is_dir():
-            for f in sorted(rules.rglob("*.md")):
+        if os.path.isdir(rules):
+            for f in sorted(config_walk(rules, "*.md")):
                 wanted.add((f.relative_to(root).as_posix(), "a rules file of a subdirectory"))
     return sorted(wanted)
 
@@ -102,14 +105,14 @@ def check_rules(ctx: AuditContext, report: Report) -> None:
     for rel, what in _ondemand_files(ctx):
         _ondemand_size(report, rel, root / rel, what, _chars(root / rel))
     rules_dir = root / ctx.claude_dir / "rules"
-    if not rules_dir.is_dir():
+    if not os.path.isdir(rules_dir):
         return
     # "Rules are discovered recursively" - a rule in a subdirectory loads, and was
     # audited by nothing.
-    for entry in readable_files(rules_dir.rglob("*.md")):
-        if not entry.is_file():
+    for entry in readable_files(config_walk(rules_dir, "*.md")):
+        if not os.path.isfile(entry):
             continue
-        text = entry.read_text(encoding="utf-8")
+        text = read_lenient(entry)
         size = entry.stat().st_size
 
         fm, _ = parse_frontmatter(text)
@@ -182,13 +185,13 @@ def check_rule_globs(ctx: AuditContext, report: Report) -> None:
     """
     root = ctx.root
     rules_dir = root / ctx.claude_dir / "rules"
-    if not rules_dir.is_dir():
+    if not os.path.isdir(rules_dir):
         return
     files = rule_scope_files(root)
     ignored = git_ignored(root)
-    for entry in readable_files(rules_dir.rglob("*.md")):
+    for entry in readable_files(config_walk(rules_dir, "*.md")):
         try:
-            fm, _ = parse_frontmatter(entry.read_text(encoding="utf-8"))
+            fm, _ = parse_frontmatter(read_lenient(entry))
         except (OSError, UnicodeDecodeError):
             continue
         if not fm:

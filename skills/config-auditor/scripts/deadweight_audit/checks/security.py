@@ -1,7 +1,6 @@
 """Security: broad allows, secrets, remote execution, hidden unicode."""
 from __future__ import annotations
 
-import json
 import os
 import posixpath
 import re
@@ -10,7 +9,8 @@ from pathlib import Path
 
 from ..catalog import SECURITY_GRADE
 from ..context import AuditContext
-from ..repo import git_tracked, readable_files
+from ..parsing.shapes import as_dict, as_list, load_json, read_lenient
+from ..repo import config_walk, git_tracked, hand_written, readable_files
 from ..report import Report
 
 
@@ -150,6 +150,120 @@ def _git_may_track(root: Path, rel: str) -> bool:
 _SEC_ZW = re.compile("[\u200b\u2060]|(?<!^)\ufeff")
 
 
+# What a package runner fetches is named by `--package` / `-p` (npx, bunx, pnpm dlx, yarn dlx)
+# or by `--from` and `--with` (uvx), else by its first argument that is neither an option nor
+# the value of one. Which options take their value as the next argument is each runner's own
+# list, read on 2026-12-23:
+# - npx: the settings npm does not type as Boolean (docs.npmjs.com, cli/v11/using-npm/config:
+#   104 of 181 besides `package`), the shorthands that resolve to one, and npx's own `--shell`.
+#   npx skips that value itself ("value will be next argument, skip over it", bin/npx-cli.js
+#   of npm/cli). An option npm does not know is a switch for it, and takes nothing.
+# - uvx: `uv tool run` (docs.astral.sh/uv, reference/cli). `-p` is a Python version there.
+# - bunx (bun.sh, docs/cli/bunx), pnpm dlx and pnpx (pnpm.io, cli/dlx and pnpm-cli, where
+#   `-w` is the switch `--workspace-root`), yarn dlx: their pages list few; the five npm-style
+#   names are kept for them, harmless where a runner does not know them.
+_SEC_NPX_VALUE_OPTIONS = frozenset(
+    ["--" + n for n in """
+    _auth access allow-directory allow-file allow-git allow-remote allow-scripts also
+    audit-level auth-type before ca cache cache-max cache-min cafile call cert cidr cpu
+    depth diff diff-dst-prefix diff-src-prefix diff-unified editor expect-result-count
+    expires fetch-retries fetch-retry-factor fetch-retry-maxtimeout fetch-retry-mintimeout
+    fetch-timeout git globalconfig heading https-proxy include init-author-email
+    init-author-name init-author-url init-license init-module init-type init-version
+    initauthoremail initauthorname initauthorurl initlicense initmodule initversion
+    install-strategy key libc local-address location lockfile-version loglevel logs-dir
+    logs-max maxsockets message min-release-age min-release-age-exclude name node-gyp
+    node-options noproxy omit only orgs orgs-permission os otp pack-destination packages
+    packages-and-scopes-permission password prefix preid provenance-file proxy registry
+    replace-registry-host save-prefix sbom-format sbom-type scope scopes script-shell
+    searchexclude searchlimit searchopts searchstaleness shell tag tag-version-prefix
+    token-description umask user-agent userconfig viewer which workspace
+    """.split()] + ["-c", "-C", "-L", "-m", "-w", "--reg", "--enjoy-by", "--shell"])
+_SEC_NPM_STYLE_VALUE_OPTIONS = frozenset({
+    "--registry", "--cache", "--userconfig", "--prefix", "--node-options"})
+_SEC_RUNNER_VALUE_OPTIONS = {
+    "npx": _SEC_NPX_VALUE_OPTIONS,
+    "bunx": _SEC_NPM_STYLE_VALUE_OPTIONS | {"--cwd", "--env-file", "--minimum-release-age"},
+    "pnpm": _SEC_NPM_STYLE_VALUE_OPTIONS | {
+        "--allow-build", "--minimum-release-age", "--minimum-release-age-exclude", "--cpu", "--os",
+        "--libc", "-C", "--dir", "--workspace-packages", "--env-file"},
+    "yarn": _SEC_NPM_STYLE_VALUE_OPTIONS,
+    "uvx": frozenset("""
+    --allow-insecure-host --trusted-host --build-constraints --build-constraint -b --cache-dir
+    --color --config-file --config-setting --config-settings -C --config-settings-package
+    --constraints --constraint -c --default-index --directory --env-file --exclude-newer
+    --exclude-newer-package --extra-index-url --find-links -f --fork-strategy --index
+    --index-strategy --index-url -i --keyring-provider --link-mode --no-binary-package
+    --no-build-isolation-package --no-build-package --no-sources-package --overrides --override
+    --prerelease --prerelease-package --project --python -p --python-platform --refresh-package
+    --reinstall-package --resolution --tls-ca-store --torch-backend --upgrade-group
+    --upgrade-package -P --with-editable --with-requirements""".split()),
+}
+_SEC_RUNNER_VALUE_OPTIONS["pnpx"] = _SEC_RUNNER_VALUE_OPTIONS["pnpm"]
+
+
+def _uv_requirements(value: str) -> list[str]:
+    """The requirements one `uvx --with` value names, split where uv splits it.
+
+    "A comma-separated string of requirements, e.g., `"flask,anyio"`, that takes extras into
+    account (i.e., treats `"psycopg[binary,pool]"` as a single requirement)", and a comma
+    before a version operator stays, "as in: `requests>=2.1,<3`" (uv, crates/uv-cli/src/comma.rs,
+    read 2026-12-23). Split on every comma, the pinned `httpx[http2,socks]==0.27.0` was reported
+    as an unpinned package named `httpx[http2` (external audit, second pass, 2026-12-23).
+    """
+    out, depth, start = [], 0, 0
+    for i, ch in enumerate(value):
+        if ch == "[":
+            depth += 1
+        elif ch == "]":
+            depth = max(0, depth - 1)
+        elif ch == "," and depth == 0 and value[i + 1:].lstrip()[:1] not in ("!", "=", "<", ">", "~"):
+            out.append(value[start:i].strip())
+            start = i + 1
+    out.append(value[start:].strip())
+    return [r for r in out if r]
+
+
+def _runner_fetches(runner: str, args: list[str]) -> list[str]:
+    """The package specs a runner command fetches, in the order the command names them.
+
+    `npx --package shop-mcp@1.4.2 shop-cli` fetches `shop-mcp@1.4.2` and runs its `shop-cli`;
+    `uvx --from shop-mcp==1.4.2 shop-cli` likewise; `uvx --with extra shop-mcp` fetches both,
+    and `--with a,b` names two (_uv_requirements). `--package` names one: npm separates
+    nothing at a comma.
+    """
+    uvx = runner == "uvx"
+    naming = ("--from", "--with", "-w") if uvx else ("--package", "-p")
+    valued = _SEC_RUNNER_VALUE_OPTIONS.get(runner, _SEC_NPM_STYLE_VALUE_OPTIONS)
+    named: list[str] = []
+    first, has_from, i = "", False, 0
+    while i < len(args):
+        a = args[i]
+        nxt = args[i + 1] if i + 1 < len(args) else ""
+        if a == "--":                      # what follows is the command, whatever it looks like
+            first = nxt
+            break
+        if not a.startswith("-"):
+            if a == "dlx" and runner in ("pnpm", "yarn"):
+                i += 1
+                continue
+            first = a
+            break
+        opt, eq, val = a.partition("=")
+        if opt in naming:
+            named += _uv_requirements(val if eq else nxt) if uvx and opt != "--from" else [val if eq else nxt]
+            has_from = has_from or opt == "--from"
+            i += 1 if eq else 2
+            continue
+        i += 2 if not eq and opt in valued and nxt and not nxt.startswith("-") else 1
+    if uvx:
+        return [s for s in named + ([] if has_from else [first]) if s]
+    return [s for s in (named or [first]) if s]
+
+
+_SEC_COMMAND_LINE_MAX = 20_000     # characters; past it a line is minified or generated
+
+
 _SEC_KEY_NAME = re.compile(r"(?:^|_)(?:API_?KEY|TOKEN|SECRET|PASSWORD|PASSWD|PRIVATE_KEY)$", re.I)
 
 
@@ -169,11 +283,11 @@ def check_security(ctx: AuditContext, report: Report) -> None:
     # 1. Settings: allow rules, additional directories, env secrets, hook and status commands.
     for rel in (f"{ctx.claude_dir}/settings.json", f"{ctx.claude_dir}/settings.local.json"):
         path = root / rel
-        if not path.is_file():
+        if not os.path.isfile(path):
             continue
         try:
-            data = json.loads(path.read_text(encoding="utf-8-sig"))
-        except (json.JSONDecodeError, UnicodeDecodeError, OSError):
+            data = load_json(path)
+        except (OSError, ValueError):
             continue
         if not isinstance(data, dict):
             continue
@@ -185,7 +299,7 @@ def check_security(ctx: AuditContext, report: Report) -> None:
         reach = ("for everyone this file reaches" if not rel.endswith("settings.local.json")
                  or git_tracked(root, rel) == "tracked" else
                  "for everyone this file reaches if git tracks it (git could not answer)")
-        for rule in [r for r in (perms.get("allow") or []) if isinstance(r, str)]:
+        for rule in [r for r in as_list(perms.get("allow")) if isinstance(r, str)]:
             r = rule.strip()
             if _SEC_BLANKET.match(r) and rel.endswith("settings.local.json") and not shared:
                 # "Project local | .claude/settings.local.json | You, in this one project only"
@@ -213,7 +327,7 @@ def check_security(ctx: AuditContext, report: Report) -> None:
                 _sec(report, "medium", "50-security-broad-allow",
                      f"allow rule '{rule}' in '{rel}' fetches any URL without a prompt: every "
                      "host is reachable. Allow the domains you need (permissions).", path)
-        for d in [x for x in (perms.get("additionalDirectories") or []) if isinstance(x, str)]:
+        for d in [x for x in as_list(perms.get("additionalDirectories")) if isinstance(x, str)]:
             # posixpath, not os.path: on Windows ntpath turns '../x' back into '..\\x'.
             s, n = d.strip(), posixpath.normpath(d.strip().replace("\\", "/"))
             # The message names the case it found: it listed all three for every entry.
@@ -290,8 +404,8 @@ def check_security(ctx: AuditContext, report: Report) -> None:
     if ctx.layout == "plugin":
         path = root / "hooks" / "hooks.json"
         try:
-            data = json.loads(path.read_text(encoding="utf-8-sig")) if path.is_file() else None
-        except (json.JSONDecodeError, UnicodeDecodeError, OSError):
+            data = load_json(path) if os.path.isfile(path) else None
+        except (OSError, ValueError):
             data = None
         if isinstance(data, dict) and any(_SEC_REMOTE_EXEC.search(b) for b in _hook_commands(data.get("hooks"))):
             _sec(report, "high", "50-security-remote-exec",
@@ -300,25 +414,27 @@ def check_security(ctx: AuditContext, report: Report) -> None:
                  "and what it runs is whatever the server returns that day (hooks, security).", path)
     # 2. MCP servers: unpinned packages, plain http, download-and-run.
     for path in (root / ".mcp.json",):
-        if not path.is_file():
+        if not os.path.isfile(path):
             continue
         try:
-            servers = (json.loads(path.read_text(encoding="utf-8-sig")) or {}).get("mcpServers") or {}
-        except (json.JSONDecodeError, UnicodeDecodeError, OSError, AttributeError):
+            servers = as_dict(as_dict(load_json(path)).get("mcpServers"))
+        except (OSError, ValueError):
             continue
-        for srv, conf in sorted(servers.items()) if isinstance(servers, dict) else []:
+        for srv, conf in sorted(servers.items()):
             if not isinstance(conf, dict):
                 continue
             cmd = str(conf.get("command", ""))
-            args = [str(a) for a in (conf.get("args") or []) if isinstance(a, (str, int))]
-            pkgs = [a for a in args if not a.startswith("-")]
+            args = [str(a) for a in as_list(conf.get("args")) if isinstance(a, (str, int))]
+            # What follows an option that takes a value is that value, not the package:
+            # `npx --registry https://npm.shop.example shop-mcp@1.4.2` was reported as running
+            # the unpinned package 'https://npm.shop.example'.
             runner = os.path.basename(cmd)
             if runner in ("npx", "bunx", "pnpx") or (runner in ("pnpm", "yarn") and args[:1] == ["dlx"]):
-                cand = [a for a in pkgs if a != "dlx"][:1]
-                if cand and not cand[0].startswith((".", "/")) and (
-                        "@" not in cand[0][1:] or cand[0].endswith("@latest")):
+                loose = [s for s in _runner_fetches(runner, args) if not s.startswith((".", "/"))
+                         and ("@" not in s[1:] or s.endswith("@latest"))]
+                if loose:
                     _sec(report, "medium", "50-security-mcp-unpinned",
-                         f"MCP server '{srv}' runs '{cand[0]}' through {runner} with no pinned "
+                         f"MCP server '{srv}' runs '{loose[0]}' through {runner} with no pinned "
                          "version: each start may fetch different code than the one you "
                          "reviewed. Pin a version (package@x.y.z).", path)
             # uv: "To run a tool at a specific version, use `command@<version>`" and "the `@`
@@ -326,20 +442,25 @@ def check_security(ctx: AuditContext, report: Report) -> None:
             # guides/tools) - except `@latest`, which asks for the newest.
             # A git source is another matter: `git+URL@master` "pull[s] the latest commit from
             # a specific named branch" (same guide), so its '@' pins nothing by itself.
-            elif runner in ("uvx",) and pkgs and pkgs[0].startswith("git+"):
-                ref = _git_ref(pkgs[0])
-                if not ref or not _SEC_PINNED_REF.match(ref):
-                    _sec(report, "medium", "50-security-mcp-unpinned",
-                         f"MCP server '{srv}' runs '{pkgs[0]}' through uvx with "
-                         + (f"the git ref '{ref}', neither a commit hash nor a version tag" if ref
-                            else "no git ref")
-                         + ": a branch \"pull[s] the latest commit\" (uv, guides/tools), so each "
-                         "start may run code you did not review. Pin a commit (git+URL@<commit>).", path)
-            elif runner in ("uvx",) and pkgs and "==" not in pkgs[0] and not pkgs[0].startswith((".", "/")) \
-                    and ("@" not in pkgs[0][1:] or pkgs[0].endswith("@latest")):
-                _sec(report, "medium", "50-security-mcp-unpinned",
-                     f"MCP server '{srv}' runs '{pkgs[0]}' through uvx with no pinned version "
-                     "(package==x.y.z or package@x.y.z).", path)
+            elif runner == "uvx":
+                for spec in _runner_fetches(runner, args):
+                    if spec.startswith("git+"):
+                        ref = _git_ref(spec)
+                        if ref and _SEC_PINNED_REF.match(ref):
+                            continue
+                        _sec(report, "medium", "50-security-mcp-unpinned",
+                             f"MCP server '{srv}' runs '{spec}' through uvx with "
+                             + (f"the git ref '{ref}', neither a commit hash nor a version tag" if ref
+                                else "no git ref")
+                             + ": a branch \"pull[s] the latest commit\" (uv, guides/tools), so each "
+                             "start may run code you did not review. Pin a commit (git+URL@<commit>).", path)
+                        break
+                    if "==" not in spec and not spec.startswith((".", "/")) \
+                            and ("@" not in spec[1:] or spec.endswith("@latest")):
+                        _sec(report, "medium", "50-security-mcp-unpinned",
+                             f"MCP server '{srv}' runs '{spec}' through uvx with no pinned version "
+                             "(package==x.y.z or package@x.y.z).", path)
+                        break
             elif runner == "docker" and "run" in args:
                 img = _docker_image(args)
                 img = "" if img.startswith("/") else img
@@ -362,16 +483,26 @@ def check_security(ctx: AuditContext, report: Report) -> None:
     # `.claude/` by name, not CLAUDE_DIR: in a plugin that is the whole repository, and the
     # check read its own message in audit.py.
     scripts = [p for d in (root / ".github" / "workflows", root / "scripts", root / "bin", root / ".claude")
-               if d.is_dir() for p in readable_files(d.rglob("*"))
-               if p.is_file() and p.suffix in (".yml", ".yaml", ".sh", ".py", ".js", ".ts", ".mjs", "")]
+               if os.path.isdir(d) for p in readable_files(config_walk(d, "*"))
+               if os.path.isfile(p) and p.suffix in (".yml", ".yaml", ".sh", ".py", ".js", ".ts", ".mjs", "")
+               and hand_written(p)]
     for p in scripts:
         try:
-            t = p.read_text(encoding="utf-8")
+            t = read_lenient(p)
         except (OSError, UnicodeDecodeError):
             continue
+        # Not a generated line: searched in the whole text, a minified line of 2 MB naming
+        # `claude` 4,000 times took 44 s (measured on 0.39.0). The limit is on a line as it is
+        # written: applied after the continuations were joined, a readable command over many
+        # short lines lost its finding past 20,000 characters in all.
+        t = "\n".join("" if len(ln) > _SEC_COMMAND_LINE_MAX else ln for ln in t.split("\n"))
         # One command over several lines (`\` continuations, as in best-practices) is one line here.
         t = re.sub(r"\\\r?\n", " ", t)
-        for line_text in re.findall(r"^.*\bclaude\b[^\n]*\s(?:-p|--print)\b[^\n]*$", t, re.M):
+        for line_text in t.split("\n"):
+            # `claude`, then `-p` further on the line: two searches, each read once.
+            named = re.search(r"\bclaude\b", line_text)
+            if not named or not re.search(r"\s(?:-p|--print)\b", line_text[named.end():]):
+                continue
             if not re.search(r"--(?:allowedTools|allowed-tools|disallowedTools|disallowed-tools)\b", line_text) \
                     or re.search(r"--(?:tools|restricted)\b", line_text):   # --bare skips discovery, keeps the tools
                 continue
@@ -402,15 +533,18 @@ def check_security(ctx: AuditContext, report: Report) -> None:
                      "tool; --tools restricts which tools are available.", p)
                 break
     # 4. Hidden characters in what the model reads.
-    read_files = [root / n for n in ("CLAUDE.md", "CLAUDE.local.md", "AGENTS.md") if (root / n).is_file()]
+    read_files = [root / n for n in ("CLAUDE.md", "CLAUDE.local.md", "AGENTS.md") if os.path.isfile(root / n)]
     for d in ((root / ctx.claude_dir) if ctx.layout == "project" else root / ctx.skills_dir, root / ctx.agents_dir,
               root / "commands", root / "hooks"):
-        if d.is_dir():
-            read_files += [p for p in readable_files(d.rglob("*"))
+        if os.path.isdir(d):
+            read_files += [p for p in readable_files(config_walk(d, "*"))
                     if p.suffix in (".md", ".sh", ".py", ".js", ".json", ".mdc")]
     for p in sorted(set(read_files)):
         try:
-            t = p.read_text(encoding="utf-8")
+            # Leniently, like every file Claude Code is given: read strictly, one byte that
+            # is not UTF-8 hid a U+202E in the same file from this check, without a word
+            # (external audit, 2026-12-23).
+            t = read_lenient(p)
         except (OSError, UnicodeDecodeError):
             continue
         t = _SEC_FLAG_TAGS.sub("", t)      # a visible flag emoji, not hidden text

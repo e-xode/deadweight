@@ -8,7 +8,6 @@ import sys
 from dataclasses import asdict
 from pathlib import Path
 
-from .catalog import CHECKS
 from .context import AuditContext
 from .floor import check_floor, set_floor
 from .identity import OUTPUT_SCHEMA, audit_sha, plugin_version
@@ -75,8 +74,8 @@ def main(argv: list[str]) -> int:
     root = Path(args.root).resolve()
     # A missing or non-directory root raised FileNotFoundError / NotADirectoryError with a
     # traceback (user report on 0.23.0, 2026-10-09): one line, and a non-zero exit.
-    if not root.is_dir():
-        what = "is not a directory" if root.exists() else "does not exist"
+    if not os.path.isdir(root):
+        what = "is not a directory" if os.path.exists(root) else "does not exist"
         print(f"audit.py: --root {args.root} {what}; give the root of a project or plugin.",
               file=sys.stderr)
         return 2
@@ -126,7 +125,7 @@ def main(argv: list[str]) -> int:
         "none": "no Claude Code configuration here - no CLAUDE.md, no .claude/, no "
                 "skills/, no manifest. Nothing to audit, and nothing is missing.",
     }
-    if layout == "none" and (root / ".mcp.json").is_file():
+    if layout == "none" and os.path.isfile(root / ".mcp.json"):
         # Project-scoped MCP servers live in a root `.mcp.json` (mcp, Project scope): check
         # 43 reads it whatever the layout, so "nothing to audit" would be false here. Auto
         # detection classes such a repository `project`; only a forced `none` lands here,
@@ -145,7 +144,7 @@ def main(argv: list[str]) -> int:
                   "CLAUDE.md, settings, rules or skills index.")
                + (" No manifest: the plugin is named after its folder, which the manifest "
                   "is optional for." if layout == "plugin"
-                  and not (root / ".claude-plugin" / "plugin.json").is_file() else ""))
+                  and not os.path.isfile(root / ".claude-plugin" / "plugin.json") else ""))
     if user_scope:
         msg = (f"Layout `none`: {root} is in your user configuration directory ({user_dir}), "
                "which holds USER-scope configuration (settings, agents, skills, hooks) whose rules "
@@ -207,7 +206,7 @@ def main(argv: list[str]) -> int:
         out = {
             "schema": OUTPUT_SCHEMA,
             "plugin_version": plugin_version(),
-            "checks_executed": len(CHECKS),
+            "checks_executed": report.checks_run,
             "layout": layout,
             "audit_sha": audit_sha(),
             "counts": report.counts(),

@@ -56,6 +56,27 @@ Consequences:
   `.claude/skills/<category>/<skill>/SKILL.md`, is not loaded — the documented location is
   `.claude/skills/<skill-name>/SKILL.md`. `02-skill-md-exists` (WARN) reports it, and such a skill is
   left out of every other check.
+- **Measured** (2026-12-23, Claude Code 2.1.357): the same holds in a plugin.
+  `skills/<category>/<skill>/SKILL.md` is not loaded; with the category folder listed under `skills`
+  in `plugin.json` it is, beside the skills of `skills/` - the field "Adds to the default"
+  ([plugins-reference](https://code.claude.com/docs/en/plugins-reference)). `02-skill-md-exists`
+  (WARN) reports the nested skill unless its folder or its parent is listed. [doc] A listed path
+  "that resolves outside the plugin root doesn't load" (same page): `44-plugin-path` (ERROR) reports
+  it, and what it points to is not audited.
+- **What `audit.py` reads of a plugin's skills.** Every skill folder that loads, under `skills/`
+  and under each directory `plugin.json` lists, goes through the per-skill checks (frontmatter,
+  description, size, duplicate names - a skill with no `name` is compared under its folder's name).
+  The checks that walk one directory, one level deep (links, anchors, evals, scripts, hooks) read a
+  single one: the first path the manifest lists, or `skills/` when it lists none. `"./"` is read as
+  `skills/` when the plugin has one, and as the plugin root otherwise. `02-skills-dir` (INFO) names
+  that directory and counts the skills that load from outside it. [limit] A `SKILL.md` at the plugin
+  root itself is a skill too - when the manifest lists the root, "one folder holding `SKILL.md`
+  directly", or when "a plugin with `SKILL.md` at its root, no `skills/`, and no `skills` key loads
+  as a single skill" (same page) - and no check reads it: `02-skills-dir` (INFO) says so. [limit]
+  The `skills` list of a marketplace entry is not read. When that entry's
+  `source` is the marketplace root, "only those subdirectories load, and the plugin's default
+  `skills/` directory isn't scanned" (same page): installed from such a marketplace, the plugin
+  loads another set of skills than the one audited here.
 
 ## Folder layout
 

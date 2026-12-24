@@ -1,12 +1,14 @@
 """The ratchet: counts frozen in `.claude/audit/floor.json`, compared on every run."""
 from __future__ import annotations
 
+import os
 import json
 from datetime import date as _date
 from pathlib import Path
 
 from .context import STATE_DIR
 from .identity import FLOOR_SCHEMA, audit_sha, part_shas, plugin_version
+from .parsing.shapes import load_json
 from .report import Report
 
 
@@ -61,14 +63,14 @@ def check_floor(root: Path, report: Report) -> int:
     silently is how an instrument change gets read as progress.
     """
     path = floor_path(root)
-    if not path.is_file():
+    if not os.path.isfile(path):
         report.add("34-floor", "NOTICE",
                    "No floor recorded. `--set-floor` freezes the current counts; until then "
                    "nothing stops the configuration from drifting upward.", str(path))
         return 0
     try:
-        data = json.loads(path.read_text(encoding="utf-8-sig"))
-    except (json.JSONDecodeError, UnicodeDecodeError, OSError):
+        data = load_json(path)
+    except (OSError, ValueError):
         report.add("34-floor", "ERROR", "floor.json is unreadable or not valid JSON.", str(path))
         return 1
     counts = report.counts()
@@ -87,7 +89,15 @@ def check_floor(root: Path, report: Report) -> int:
     if not isinstance(data, dict):
         report.add("34-floor", "ERROR", "floor.json is not a JSON object.", str(path))
         return 1
-    f_err, f_warn = int(data.get("errors", 0)), int(data.get("warnings", 0))
+    # Two counts, as numbers: `"errors": null` or `"two"`, left by a hand edit or a bad merge,
+    # stopped `--check-floor` on a traceback with no report (external audit, 2026-12-23).
+    f_err, f_warn = data.get("errors", 0), data.get("warnings", 0)
+    if not all(isinstance(n, int) and not isinstance(n, bool) for n in (f_err, f_warn)):
+        report.add("34-floor", "ERROR",
+                   "floor.json does not hold its two counts as whole numbers (`errors`, `warnings`): "
+                   "edited by hand, or damaged by a merge. Nothing is compared. Re-set it "
+                   "deliberately: `--set-floor`.", str(path))
+        return 1
     origin = (f" (plugin {data['plugin_version']})" if isinstance(data.get("plugin_version"), str)
               else " (written before 0.38.0: the file has no `schema` field)" if schema is None else "")
     degraded = ""
@@ -128,7 +138,8 @@ def check_floor(root: Path, report: Report) -> int:
     for sev, key in (("ERROR", "error_ids"), ("WARN", "warning_ids")):
         known = data.get(key)
         if isinstance(known, list):
-            new_ids += sorted({f.check for f in report.findings if f.severity == sev} - set(known))
+            new_ids += sorted({f.check for f in report.findings if f.severity == sev}
+                              - {k for k in known if isinstance(k, str)})
     if new_ids and not degraded:          # the degraded message below names them itself
         report.add("34-floor", "WARN",
                    f"{len(new_ids)} check id(s) at ERROR or WARN that the floor of "

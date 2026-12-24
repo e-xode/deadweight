@@ -1,12 +1,14 @@
 """One declared language, and no code comments in prose files."""
 from __future__ import annotations
 
+import os
 import re
 from pathlib import Path
 
 from ..context import AuditContext
 from ..parsing.markdown import strip_code_fences
-from ..repo import readable_files
+from ..repo import config_walk, dir_entries, dir_glob, hand_written, readable_files
+from ..parsing.shapes import read_lenient
 from ..report import Report, house, house_note
 
 
@@ -48,9 +50,9 @@ def check_english_only(ctx: AuditContext, report: Report) -> None:
     root = ctx.root
     targets: list[Path] = []
     skills_dir = root / ctx.skills_dir
-    if skills_dir.is_dir():
-        for skill in skills_dir.iterdir():
-            if not skill.is_dir():
+    if os.path.isdir(skills_dir):
+        for skill in dir_entries(skills_dir):
+            if not os.path.isdir(skill):
                 continue
             # Scripts count. The rule says English in every persisted artefact, and
             # a script is the most read file in a plugin after the README. Until
@@ -63,8 +65,8 @@ def check_english_only(ctx: AuditContext, report: Report) -> None:
             # than exempting the whole file: exempting `audit.py` would have made
             # the one file where the drift happened the one file that cannot be
             # policed.
-            for p in readable_files(list(skill.rglob("*.md")) + list(skill.rglob("*.py"))
-                            + list(skill.rglob("*.sh"))):
+            for p in readable_files(list(config_walk(skill, "*.md")) + list(config_walk(skill, "*.py"))
+                            + list(config_walk(skill, "*.sh"))):
                 if p.name.endswith(ENGLISH_ONLY_SUFFIX_EXEMPT):
                     continue
                 # The locale marking src/ already honoured: `guide-fr.md` or `fr/guide.md`
@@ -74,11 +76,11 @@ def check_english_only(ctx: AuditContext, report: Report) -> None:
                     continue
                 targets.append(p)
     src_dir = root / "src"
-    if src_dir.is_dir():
+    if os.path.isdir(src_dir):
         translate_dir = src_dir / "translate"
         for pattern in ("*.md", "*.txt"):
-            for p in src_dir.rglob(pattern):
-                if p.name.endswith(ENGLISH_ONLY_SUFFIX_EXEMPT):
+            for p in config_walk(src_dir, pattern):
+                if p.name.endswith(ENGLISH_ONLY_SUFFIX_EXEMPT) or not hand_written(p):
                     continue
                 if LOCALE_MARKED_RE.search(p.as_posix()):
                     continue          # declared as a locale: French there is correct
@@ -91,7 +93,7 @@ def check_english_only(ctx: AuditContext, report: Report) -> None:
                     targets.append(p)
     for path in targets:
         try:
-            text = path.read_text(encoding="utf-8")
+            text = read_lenient(path)
         except (OSError, UnicodeDecodeError):
             continue
         # Drop any `# i18n-data:` fenced block. A check whose own dictionary trips
@@ -124,9 +126,9 @@ def check_english_only(ctx: AuditContext, report: Report) -> None:
 def check_no_code_comments_in_skills(ctx: AuditContext, report: Report) -> None:
     root = ctx.root
     skills_dir = root / ctx.skills_dir
-    if not skills_dir.is_dir():
+    if not os.path.isdir(skills_dir):
         return
-    for skill_md in readable_files(skills_dir.glob("*/SKILL.md")):
+    for skill_md in readable_files(dir_glob(skills_dir, "*/SKILL.md")):
         # Not valid UTF-8: check_skills says so for the file; this check still reads the rest.
         text = skill_md.read_text(encoding="utf-8", errors="replace")
         stripped = strip_code_fences(text, indented=True)

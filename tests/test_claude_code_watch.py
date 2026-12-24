@@ -110,6 +110,13 @@ class VersionRange(unittest.TestCase):
         self.assertEqual(watch.new_versions(sections(), floor, "7.4.13"), ["7.4.12", "7.4.13"])
         self.assertEqual(watch.new_versions(sections(), "7.4.13", "7.4.13"), [])
 
+    def test_a_measurement_on_a_newer_version_covers_no_release(self) -> None:
+        # evidence.json records a test made on 7.4.13 while the issues stop at 7.4.11:
+        # 7.4.12 and 7.4.13 still have to be read.
+        issues = json.loads((FIX / "issues.json").read_text())
+        floor = watch.floor_version("7.4.13", watch.covered_upto(issues))
+        self.assertEqual(watch.new_versions(sections(), floor, "7.4.13"), ["7.4.12", "7.4.13"])
+
     def test_versions_compare_as_numbers(self) -> None:
         self.assertGreater(watch.vkey("7.4.10"), watch.vkey("7.4.9"))
 
@@ -162,6 +169,13 @@ class CreateIssueIsOptIn(unittest.TestCase):
         code, body = run("--issues-json", str(FIX / "issues.json"))
         self.assertEqual(code, 0)
         self.assertIn("Claude Code drift", body)
+
+    def test_a_run_that_read_no_issue_says_so(self) -> None:
+        # Without --repo the floor falls back to the evidence baseline, whatever the issues cover.
+        _, body = run()
+        self.assertIn("issues not read: pass --repo owner/name", body)
+        _, body = run("--issues-json", str(FIX / "issues.json"))
+        self.assertNotIn("issues not read", body)
 
     def test_create_issue_needs_a_repository(self) -> None:
         err = io.StringIO()

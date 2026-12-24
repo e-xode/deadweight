@@ -1,7 +1,6 @@
 """Skills: frontmatter, sizes, references, names, where they load."""
 from __future__ import annotations
 
-import json
 import os
 import re
 from pathlib import Path
@@ -9,7 +8,7 @@ from pathlib import Path
 from ..checks.budget import listing_cap
 from ..checks.descriptions import ANTI_TRIGGER_RE, squash_ws
 from ..context import AuditContext
-from ..layout import claude_signs, root_level_skills
+from ..layout import claude_signs, declared_skill_dirs, root_level_skills
 from ..limits import (
     DESCRIPTION_MAX_CHARS,
     REFERENCE_TOC_SCAN_LINES,
@@ -26,7 +25,11 @@ from ..parsing.frontmatter import (
     parse_frontmatter,
 )
 from ..parsing.markdown import iter_relative_links
-from ..repo import readable_files, git_ignored, is_vendored_skill, exists_from_root
+from ..parsing.shapes import as_dict, load_json, read_lenient
+from ..repo import (
+    config_walk, dir_entries, dir_glob, exists_from_root,
+    git_ignored, is_vendored_skill, readable_files, reference_pages,
+)
 from ..report import Report, house, house_note
 from ..vocabulary.frontmatter import SKILL_KNOWN_KEYS
 
@@ -40,7 +43,12 @@ def check_unloadable_skills(ctx: AuditContext, report: Report) -> None:
     may target another tool, or installation by copy - WARN, saying where they load.
     """
     root = ctx.root
-    found = root_level_skills(root)
+    # A root folder `plugin.json` lists under `skills` - itself, or through `"."` - loads:
+    # "one folder holding `SKILL.md` directly", "`"."` names the plugin root" (plugins-reference).
+    # Said to "load nowhere", an ERROR, beside the report of its own SKILL.md.
+    listed = [d.resolve() for d in declared_skill_dirs(root)]
+    found = [d for d in root_level_skills(root)
+             if d.resolve() not in listed and root.resolve() not in listed]
     if not found or (ctx.dual_library and ctx.layout == "library"):
         return
     if ctx.dual_library:
@@ -86,14 +94,15 @@ def is_anthropic_skills_name(name: str) -> bool:
 def plugin_name(root: Path) -> str:
     """The plugin's own prefix: the manifest `name`, else the directory name."""
     try:
-        name = json.loads((root / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8-sig")).get("name")
-    except (OSError, UnicodeDecodeError, json.JSONDecodeError, AttributeError):
+        name = as_dict(load_json(root / ".claude-plugin" / "plugin.json")).get("name")
+    except (OSError, ValueError):
         name = None
     return name if isinstance(name, str) and name else root.name
 
 
-def skill_dirs(base: Path, report: Report, layout: str = "plugin") -> list[Path]:
-    """Every directory that holds a SKILL.md, however the author nested them.
+def skill_dirs(base: Path, report: Report, layout: str = "plugin", declared: tuple = (),
+               shown: str = "") -> list[Path]:
+    """Every directory that holds a SKILL.md Claude Code loads from `base`.
 
     A first version assumed exactly one level - `skills/<name>/SKILL.md` - and
     reported every other directory as a missing SKILL.md. Measured on 15 public
@@ -105,31 +114,53 @@ def skill_dirs(base: Path, report: Report, layout: str = "plugin") -> list[Path]
     `.claude/skills/<skill-name>/SKILL.md` (skills), and a skill one level deeper did
     not load in Claude Code 2.1.293 (external audit, 2026-10-08): auditing it as a
     loaded skill counted its description in the budget and hid the one defect worth
-    reporting. Plugin layout was not tested, so it keeps the category reading.
+    reporting.
+
+    A plugin was then left with the category reading, untested. Measured on 2.1.357
+    (2026-12-23, `--plugin-dir`, one run each): `skills/<category>/<skill>/SKILL.md` does
+    not load either, unless the manifest lists `skills/<category>` under `skills` - then
+    its `<name>/SKILL.md` folders load, and what sits one level deeper still does not.
+    Audited as loaded, such a skill went through this check and was invisible to the
+    ones that walk the directory one level deep; two of the same name in two categories
+    were one skill too many. `declared` holds the listed directories, resolved (a plugin
+    only); `shown` is `base` as the report names it, from the plugin root.
 
     A directory is reported only when it holds NEITHER a SKILL.md NOR any descendant
     that does - that is the case where something really is missing.
     """
     found_items: list[Path] = []
-    for entry in sorted(base.iterdir()):
-        if not entry.is_dir():
+    for entry in sorted(dir_entries(base)):
+        if not os.path.isdir(entry):
             continue
-        if (entry / "SKILL.md").is_file():
+        # os.path, not Path.is_file: a folder that cannot be entered raises there up to 3.11.
+        if os.path.isfile(entry / "SKILL.md"):
             found_items.append(entry)
             continue
-        descendants = sorted(p.parent for p in entry.rglob("SKILL.md"))
+        if entry.resolve() in declared:
+            continue        # listed itself (`skills/media`): scanned as a directory of its own
+        descendants = sorted(p.parent for p in config_walk(entry, "SKILL.md"))
         support = entry.name.startswith("_") or entry.name.lower() in SUPPORT_DIR_NAMES
-        if descendants and layout == "project":
-            if support:
+        if descendants and layout in ("project", "plugin"):
+            # Listed in the manifest, a folder is scanned for `<name>/SKILL.md`, or is a skill.
+            listed = [d for d in descendants if d.resolve() in declared or d.parent.resolve() in declared]
+            found_items.extend(listed)
+            nested = [p.relative_to(base).as_posix() for p in descendants if p not in listed]
+            if support or not nested:
                 continue                         # parked or shared material, said so by its name
-            nested = [p.relative_to(base).as_posix() for p in descendants]
-            shown = ", ".join(nested[:3]) + (f" (+{len(nested) - 3})" if len(nested) > 3 else "")
+            names = ", ".join(nested[:3]) + (f" (+{len(nested) - 3})" if len(nested) > 3 else "")
+            if layout == "project":
+                why = ("Claude Code reads `.claude/skills/<skill-name>/SKILL.md` (skills) and did not "
+                       "load a skill nested one level deeper (measured, 2.1.293): move each up to "
+                       "`.claude/skills/<skill-name>/`.")
+            else:
+                why = ("A plugin's skills directory is scanned for `<name>/SKILL.md` folders "
+                       "(plugins-reference), and a skill nested one level deeper did not load "
+                       f"(measured, 2.1.357): move each up to `{shown or base.name}/<skill-name>/`, or "
+                       "list its parent folder under `skills` in plugin.json.")
             report.add("02-skill-md-exists", "WARN",
                        f"Directory '{entry.name}' under the skills directory holds no SKILL.md, "
-                       f"but {len(nested)} SKILL.md file(s) sit below it: {shown}. Claude Code reads "
-                       "`.claude/skills/<skill-name>/SKILL.md` (skills) and did not load a "
-                       "skill nested one level deeper (measured, 2.1.293): move each up to "
-                       "`.claude/skills/<skill-name>/`. Not audited as loaded skills.",
+                       f"but {len(nested)} SKILL.md file(s) sit below it: {names}. {why} "
+                       "Not audited as loaded skills.",
                        str(entry))
             continue
         if descendants:
@@ -137,7 +168,10 @@ def skill_dirs(base: Path, report: Report, layout: str = "plugin") -> list[Path]
             continue
         if support:
             continue                             # support material, not a skill
-        other_case = [p.name for p in entry.iterdir() if p.name.lower() == "skill.md"]
+        try:
+            other_case = [p.name for p in dir_entries(entry) if p.name.lower() == "skill.md"]
+        except OSError:
+            continue                             # a folder that cannot be listed: nothing to say of it
         report.add("02-skill-md-exists", "WARN",
                    f"Directory '{entry.name}' under the skills directory holds no SKILL.md "
                    + (f"- it holds '{other_case[0]}', and the name is case-sensitive: Claude Code "
@@ -148,16 +182,84 @@ def skill_dirs(base: Path, report: Report, layout: str = "plugin") -> list[Path]
     return found_items
 
 
+def _plugin_skill_sources(ctx: AuditContext) -> list[Path]:
+    """Every directory a plugin's skills load from: the home first, then the default `skills/`,
+    then what `plugin.json` lists (layout.declared_skill_dirs)."""
+    root = ctx.root
+    sources: list[Path] = []
+    for d in [root / ctx.skills_dir, root / "skills", *declared_skill_dirs(root)]:
+        if os.path.isdir(d) and d.resolve() not in [s.resolve() for s in sources]:
+            sources.append(d)
+    return sources
+
+
+def _plugin_skill_entries(ctx: AuditContext, report: Report, sources: list[Path]) -> list[Path]:
+    """The skill folders of a plugin, from every directory they load from, each once.
+
+    A listed folder that holds `SKILL.md` directly is one skill ("or one folder holding
+    `SKILL.md` directly", plugins-reference). The plugin root, listed as `"."`, is read for
+    the skill folders directly under it and nothing else: its other folders (`src/`,
+    `.claude-plugin/`) are not skills that lack a SKILL.md, and a SKILL.md at the root
+    itself is not audited: _root_skill_not_read says so in the report. Any other directory
+    is scanned like `skills/` (skill_dirs).
+    """
+    root = ctx.root
+    declared = tuple(d.resolve() for d in declared_skill_dirs(root))
+    entries: list[Path] = []
+    for src in sources:
+        if src == root:
+            found = sorted(p.parent for p in dir_glob(root, "*/SKILL.md"))
+        elif src.resolve() in declared and src != root / "skills" and os.path.isfile(src / "SKILL.md"):
+            found = [src]
+        else:
+            found = skill_dirs(src, report, "plugin", declared, src.relative_to(root).as_posix())
+        seen = [e.resolve() for e in entries]
+        entries += [e for e in found if e.resolve() not in seen]
+    return entries
+
+
+def _root_skill_not_read(ctx: AuditContext, report: Report) -> bool:
+    """Say that a `SKILL.md` at a plugin's root is a skill no check reads.
+
+    It loads in two layouts (plugins-reference): the root listed under `skills` - "one
+    folder holding `SKILL.md` directly. `"."` names the plugin root" - and "a plugin with
+    `SKILL.md` at its root, no `skills/`, and no `skills` key loads as a single skill".
+    Reading it is not done (CHANGELOG 0.40.0, Not done). Unsaid, a plugin whose only skill
+    sits there got "All checks passed", or "nothing here declares anything" (external
+    audit, second pass, 2026-12-23).
+    """
+    root = ctx.root
+    if ctx.layout != "plugin" or not os.path.isfile(root / "SKILL.md"):
+        return False
+    try:
+        keyed = "skills" in as_dict(load_json(root / ".claude-plugin" / "plugin.json"))
+    except (OSError, ValueError):
+        keyed = False
+    if root in declared_skill_dirs(root):
+        why = "plugin.json lists the plugin root under `skills`, and a listed folder holding `SKILL.md` directly is one skill"
+    elif not keyed and not os.path.isdir(root / "skills"):
+        why = "a plugin with `SKILL.md` at its root, no `skills/` and no `skills` key loads as a single skill"
+    else:
+        return False
+    report.add("02-skills-dir", "INFO",
+               f"`SKILL.md` at the plugin root is a skill Claude Code loads: {why} "
+               "(plugins-reference). This auditor does not read a skill at the root: no check "
+               "of this report looked at it.", str(root / "SKILL.md"))
+    return True
+
+
 def check_skills(ctx: AuditContext, report: Report) -> dict[str, dict]:
     root = ctx.root
     skills_dir = root / ctx.skills_dir
     if ctx.layout == "none":
         return {}
+    sources = _plugin_skill_sources(ctx) if ctx.layout == "plugin" else []
+    root_skill = _root_skill_not_read(ctx, report)
     if ctx.layout == "library":
         # Only the root folders that ARE skills: `src/` or `docs/` beside them are
         # not malformed skills, and the recursive walk would call them that.
         entries = root_level_skills(root)
-    elif not skills_dir.is_dir():
+    elif not os.path.isdir(skills_dir) and not sources:
         if ctx.layout == "marketplace":
             report.add("02-skills-dir", "INFO",
                        "A marketplace repository ships no skills of its own; the plugins it "
@@ -169,26 +271,44 @@ def check_skills(ctx: AuditContext, report: Report) -> dict[str, dict]:
         # how an auditor gets uninstalled rather than heeded.
         # In a project these live under .claude/; at a plugin root, beside skills/.
         base = root / ctx.claude_dir if ctx.layout == "project" else root
-        other = [d for d in ("commands", "agents", "hooks") if (base / d).exists()]
+        other = [d for d in ("commands", "agents", "hooks") if os.path.exists(base / d)]
         if other:
             report.add("02-skills-dir", "INFO",
                        f"No {ctx.skills_dir}/ — this one ships {', '.join(other)} instead. "
                        "Skill checks have no subject here.", str(root))
-        else:
+        elif not root_skill:
             report.add("02-skills-dir", "INFO",
                        f"{ctx.skills_dir}/ not found, and no commands/, agents/ or hooks/ either "
                        "— nothing here declares anything.", str(skills_dir))
         return {}
-    else:
+    elif ctx.layout != "plugin":
         entries = skill_dirs(skills_dir, report, ctx.layout)
+    else:
+        # Every directory the skills of this plugin load from, not the home alone: "The
+        # `skills/` directory is still scanned, and the listed directories load alongside it"
+        # (plugins-reference). Paths stay as written under the root: resolved, a skill
+        # folder that is a link to another repository was not "in" the root, and this
+        # check stopped on it - in a project too (external audit, 2026-12-23).
+        entries = _plugin_skill_entries(ctx, report, sources)
+        beside = sorted(e.relative_to(root).as_posix() for e in entries
+                        if e.parent != skills_dir and e != skills_dir)
+        if beside:
+            shown = ", ".join(beside[:3]) + (f" (+{len(beside) - 3})" if len(beside) > 3 else "")
+            report.add("02-skills-dir", "INFO",
+                       f"{len(beside)} skill(s) load from outside `{ctx.skills_dir}/` ({shown}): Claude "
+                       "Code scans the default `skills/` and every directory plugin.json lists under "
+                       "`skills` (plugins-reference). They go through the per-skill checks; the "
+                       f"checks that walk one directory, one level deep (links, anchors, evals, "
+                       f"scripts, hooks) read `{ctx.skills_dir}/` only.",
+                       str(root))
     skills: dict[str, dict] = {}
     seen_names: dict[str, str] = {}
     ignored = git_ignored(root)
     for entry in sorted(entries):
         skill_md = entry / "SKILL.md"
-        if not skill_md.exists():
+        if not os.path.exists(skill_md):
             continue            # a dangling link: 47-dangling-symlink reports it
-        text = skill_md.read_text(encoding="utf-8")
+        text = read_lenient(skill_md)
         fm, _ = parse_frontmatter(text)
         if not fm:
             # Claude Code loads it anyway - "All fields are optional": the folder gives
@@ -379,7 +499,11 @@ def check_skills(ctx: AuditContext, report: Report) -> dict[str, dict]:
                 str(skill_md),
             )
 
-        if name and name in seen_names:
+        # The name a skill answers to: `name`, or the folder when it sets none ("If omitted,
+        # uses the directory name", skills). Compared on `name` alone, two folders of one
+        # name in two directories a plugin loads from were two skills nobody reported.
+        answers_to = name or entry.name
+        if answers_to in seen_names:
             # In a project `name` sets the command "unless another command already uses
             # that name", and "the directory name also invokes the skill" (skills): both
             # load, each folder still reaches its own, and only one gets /<name>. Reported
@@ -390,13 +514,18 @@ def check_skills(ctx: AuditContext, report: Report) -> dict[str, dict]:
             report.add(
                 "06-skill-duplicate-name",
                 "NOTICE" if project else "ERROR",
-                f"Duplicate skill name '{name}' (also in '{seen_names[name]}')"
+                f"Duplicate skill name '{answers_to}' (also in '{seen_names[answers_to]}')"
+                # Two folders of the same name, in two directories a plugin loads from:
+                # "(also in 'a')" beside a skill in 'a' named nothing.
+                + (f" - two folders named '{entry.name}', this one at "
+                   f"`{entry.relative_to(root).as_posix()}`" if seen_names[answers_to] == entry.name
+                   and entry.is_relative_to(root) else "")
                 + (f": in a project both load and each folder name still invokes its own, but "
-                   f"only one of them gets /{name} (skills)." if project else ""),
+                   f"only one of them gets /{answers_to} (skills)." if project else ""),
                 str(skill_md),
             )
-        elif name:
-            seen_names[name] = entry.name
+        else:
+            seen_names[answers_to] = entry.name
 
         for link in dict.fromkeys(l for l, _ in iter_relative_links(text)):
             if exists_from_root(root, link):
@@ -406,7 +535,7 @@ def check_skills(ctx: AuditContext, report: Report) -> dict[str, dict]:
                 target.relative_to(skill_md.parent.resolve())
             except ValueError:
                 continue
-            if not target.exists():
+            if not os.path.exists(target):
                 # Same machine-dependence as 20: a target git ignores was installed, not
                 # committed.
                 rel_target = os.path.relpath(target, root.resolve()).replace(os.sep, "/")
@@ -442,9 +571,9 @@ _SETTINGS_COMMAND_OBJECTS = ("statusLine", "fileSuggestion")
 def check_no_global_scripts(ctx: AuditContext, report: Report) -> None:
     root = ctx.root
     global_scripts = root / ctx.claude_dir / "scripts"
-    if not global_scripts.exists():
+    if not os.path.exists(global_scripts):
         return
-    files = [p for p in global_scripts.rglob("*") if p.is_file()]
+    files = [p for p in config_walk(global_scripts, "*") if os.path.isfile(p)]
     if not files:
         return
     # A script that a settings hook or the statusLine runs belongs to no skill: hooks in
@@ -457,8 +586,8 @@ def check_no_global_scripts(ctx: AuditContext, report: Report) -> None:
     configured = ""
     for name in ("settings.json", "settings.local.json"):
         try:
-            data = json.loads((root / ctx.claude_dir / name).read_text(encoding="utf-8-sig"))
-        except (OSError, UnicodeDecodeError, ValueError):
+            data = load_json(root / ctx.claude_dir / name)
+        except (OSError, ValueError):
             continue
         if not isinstance(data, dict):
             continue
@@ -477,11 +606,11 @@ def check_no_global_scripts(ctx: AuditContext, report: Report) -> None:
     # Hooks also live in agent and skill frontmatter ("Hooks in skills and agents",
     # hooks): a script one of them runs belongs to no skill either. Only the `hooks:`
     # block is read - a description or a body that merely mentions the path runs nothing.
-    defs = list((root / ctx.claude_dir / "agents").rglob("*.md")) \
-        + list((root / ctx.skills_dir).glob("*/SKILL.md"))
+    defs = list(config_walk((root / ctx.claude_dir / "agents"), "*.md")) \
+        + list(dir_glob(root / ctx.skills_dir, "*/SKILL.md"))
     for md in readable_files(defs):
         try:
-            text = md.read_text(encoding="utf-8")
+            text = read_lenient(md)
         except (OSError, UnicodeDecodeError):
             continue
         configured += "\n" + "\n".join(_hook_commands(frontmatter_hooks(text)))
@@ -502,12 +631,12 @@ def check_no_global_scripts(ctx: AuditContext, report: Report) -> None:
 def check_reference_sizes(ctx: AuditContext, report: Report) -> None:
     root = ctx.root
     skills_dir = root / ctx.skills_dir
-    if not skills_dir.is_dir():
+    if not os.path.isdir(skills_dir):
         return
-    for ref in readable_files(skills_dir.glob("*/references/**/*.md")):
+    for ref in readable_files(reference_pages(skills_dir)):
         skill_dir = skills_dir / ref.relative_to(skills_dir).parts[0]
         try:
-            text = ref.read_text(encoding="utf-8")
+            text = read_lenient(ref)
         except (OSError, UnicodeDecodeError):
             continue
         # `count("\n") + 1` counted a final newline as a line: a 100-line file read as 101
@@ -588,20 +717,20 @@ def check_frontmatter_quoting(ctx: AuditContext, report: Report) -> None:
     targets: list[Path] = []
     skills_dir = root / ctx.skills_dir
     agents_dir = root / ctx.agents_dir
-    if skills_dir.is_dir():
-        targets.extend(readable_files(skills_dir.glob("*/SKILL.md")))
-    if agents_dir.is_dir():
-        targets.extend(readable_files(agents_dir.rglob("*.md")))
+    if os.path.isdir(skills_dir):
+        targets.extend(readable_files(dir_glob(skills_dir, "*/SKILL.md")))
+    if os.path.isdir(agents_dir):
+        targets.extend(readable_files(config_walk(agents_dir, "*.md")))
     # A command shares the frontmatter of a skill and is loaded as tolerantly (measured on 2.1.317:
     # an unquoted `argument-hint: [--dry-run] [path]` loads and runs), so the same strict-YAML
     # reader sees the same defect there (anthropics/claude-plugins-official#6885).
     commands_dir = root / ctx.claude_dir / "commands"
-    if commands_dir.is_dir():
-        targets.extend(readable_files(commands_dir.rglob("*.md")))
+    if os.path.isdir(commands_dir):
+        targets.extend(readable_files(config_walk(commands_dir, "*.md")))
 
     for path in targets:
         try:
-            text = path.read_text(encoding="utf-8-sig")
+            text = read_lenient(path, "utf-8-sig")
         except (OSError, UnicodeDecodeError):
             continue
         if not text.startswith("---"):
@@ -661,23 +790,23 @@ def check_orphan_references(ctx: AuditContext, report: Report) -> None:
     """
     root = ctx.root
     skills_dir = root / ctx.skills_dir
-    if not skills_dir.is_dir():
+    if not os.path.isdir(skills_dir):
         return
-    for skill_dir in sorted(skills_dir.iterdir()):
+    for skill_dir in sorted(dir_entries(skills_dir)):
         skill_md = skill_dir / "SKILL.md"
-        if not skill_dir.is_dir() or not skill_md.is_file():
+        if not os.path.isdir(skill_dir) or not os.path.isfile(skill_md):
             continue
-        ref_dirs = [d for d in (skill_dir / "references", skill_dir / "reference") if d.is_dir()]
-        top = [p for p in readable_files(skill_dir.glob("*.md"))
+        ref_dirs = [d for d in (skill_dir / "references", skill_dir / "reference") if os.path.isdir(d)]
+        top = [p for p in readable_files(dir_glob(skill_dir, "*.md"))
                if p.name != "SKILL.md"
                and not re.match(r"(?i)(readme|changelog|license|licence)\b", p.name)]
         for d in ref_dirs:
-            top += readable_files(d.glob("*.md"))
+            top += readable_files(dir_glob(d, "*.md"))
         if not top:
             continue
         top_parents = {skill_dir, *ref_dirs}
         try:
-            text = skill_md.read_text(encoding="utf-8")
+            text = read_lenient(skill_md)
         except (OSError, UnicodeDecodeError):
             continue
         linked = {(skill_md.parent / link).resolve() for link, _ in iter_relative_links(text)}
@@ -687,14 +816,14 @@ def check_orphan_references(ctx: AuditContext, report: Report) -> None:
             if not (router.resolve() in linked or router_rel in text or router.name in text):
                 continue
             try:
-                router_text = router.read_text(encoding="utf-8")
+                router_text = read_lenient(router)
             except (OSError, UnicodeDecodeError):
                 continue
             router_links = {(router.parent / link).resolve() for link, _ in iter_relative_links(router_text)}
             routers.append((router_text, router_links))
         candidates = list(dict.fromkeys(
             [p for p in top if p.parent == skill_dir]
-            + [p for d in ref_dirs for p in readable_files(d.rglob("*.md"))]))
+            + [p for d in ref_dirs for p in readable_files(config_walk(d, "*.md"))]))
         for ref in candidates:
             rel = ref.relative_to(skill_dir).as_posix()
             if ref.resolve() in linked or rel in text or ref.name in text:

@@ -128,8 +128,13 @@ def covered_upto(issues: list[dict]) -> str | None:
 
 
 def floor_version(baseline: str | None, covered: str | None) -> str | None:
-    candidates = [v for v in (baseline, covered) if v]
-    return max(candidates, key=vkey) if candidates else None
+    """The issues are the state; the evidence baseline only serves before the first issue.
+
+    This was the higher of the two: recording in evidence.json a measurement made on a Claude
+    Code newer than the last issue covers marked every release in between as already seen, and
+    their changelog sections were never read.
+    """
+    return covered or baseline
 
 
 def split_sections(text: str) -> dict[str, list[str]]:
@@ -444,6 +449,10 @@ def main(argv: list[str] | None = None) -> int:
         floor = floor_version(baseline, covered)
         source = (f"issues cover up to {covered}" if floor == covered and covered
                   else f"baseline: highest version tested in evidence.json, {baseline}")
+        if not (args.issues_json or args.repo):
+            # A local run without --repo reads no issue: the floor is the baseline even when
+            # issues cover later versions, and the body must not pass for the watch's own.
+            source += "; issues not read: pass --repo owner/name to start after the last issue"
 
     text = (args.changelog.read_text(encoding="utf-8") if args.changelog
             else fetch(CHANGELOG_URL).decode("utf-8"))
