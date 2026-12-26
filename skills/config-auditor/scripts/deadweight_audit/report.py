@@ -39,6 +39,13 @@ class Finding:
     severity: str
     message: str
     location: str = ""
+    # Not a field, so in no output: {file: what is wrong there} of a finding that covers several
+    # files. A comparison reads it, or a file that was fixed would pay for one that broke.
+    parts = None
+
+
+def printable(text: str) -> str:
+    return text.encode("utf-16", "surrogatepass").decode("utf-16", "replace")
 
 
 @dataclass
@@ -68,14 +75,15 @@ class Report:
     def checks_not_run(self) -> int:
         return len(self.not_run - self.ran)
 
-    def add(self, check: str, severity: str, message: str, location: str = "") -> None:
+    def add(self, check: str, severity: str, message: str, location: str = "",
+            parts: dict | None = None) -> None:
         # What cannot be printed is not kept: half of a surrogate pair, from `"\ud83d"` in a
         # JSON string or a frontmatter value, stopped the text report on UnicodeEncodeError.
         # The location too: a file whose NAME is not UTF-8 comes from the filesystem with a
         # lone surrogate in it, and the report stopped on the first finding that named it.
-        message, location = (t.encode("utf-16", "surrogatepass").decode("utf-16", "replace")
-                             for t in (message, location))
+        message, location = printable(message), printable(location)
         self.findings.append(Finding(check, severity, message, location))
+        self.findings[-1].parts = parts
 
     def has_errors(self) -> bool:
         return any(f.severity == "ERROR" for f in self.findings)

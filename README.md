@@ -154,6 +154,7 @@ or **none** — a repository with no Claude Code configuration, which gets no fi
 | what your account, plugins, mods and MCP servers add to every session, beyond the project | `deadweight --environment` (estimate from file sizes); `--measure` adds a measurement (four `claude -p` runs on Haiku, a few cents; runs the project's hooks, MCP servers and mods) — see below |
 | the counts in your status line | `deadweight --setup-statusline` from the project's root — Claude Code, Copilot CLI or both — then a new session |
 | to stop the configuration from getting worse | `audit.py --set-floor` once, `audit.py --check-floor` in CI — [The ratchet](#the-ratchet) gives both commands; `deadweight` takes neither option |
+| a pull request that may not add an error or a warning | `audit.py --root <head> --against <base>` in CI — [A pull request against its base](#a-pull-request-against-its-base) |
 | to turn it off in one project | `claude plugin disable deadweight --scope project`; if the status line was set up, also delete the `SessionStart` hook whose command ends in `statusline.py --measure` from the project's `.claude/settings.json`: the launcher finds the plugin in `installed_plugins.json` without reading which plugins are enabled, so the hook goes on measuring |
 
 ### Running the command
@@ -382,6 +383,7 @@ Every applied override prints itself on every run, so a doctrine is never rewrit
 PLUGIN=$(deadweight --where)                                                     # the plugin's root
 python3 "$PLUGIN/skills/config-auditor/scripts/audit.py" --root . --set-floor    # freeze today's counts
 python3 "$PLUGIN/skills/config-auditor/scripts/audit.py" --root . --check-floor  # fail if they rose
+python3 "$PLUGIN/skills/config-auditor/scripts/audit.py" --root . --require-floor  # and fail if nothing was compared
 ```
 
 `deadweight` takes neither option: the floor belongs to `audit.py`, run by its path. In a session,
@@ -397,14 +399,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - run: git clone --depth 1 --branch deadweight--v0.41.0 https://github.com/e-xode/deadweight "$RUNNER_TEMP/deadweight"
-      - run: python3 "$RUNNER_TEMP/deadweight/skills/config-auditor/scripts/audit.py" --root . --check-floor
+      - run: git clone --depth 1 --branch deadweight--v0.43.0 https://github.com/e-xode/deadweight "$RUNNER_TEMP/deadweight"
+      - run: python3 "$RUNNER_TEMP/deadweight/skills/config-auditor/scripts/audit.py" --root . --require-floor
 ```
 
 Keep that tag equal to the `plugin_version` recorded in `floor.json`. With an auditor whose logic
 differs from the one that set the floor, `--check-floor` compares nothing and says so in a
 `34-floor` warning: the floor then fails no job. An ERROR of the audit still does, as it does with
-the same auditor.
+the same auditor. `--require-floor` is the same comparison, and exits 3 instead when it compared nothing.
 
 A measurement with no floor is one people learn to ignore: the numbers move, nobody owns the
 direction, and a year later every step looked reasonable. The floor is the number the configuration
@@ -429,6 +431,96 @@ change may come from the list rather than from your repository). A change of log
 compare. A floor written before 0.38.0 records neither half: the first `--set-floor` with 0.38.0
 adds them. `floor.json` and the `--json` report carry `schema` and `plugin_version`;
 `audit.py --version` prints the plugin version and the auditor's fingerprint.
+
+### A pull request against its base
+
+A floor is a file of the repository: a pull request can raise it, add an exemption, or be judged by
+counts another version wrote. `--against` audits two trees with one auditor and compares them:
+
+```yaml
+# .github/workflows/deadweight-pr.yml
+on: pull_request
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with: { path: head, fetch-depth: 2 }
+      - run: git -C head worktree add --detach ../base HEAD^1      # the merge's first parent: the base
+      - run: git clone --depth 1 --branch deadweight--v0.43.0 https://github.com/e-xode/deadweight "$RUNNER_TEMP/deadweight"
+      - run: python3 "$RUNNER_TEMP/deadweight/skills/config-auditor/scripts/audit.py" --root head --against base
+```
+
+It fails on an ERROR or WARN the base does not have: more findings of one check in one file, or a
+warning that became an error. A finding fixed in another file does not pay for it. A finding that covers several files
+(`35-hooks-event`, `40-skill-not-loaded`) is compared for each of them. One that followed
+a renamed file is `moved`, not new. A finding whose text moves to a new file while the old file stays is
+new there: splitting a file fails on the findings it takes along. `.claude/audit.local.json`
+(exemptions, thresholds, profile) and `floor.json` are read on neither side, so a finding you exempt on
+purpose stays red here in the pull request that introduces it, and is silent from the next one on.
+
+**What is not compared.** `--against` reads the configuration at the root and, for a marketplace, the plugins kept
+in the repository; `--require-floor` reads the root only. `held` says nothing of the rest, and no message lists it:
+
+- a folder below the root: its `CLAUDE.md`, `AGENTS.md`, `.claude/`, `.mcp.json`, or a plugin or a marketplace in it,
+  with or without a manifest;
+- in a plugin, what is not in `skills/`, `agents/`, `commands/`, `hooks/hooks.json`, `.mcp.json` or a skills folder its
+  manifest names: hooks, servers or agents declared in `plugin.json`, monitors, `.lsp.json`, output styles, a
+  `SKILL.md` at its root, a `CLAUDE.md` when it is a marketplace's;
+- what a marketplace entry declares itself, a plugin it takes from another repository, and one whose folder is not there;
+- a folder linked into `.claude/rules/`, `.claude/agents/` or `.claude/commands/`;
+- a submodule that is not checked out, outside the root's own configuration;
+- the `.mcp.json` at the root of a marketplace that has no `CLAUDE.md` and no `.claude/` configuration;
+- after a change of layout (a project that becomes a plugin), what only the old layout read;
+- a link that leads out of the repository, beside configuration that does not: both sides may follow it to the same
+  file. When such links are all there is, the answer is `no-configuration`;
+- a base that is not the base, when it is outside git (`git archive`, a download). A copy of the change's own commit
+  answers `identical-trees` only when it has the same files, links and execute permissions, line endings aside. One
+  that lacks a file, lost the permissions (a zip may) or comes from a repository with a submodule is compared as any
+  base, and is `held`. Take the base from git;
+- outside git, a sub-folder whose links lead elsewhere in the repository: its limits are not known there, so the links
+  count as leading out. With no other configuration, the answer is `no-configuration`.
+
+Compare two clean checkouts: local files that git ignores, such as `.claude/settings.local.json`, are read too.
+A folder below the root is compared on its own: `audit.py --root head/packages/shop-ui --against base/packages/shop-ui`.
+With configuration in a git submodule, check it out on both sides: `submodules: true` for the first step,
+and `git -C base submodule update --init` after the second.
+
+| Exit code | `state` | Meaning |
+| --- | --- | --- |
+| 0 | `held` | compared, nothing new |
+| 1 | `regressed` | compared, something new or, with a floor, counts that rose |
+| 1 | `held` | `--require-floor` only: the counts did not rise, and the audit has an ERROR, which fails as in any run |
+| 2 | none | wrong command line, or `--root` does not exist: no report |
+| 3 | `not_compared` | nothing was compared; `reason` says why |
+
+With `--json`, the report of `--against` and `--require-floor` carries `comparison`: `against` (`tree` or `floor`),
+`state`, `reason`, `tree` (which one the reason is about, `base` or `head`) and `message`, which ends with what to do
+when nothing was compared; with `--against`, also `base` (its layout and counts), `plugins` (those of a marketplace that
+were read) and the lists `new`, `gone`, `moved` and `changed`.
+
+| `reason` | With | What happened |
+| --- | --- | --- |
+| `no-configuration` | both | nothing that the audit reads: a base from before the configuration, a change that deletes it (a README or the script of a hook left in `.claude/` is none), a plugin with no component left, a project or a plugin with nothing but links that lead out of the repository; with `--require-floor`, a marketplace, whose plugins each need their own floor |
+| `unreadable` | both | configuration of the root that is in the commit and not on disk (a submodule, a sparse checkout) or that this user may not read; a `marketplace.json` or a `plugin.json` at the root that is not valid JSON, or a catalogue whose `plugins` is not a list of entries with a `source` (with `--against`, the manifest of a listed plugin too: `--require-floor` does not read the plugins); or git does not answer in a checkout, so what is missing cannot be told |
+| `check-crashed`, `crashed` | both | a check, or the auditor itself, stopped: findings are missing |
+| `base-not-found`, `same-tree`, `nested-trees` | `--against` | an empty or wrong path, one directory given twice, or one tree inside the other |
+| `identical-trees` | `--against` | one commit checked out twice or, when one side is outside git, two directories with the same files, links and execute permissions, line endings aside |
+| `no-floor`, `floor-unreadable`, `floor-format` | the floor | there is no floor this version can read |
+| `other-auditor`, `other-vocabulary`, `other-layout` | the floor | the floor was set by another logic; the vocabulary changed and may explain the rise; or the layout is another one |
+
+The first pull request that adds a configuration, and one that removes it on purpose, exit 3: someone has to
+decide, the check cannot.
+
+**What a pull request can still do.** Edit the workflow that runs the check, or the auditor when it is
+taken from the pull request itself: pin the auditor as above and have changes to the workflow reviewed. Trade one
+defect for another of the same check in the same file, or add an item to a finding of one file that lists several: the count is
+equal, and the new text is printed under `changed`, with the old one, without failing. Let a finding grow: a `CLAUDE.md`
+already over its limit can go from 233 lines to 4,000 and is only `changed`. Remove a guard: a deny rule or a hook
+that is deleted, or `disableAllHooks`, is no finding, so nothing is listed. Replace a file that had a finding with a new
+file that has the same: `moved`. Delete part of the configuration: what is listed as `gone` is its findings, not what it did. Move a defect where the
+auditor does not look or grades lower: a path git ignores, a skill with its own `LICENSE` (read as vendored), or anything under "What is not compared".
+Change a setting a ceiling is computed from (`skillListingBudgetFraction`). NOTICEs are not compared.
 
 This repository runs its own ratchet in CI (`.github/workflows/audit.yml`): a repository that ships
 an auditor and does not run it on itself has the exact defect it exists to catch.
@@ -580,8 +672,10 @@ What a check reads, and what it leaves:
 - In a plugin, every skill folder that loads gets the per-skill checks; the checks that walk the
   skills one level deep (links, anchors, evals, scripts, hooks) read one directory, the first one
   `plugin.json` lists under `skills`, or `skills/`. `02-skills-dir` says so when skills load from
-  another one. A `SKILL.md` at the plugin root itself is not read by any check, and `02-skills-dir`
-  says so when Claude Code loads it. The `skills` list of a marketplace entry is not read.
+  another one. A `SKILL.md` at the plugin root itself is read by no check of a skill, and
+  `02-skills-dir` says so when Claude Code loads it; when it is the only skill,
+  `20-relative-links` and `50-security-hidden-unicode` do read it. A plugin that holds nothing
+  else the audit reads gives `no-configuration` in a comparison. The `skills` list of a marketplace entry is not read.
 
 ```bash
 python3 -m unittest discover -s tests    # labelled cases + the auditor's assumptions about itself

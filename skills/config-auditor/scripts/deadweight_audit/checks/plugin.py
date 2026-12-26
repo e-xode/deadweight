@@ -88,7 +88,9 @@ def check_documented_flags(ctx: AuditContext, report: Report) -> None:
         report.add("37-documented-flag", "ERROR",
                    f"`{flag}` is shown with audit.py in {len(live_mentions)} place(s) "
                    f"({', '.join(live_mentions[:4])}) but the script does not accept it. A reader "
-                   "copying that line gets an error, and nothing else fails.", str(root))
+                   "copying that line gets an error, and nothing else fails.", str(root),
+                   {root / x.rpartition(":")[0]: f"`{flag}` is shown with audit.py, which does not accept it"
+                    for x in live_mentions})
 
 
 def check_plugin_vars_in_project(ctx: AuditContext, report: Report) -> None:
@@ -217,7 +219,8 @@ def check_plugin_manifest(ctx: AuditContext, report: Report) -> None:
             report.add("44-plugin-path", "WARN",
                        f"plugin.json declares '{key}', which REPLACES the default {folder}/ "
                        f"directory: {len(stray)} file(s) there are not loaded ({stray[0].name}...).",
-                       str(manifest))
+                       str(manifest), {p: f"not loaded: plugin.json declares '{key}', which REPLACES the "
+                                          f"default {folder}/ directory" for p in stray})
     market = cp / "marketplace.json"
     if os.path.isfile(market) and data.get("version"):
         try:

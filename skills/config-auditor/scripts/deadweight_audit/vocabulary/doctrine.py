@@ -1,6 +1,6 @@
 """The doctrine check 46 compares against: this plugin's reference names and code terms, frozen.
 
-GENERATED on 2026-12-26 from skills/config-auditor/references/ by a maintainer script that is not part of this repository - do not edit by hand.
+GENERATED on 2026-12-27 from skills/config-auditor/references/ by a maintainer script that is not part of this repository - do not edit by hand.
 Frozen rather than read at run time: a reference page added to the plugin changed findings in
 consuming projects while the auditor's sha stayed the same. Regenerating it is a deliberate change
 of the auditor, and moves its sha.
@@ -28,7 +28,7 @@ DOCTRINE_REFERENCE_NAMES = frozenset({
     'skill-runtime-mechanisms.md',
 })
 
-# 1551 code terms (text between backticks, 2 to 60 characters; generic repository folders,
+# 1562 code terms (text between backticks, 2 to 60 characters; generic repository folders,
 # extension globs, credential env names and fragments between two code spans left out).
 DOCTRINE_CODE_TERMS = frozenset({
     '!~/…',
@@ -132,12 +132,14 @@ DOCTRINE_CODE_TERMS = frozenset({
     '---',
     '----',
     '--add-dir',
+    '--against',
     '--agent',
     '--agents',
     '--also',
     '--also descriptions,misplaced',
     '--append-system-prompt',
     '--bare',
+    '--check-floor',
     '--debug',
     '--fix',
     '--help',
@@ -149,6 +151,9 @@ DOCTRINE_CODE_TERMS = frozenset({
     '--output-format stream-json',
     '--permission-mode',
     '--plugin-dir',
+    '--require-floor',
+    '--root',
+    '--root <head> --against <base>',
     '--root ~/.claude',
     '--runtime',
     '--runtime <InstructionsLoaded log>',
@@ -448,6 +453,7 @@ DOCTRINE_CODE_TERMS = frozenset({
     ':-default',
     ':latest',
     '</rules>',
+    '<commit>',
     '<div>',
     '<hook> hook error',
     '<name>',
@@ -989,6 +995,8 @@ DOCTRINE_CODE_TERMS = frozenset({
     'commands/*.md',
     'commit',
     'compact',
+    'comparison.reason',
+    'comparison.state',
     'compatibility',
     'computer-use',
     'constructor',
@@ -1096,6 +1104,7 @@ DOCTRINE_CODE_TERMS = frozenset({
     'file_path',
     'files-not-utf8',
     'files_sent',
+    'floor.json',
     'foo',
     'force-for-plugin: true',
     'gcpAuthRefresh',
@@ -1104,8 +1113,10 @@ DOCTRINE_CODE_TERMS = frozenset({
     'git -C . push',
     'git -C . status',
     'git log -1 --format=%ar -- .claude/skills/<name>',
+    'git merge-base <target branch> HEAD',
     'git rm --cached CLAUDE.local.md',
     'git status',
+    'git worktree add --detach ../base <commit>',
     'git+URL@<commit>',
     'git+URL@ref',
     'github',

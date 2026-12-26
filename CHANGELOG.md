@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.43.0 — 2026-12-26
+
+**`audit.py` changed, in its logic: a floor set with 0.42.0 or earlier no longer compares.** `34-floor` says so; with `--check-floor` the floor fails no job until it is re-set (an ERROR of the audit still does): read both counts, run `audit.py --set-floor` once and commit `floor.json`. No check was added, removed or changed. What can change a count is `46-doctrine-copy` only, whose list of names now holds those of the new documentation (a NOTICE, which the floor does not count).
+
+### Added
+
+- **`--against BASE` compares two trees of one project**, such as a pull request's head and its base, with one auditor. It exits 1 on an ERROR or a WARN the base does not have, by check and by file; a finding that covers several files counts for each of them. It reads neither `.claude/audit.local.json` nor `floor.json`, on either side. The plugins a marketplace keeps in the repository are compared with its root. The README has a workflow.
+- **`--require-floor` is `--check-floor` that exits 3 when nothing was compared**: no floor, one set by another logic or for another layout, one in a newer format, a rise that a change of vocabulary may explain, or an audit that read nothing. A marketplace whose configuration is all in its plugins is in the last case: each plugin has its own floor.
+- **Exit code 3: nothing was compared.** Both options give it when there is no configuration, when the root's configuration is missing from the checkout or may not be read, when a `marketplace.json` or a `plugin.json` cannot be followed, when git does not answer in a checkout, and when a check or the auditor stops. `--against` also gives it for an empty or wrong path, the same directory or the same commit twice (outside git, two folders with the same files, links and execute permissions), and one tree inside the other. The message says what to do.
+- **`comparison` in the `--json` report** of these two options: `state` (`held`, `regressed`, `not_compared`), `reason`, `tree`, `message` and, with `--against`, the findings that are new, gone, moved or changed. `schema` stays 1.
+
+### Unchanged
+
+- `--check-floor` and a run without these options: same exit codes, same text, same JSON as 0.42.0, but for the version, the fingerprints and `46-doctrine-copy`.
+
+### Not done
+
+- `held` covers what was read, not all there is. Folders below the root, components declared in a manifest or a marketplace entry, plugins hosted elsewhere, folders linked into `.claude/rules/`, `.claude/agents/` or `.claude/commands/` and, beside other configuration, a link that leads out of the repository are not compared, and no message says so. The README has the list.
+- A defect replaced by another of the same check in the same file, and a finding that grows (a `CLAUDE.md` already too long), are printed under `changed` and do not fail. A deny rule or a hook that is removed is no finding, and is not listed. NOTICEs are not compared.
+- A finding whose text moves to a new file, the old file staying, is new there and fails.
+
+### Not measured
+
+- The whole test suite on Python 3.9. A job runs part of it there: it compiles the code, audits this repository against its floor and runs the tests of the comparisons. The rest of the suite runs on 3.11.
+
 ## 0.42.0 — 2026-12-26
 
 **`audit.py` changed, in its logic: a floor set with 0.41.0 or earlier no longer compares.** `34-floor` says so and the floor fails no job until it is re-set (an ERROR of the audit still does): read both counts, run `audit.py --set-floor` once and commit `floor.json`. This release adds no check. What can raise a count: a missing file named by `@path` is `01-claude-md-import` (WARN) again next to a `|`, a `[`, a quote and other marks, where 0.41.0 said nothing (not where the path is quoted, in backticks or in a fenced example, nor in a URL); a file written where Claude Code reads no import (an image, a link target, HTML, an unpaired `*`, a line that is code only by its indentation) is a `01-claude-md-import-syntax` NOTICE, which the floor does not count. What can lower one: two false ERRORs are gone (below), and a file Claude Code does not load leaves the always-loaded budget.

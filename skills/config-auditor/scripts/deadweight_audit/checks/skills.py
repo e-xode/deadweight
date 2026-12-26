@@ -74,7 +74,7 @@ def check_unloadable_skills(ctx: AuditContext, report: Report) -> None:
            f"move them under {where}." if signs else
            "Nothing here says the repository targets Claude Code; if it does, move them "
            "under `skills/` and it loads as a plugin, manifest or not."),
-        str(root),
+        str(root), {d / "SKILL.md": "a skill at the repository root loads nowhere as it stands" for d in found},
     )
 
 
