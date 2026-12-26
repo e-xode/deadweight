@@ -10,13 +10,12 @@ name: audit
 # silently move the bar: --check-floor refuses to compare across two instruments
 # and says so, and the floor has to be re-set on purpose.
 
-# It also runs on `release-candidate*`: a release is pushed there first, and main and
-# the tag move only once every workflow is green on that commit. Pushing main is
-# publishing - the marketplace serves main - so a check that runs after it is a report.
+# It runs on every pull request: main is what the marketplace serves, and only a pull request
+# whose checks are green can reach it.
 
 on:
   push:
-    branches: [main, "release-candidate*"]
+    branches: [main]
   pull_request:
 
 jobs:
@@ -38,3 +37,17 @@ jobs:
       - name: Report as JSON
         if: always()
         run: python3 skills/config-auditor/scripts/audit.py --root . --json
+
+  # A merge into main is a release: the marketplace serves main. What a release needs is checked on
+  # the pull request, before it. HEAD is the merge of the branch into its base, HEAD^1 that base.
+  release-check:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Version, changelog, floor and test count
+        run: python3 .github/scripts/release_check.py HEAD^1

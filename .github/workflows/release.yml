@@ -53,6 +53,18 @@ jobs:
     permissions: { contents: write }
     steps:
       - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }
+      - name: The tagged commit is on main and carries the tagged version
+        run: |
+          set -euo pipefail
+          v="${GITHUB_REF_NAME##*--v}"
+          commit=$(git rev-list -n1 "$GITHUB_REF_NAME")
+          git fetch -q origin main
+          git merge-base --is-ancestor "$commit" origin/main || {
+            echo "::error::$GITHUB_REF_NAME points to a commit that is not on main"; exit 1; }
+          declared=$(git show "$commit:.claude-plugin/plugin.json" | python3 -c "import json,sys;print(json.load(sys.stdin)['version'])")
+          [ "$declared" = "$v" ] || {
+            echo "::error::$GITHUB_REF_NAME points to a commit that declares $declared"; exit 1; }
       - name: Cut the GitHub Release from the CHANGELOG section
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
