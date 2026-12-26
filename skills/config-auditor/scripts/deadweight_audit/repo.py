@@ -265,7 +265,7 @@ def walk_imports(path: Path) -> list[ImportSite]:
             for token in import_tokens(text):
                 target = f.parent / token.ref
                 sites.append(ImportSite(f, token, target, hop))
-                if token.stop or token.ref.startswith(("~/", "/")):
+                if not token.loads or token.ref.startswith(("~/", "/")):
                     continue
                 real = os.path.realpath(target)
                 if real in seen or not os.path.isfile(target):
@@ -284,7 +284,7 @@ def expand_imports(path: Path) -> list[Path]:
     seen = {os.path.realpath(path)}
     found: list[Path] = []
     for site in walk_imports(path):
-        if site.token.stop or site.token.ref.startswith(("~/", "/")):
+        if not site.token.loads or site.token.ref.startswith(("~/", "/")):
             continue
         real = os.path.realpath(site.target)
         if real not in seen and os.path.isfile(site.target):

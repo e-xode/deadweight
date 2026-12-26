@@ -423,10 +423,10 @@ class ImportFormsOnWindows(unittest.TestCase):
             if probes.creatable(target, windows=True):
                 continue
             with self.subTest(form=label):
-                self.assertFalse(loaded, "recorded as not loaded on 2.1.302")
+                self.assertFalse(loaded, "the file named with the colon is not what loads")
                 (token,) = import_tokens(text)
-                self.assertEqual((token.ref, token.stop_after), ("docs/colonfile.md", ":"))
-                self.assertEqual(memory_imports(text), [])
+                self.assertEqual((token.ref, token.stop_after), ("docs/colonfile.md", ""))
+                self.assertEqual(memory_imports(text), ["docs/colonfile.md"])
 
 
 class Safety(unittest.TestCase):

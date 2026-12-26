@@ -440,23 +440,23 @@ def probe_skill_hooks_empty(ctx: Context) -> Verdict:
 
 # The `@path` forms of 01-claude-md-import-syntax: (label, text written in CLAUDE.md, the file
 # whose InstructionsLoaded event means "imported"). Each target is its own file under docs/,
-# so one event names one form. `True`/`False` is what 2.1.302 did (evidence.json).
+# so one event names one form. `True`/`False` is what 2.1.358 did (evidence.json).
 IMPORT_FORMS: tuple[tuple[str, str, str, bool], ...] = (
     ("space after", "See @docs/space.md for the shop.", "docs/space.md", True),
     ("end of line", "Line end: @docs/eol.md", "docs/eol.md", True),
-    ("colon after", "Colon: @docs/colon.md: then text.", "docs/colon.md", False),
+    ("colon after", "Colon: @docs/colon.md: then text.", "docs/colon.md", True),
     ("colon after, file named with the colon", "Named colon: @docs/colonfile.md: then text.",
      "docs/colonfile.md:", False),
-    ("comma after", "Comma: @docs/comma.md, then text.", "docs/comma.md", False),
+    ("comma after", "Comma: @docs/comma.md, then text.", "docs/comma.md", True),
     ("comma after, file named with the comma", "Named comma: @docs/commafile.md, then text.",
      "docs/commafile.md,", False),
-    ("period after", "Period: @docs/period.md. Then text.", "docs/period.md", False),
+    ("period after", "Period: @docs/period.md. Then text.", "docs/period.md", True),
     ("double quote after", 'Quote after: @docs/dqafter.md" then text.', "docs/dqafter.md", False),
-    ("semicolon after", "Semicolon: @docs/semi.md; then text.", "docs/semi.md", False),
-    ("exclamation after", "Bang: @docs/bang.md! Then text.", "docs/bang.md", False),
-    ("question mark after", "Question: @docs/quest.md? Then text.", "docs/quest.md", False),
+    ("semicolon after", "Semicolon: @docs/semi.md; then text.", "docs/semi.md", True),
+    ("exclamation after", "Bang: @docs/bang.md! Then text.", "docs/bang.md", True),
+    ("question mark after", "Question: @docs/quest.md? Then text.", "docs/quest.md", True),
     ("closing parenthesis after", "Paren after: @docs/pafter.md) then text.", "docs/pafter.md",
-     False),
+     True),
     ("opening parenthesis before", "Paren before: (@docs/pbefore.md then text.",
      "docs/pbefore.md", False),
     ("double quote before", 'Quote before: "@docs/dqbefore.md then text.', "docs/dqbefore.md",
@@ -477,6 +477,14 @@ IMPORT_FORMS: tuple[tuple[str, str, str, bool], ...] = (
     ("trailing slash on a folder", "Folder: @docs/folder/ then text.", "docs/folder/inner.md",
      False),
     ("no extension", "No extension: @docs/NOTES then text.", "docs/NOTES", True),
+    ("period after a .txt file", "Txt: @docs/period.txt. Then text.", "docs/period.txt", False),
+    ("a .mdc file", "Mdc: @docs/rules.mdc then text.", "docs/rules.mdc", False),
+    ("a run of closing punctuation", "Run: @docs/run.md). Then text.", "docs/run.md", True),
+    ("section anchor after", "Anchor: @docs/anchor.md#refunds then text.", "docs/anchor.md", True),
+    ("pipe after", "Pipe: @docs/pipe.md| then text.", "docs/pipe.md", False),
+    ("bold around", "**Bold: @docs/bold.md:** then text.", "docs/bold.md", True),
+    ("square bracket before", "Bracket: [@docs/bracket.md] then text.", "docs/bracket.md", False),
+    ("markdown link", "Link: [@docs/linked.md](https://shop.example) then text.", "docs/linked.md", True),
     ("end of file, no newline", "Last: @docs/eof.md", "docs/eof.md", True),
 )
 # Windows refuses these characters in a file name, and a name ending with a period or a space

@@ -1,5 +1,41 @@
 # Changelog
 
+## 0.41.0 — 2026-12-26
+
+**`audit.py` changed, in its logic: a floor set with 0.40.0 or earlier no longer compares.** `34-floor` says so and the floor fails no job until it is re-set (an ERROR of the audit still does): read both counts, run `audit.py --set-floor` once and commit `floor.json`. This release adds no check. It reads the `@path` imports of a memory file as Claude Code 2.1.358 does (issue #42). What can raise a count: a missing file imported by a `.md` path with closing punctuation behind it is now `01-claude-md-import` (WARN), where the import was taken for stopped and nothing was said; a `[`, a `|` or another such mark next to a path, and a kind of file Claude Code never imports, are now `01-claude-md-import-syntax` (NOTICE, not counted by the floor); an `AGENTS.md` that `CLAUDE.md` only names in one of those spellings (`[@AGENTS.md]`) is now `01-agents-md-unread` (WARN); the always-loaded budget counts the `.md` files that punctuation used to leave out, so `17-always-loaded-budget` can rise. What can lower one: the NOTICE on a `.md` path followed by punctuation is gone, a false `01-agents-md-unread` on `See @AGENTS.md.` goes with it, a missing file named next to such a mark (`[@docs/gone.md]`) is no longer the `01-claude-md-import` WARN, since Claude Code reads no import there; and `.mdc`, `.markdown`, images and similar files leave the budget.
+
+### Fixed
+
+- **A full stop or a comma after the path of a `.md` file no longer stops the import.** Claude Code changed it in 2.1.339 ("Fixed `CLAUDE.md` imports of Markdown files not loading when a comma or period follows"). Measured on 2.1.358, `:` `;` `!` `?` `)` `]` `}` load too, any run of them, a trailing `/` and a `#section`. Behind `.txt`, `.json`, `.yaml`, a name with no extension and every other file the first such mark still stops it, and the finding is still given.
+- **A file Claude Code never imports is said.** `.markdown`, `.mdc`, `.mdx`, `.jsonc`, `.json5`, `.tsv`, `.ipynb`, `.example`, `.dist`, images (`.png`, `.jpg`, `.svg`...), PDF and Office documents, archives and a few others do not load even with nothing behind the path: a NOTICE, and the file leaves the budget. For a text file it says to rename it to `.md`; for an image, a PDF, an Office document or an archive, to write what it says in a `.md` file. A missing one is still the WARN of before.
+- **More neighbours stop an import than were reported.** Before the `@`, only a space or a line start was seen to load it: `[`, `|`, `:`, `]` and the typographic quotes now stop it, as they do in Claude Code. `**bold**`, `*italic*`, `<tag>`, `> quote` and `[text](url)` around a path, a `_` closing a sentence (`_See @a.md._`), a byte order mark before the first import and a backslash ending its line are read as loading. After a path, `|`, `>` and punctuation followed by a letter (`.md,x`) stop it.
+
+### Changed
+
+- The message of `01-claude-md-import-syntax` names the measurement it comes from (2.1.358).
+- `evidence.json` records the measurement and keeps the one of 2.1.302 as history; `probes/run_probes.py` replays 33 spellings (it was 25); `claude-md-anatomy.md` and `audit-checklist.md` follow.
+
+### Measured
+
+- Claude Code 2.1.358, Linux, `claude -p` with an `InstructionsLoaded` hook: 437 spellings, then a byte order mark, six emphasis forms and 74 extensions, each run twice, plus the replay probe, run twice.
+- An independent review of the candidate, in three passes, the last limited to the corrections of the second (2026-12-26): 15 findings, corrected or listed below under "Not done". Some were defects the candidate had introduced and that never shipped, among them an import behind a byte order mark read as stopped. The corrections of the third pass were not reviewed again.
+- Corpus: 795 cases (28 more), 0 regression; the 24 cases tagged for this release and marked to fail on 0.40.0 do. Public tests: 392, 8 skipped, on Python 3.14 and 3.11.
+- Against 0.40.0 on 24 private repositories, read only: no finding gone or come.
+
+### Not measured
+
+- Claude Code versions between 2.1.337 and 2.1.358, other systems than Linux, `@~/` and absolute paths.
+- Which marks Markdown swallows around a path, beyond the pairs listed: an unpaired `*` on either side and an unpaired `>` before the `@` are read as loading, though they do not load.
+- Extensions nobody tried: they are read as loading.
+
+### Not done
+
+- A path with a `_` directly against it (`_@a.md_`, `__@a.md__`, `_See @a.md_`) is not seen as an import, as before; the first two were measured as loading.
+- A `CLAUDE.md` saved as UTF-16 loads its text but none of its imports: nothing says it.
+- An import right under a tag such as `<rules>`, or inside an HTML comment, is not loaded by Claude Code; it is still counted, and a missing target still reported.
+- A file at the root whose name starts with an accented letter never loads; it is read as an import.
+- A fifth hop is not loaded by Claude Code and not reported.
+
 ## 0.40.0 — 2026-12-24
 
 **`audit.py` changed, in its logic: a floor set with 0.39.0 or earlier no longer compares.** `34-floor` says so and the floor fails no job until it is re-set (an ERROR of the audit still does): read both counts, run `audit.py --set-floor` once and commit `floor.json`. This release adds no check. It repairs the ones that stopped on a file they did not expect, and removes alarms that were false. What can **raise** a count: an ERROR `42-permissions-rule` for `allow`, `ask` or `deny` written as anything but a list, `null` included, and for `permissions` that is not an object; a WARN `02-skill-md-exists` for a plugin skill kept under a category folder, which 0.39.0 audited as if it loaded; an ERROR `07-skill-broken-link`, or `20-relative-links` in a page of `.claude/`, for a dead link that follows an odd `"` or sits in a reference definition (`[label]: ./path`); every finding of a check that used to stop on a wrong type, on an unreadable `[...]` in a rule's `paths:` or on a file that is not UTF-8, and of the checks that passed over such a file without a word; the findings of a settings file or a `.mcp.json` that is not UTF-8, which was called invalid and left unread; the findings of the plugin skills nothing read (those of `skills/` when `plugin.json` lists another directory, those of every listed directory after the first, those under the root listed as `"./"` in a plugin with no `skills/`); an ERROR `06-skill-duplicate-name` for one name in two directories a plugin loads from, and the same finding (a NOTICE in a project) for a folder with no `name` that another skill's `name` already takes; what sits behind a quoted frontmatter key (a dead glob under `"paths":`, an unknown tool under `"tools":`, the hooks under `"hooks":`); a WARN `28-skill-anchors` for a dead path under a route folder (`app/(shop)/gone.ts`); a budget finding once the first line of a command with no `description` is counted; a WARN `50-security-mcp-unpinned` for an unpinned package named after `--env-file`, after `-p`, or second in `--with a,b`; an ERROR `34-floor` for a floor whose counts are not numbers. What can **lower** one: the false alarms listed under Fixed; the ERROR on an empty settings file; what 0.39.0 reported inside a plugin skill that does not load.

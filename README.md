@@ -397,7 +397,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - run: git clone --depth 1 --branch deadweight--v0.40.0 https://github.com/e-xode/deadweight "$RUNNER_TEMP/deadweight"
+      - run: git clone --depth 1 --branch deadweight--v0.41.0 https://github.com/e-xode/deadweight "$RUNNER_TEMP/deadweight"
       - run: python3 "$RUNNER_TEMP/deadweight/skills/config-auditor/scripts/audit.py" --root . --check-floor
 ```
 

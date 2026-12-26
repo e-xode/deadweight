@@ -98,22 +98,33 @@ and "How CLAUDE.md files load"). All files are concatenated, none overrides anot
 - "Without the backslashes, the path ends at the first space"; "A path wrapped in quotes isn't
   imported at all".
 
-**Tested, not documented** — the memory page states the space, quote and code-span rules above, not these (2.1.302,
-Linux, one `claude -p` run with an `InstructionsLoaded` hook; `evidence.json`,
+**Tested, not documented** — the memory page states the space, quote and code-span rules above, not these (2.1.358,
+Linux, `claude -p` with an `InstructionsLoaded` hook, each form run twice; `evidence.json`,
 `01-claude-md-import-syntax`, replayed by `probes/run_probes.py`):
 
-- Loaded: `@docs/x.md` followed by a space, a line end or the end of the file; `@./docs/x.md`;
-  `@docs/x.md/` (as `docs/x.md`); `@docs/NOTES` with no extension.
-- **Not loaded**, with the file present: `:`, `,`, `.`, `"`, `;`, `!`, `?` or `)` right after the
-  path — `@docs/b.md:` and `@docs/c.md,` import nothing, and neither does a file literally named
-  `docs/b.md:`; `(`, `"`, `'`, a lone backtick or a letter right before the `@` — in
-  `(@docs/x.md)` either parenthesis alone stops it. A file named with the character was probed
-  for `:` and `,` only. Whether Claude Code warns about such a token was not observed: the
-  probe is one non-interactive run and records loads only.
+- **After the path, behind a `.md` file** (any case): `.` `,` `:` `;` `!` `?` `)` `]` `}` and any
+  run of them load, as do a trailing `/` and a `#section`. A quote, a backtick, `*` `|` `>` `<` `[`
+  `(` `-` `_` `~`, or punctuation followed by a letter (`.md,x`) stop the import.
+- **After the path, behind any other file** (`.txt`, `.json`, `.yaml`, `.py`, `.toml`, a name with
+  no extension...): the first such character stops it, a `.` or a `,` included.
+- **Before the `@`**: only a space or a line start was seen to load, except where Markdown takes the
+  character: `**bold**`, `*italic*`, `_italic_`, `<tag>`, `> quote` and `[text](url)` load, as does a path
+  behind a byte order mark or before a backslash ending its line (the auditor does not see a path with
+  a `_` directly against it, as in `_@docs/x.md_`); `(@docs/x.md)`,
+  `"@docs/x.md"`, `[@docs/x.md]` and a tight table cell `|@docs/x.md|` do not.
+- **Never loaded**, even with nothing behind: `.markdown`, `.mdc`, `.mdx`, `.mkd`, `.jsonc`,
+  `.json5`, `.tsv`, `.ipynb`, `.prisma`, `.tf`, `.http`, `.template`, `.sample`, `.example`,
+  `.dist`, `.qmd`, `.textile`, `.pdf`, `.png`, `.svg`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.ico`, `.bmp`,
+  `.docx`, `.xlsx`, `.pptx`, `.zip`, `.gz`, `.exe`, `.bin`, `.mp3`, `.mp4`, `.woff`. Claude Code seems to
+  import a list of kinds and no other: rename a text file to `.md`, and write what an image or a
+  document says in a `.md` file.
+- A file literally named `a.md.` is not what `@a.md.` loads.
+- **Older versions**: until 2.1.338 a `.` or a `,` stopped a `.md` import too (measured on 2.1.302;
+  changelog 2.1.339). The auditor judges by the current behaviour.
 - A chain of six imports loaded four files: the four-hop limit holds, and a file at hop 4 loads
   without its own imports. `@docs/x.md` inside `docs/a.md` looked for `docs/docs/x.md` only.
-- Not probed: other neighbours (`*`, `[`, `]`, `>`, `|`, `-`), `@~/`, absolute paths. The auditor
-  keeps reading those as imports, and does not read an `@path` with no extension.
+- Not measured: `@~/`, absolute paths, other systems. The auditor does not read an `@path` with no
+  extension, and reads an unpaired `*` next to a path, or `>` before it, as loading.
 - **Check a fix** [doc]: an `InstructionsLoaded` hook fires for imported files too — "with
   `load_reason` set to `include` as for any other imported file"
   ([hooks § InstructionsLoaded](https://code.claude.com/docs/en/hooks#instructionsloaded)); the

@@ -87,19 +87,33 @@ def indented_code_spans(text: str) -> list[tuple[int, int]]:
 # unfollowed (audit externe 3, g7-02).
 IMPORT_RE = re.compile(r"(?<![\w./@-])@((?:~/|\.{0,2}/)?(?:[\w./@-]|\\ )+\.[A-Za-z0-9]+)\b")
 
-# The characters that, right next to an `@path` token, make Claude Code skip the import:
-# measured on 2.1.302 (evidence.json, 01-claude-md-import-syntax: one `claude -p` run, one
-# InstructionsLoaded event per file loaded). Not loaded: `@docs/colon.md:`, `,`, `.`, `"`,
-# `;`, `!`, `?` and `)` after the path - and, for `:` and `,`, the two probed with a file named
-# with that character, not even that file, so the character is not read as part of the path; `(`, `"`, `'` and a lone backtick before
-# the `@`. Loaded: a space, a line end or the end of the file after the path, `@./`, and a
-# trailing `/` after a file name. "A path wrapped in quotes isn't imported at all" (memory).
-# Any other neighbour (`*`, `[`, `]`, `>`, `|`, `-`...) was NOT probed and keeps the rule of
-# 0.26.0 - read as an import. `@path` with no extension loads (measured, as `@README` in the
-# memory page) and is still not read here: a bare `@name` is also a package scope or a
-# mention, and nothing tells them apart.
-IMPORT_STOP_BEFORE = "(\"'`"
-IMPORT_STOP_AFTER = ":,.\";!?)"
+# What makes Claude Code skip an `@path` import, measured on 2.1.358 (evidence.json,
+# 01-claude-md-import-syntax: InstructionsLoaded events, each form run twice).
+# After the path: behind a `.md` file (any case) closing punctuation loads - `.` `,` `:` `;` `!`
+# `?` `)` `]` `}`, any run of them, a trailing `/` and a `#section` - and anything else stops it;
+# behind every other file the first character stops it, a `.` or a `,` included. Until 2.1.338 a
+# `.` or `,` stopped a `.md` import too (2.1.302; changelog 2.1.339: "Fixed CLAUDE.md imports of
+# Markdown files not loading when a comma or period follows"). A file literally named with the
+# punctuation is not what loads. Before the `@`: nothing but a space or the start of a line was
+# seen to load it, so every other character stops it - except where Markdown consumes it, which
+# was measured for `**bold**`, `*italic*`, `<tag>`, `> quote` and `[text](url)`: a `*`, a `>` and
+# the `[` of a link are read as loading, though an unpaired one does not.
+# `@path` with no extension loads (measured, as `@README` in the memory page) and is still not
+# read here: a bare `@name` is also a package scope or a mention, and nothing tells them apart.
+IMPORT_CLOSING = ".,;:!?)]}"
+# Markdown that ends the run after a path: the `*` or `_` of an emphasis, the `](` of a link, a
+# tag, an escaped punctuation mark, a backslash that breaks the line (not one before a space).
+_IMPORT_TAIL_END = re.compile(r"\*|_(?!\w)|\]\(|\]\[|<(?=[A-Za-z/!])|\\(?=\n|\Z|[^\w\s])")
+_LINK_TEXT = re.compile(r"[^\]\n]*\][(\[]")
+# Extensions whose files Claude Code did not import even with nothing behind the path (2.1.358).
+# It seems to import a list of kinds and no other; the auditor holds the ones measured not to load,
+# so that an extension nobody tried is read as loading rather than reported by mistake.
+# The media ones hold no instructions that a rename to `.md` would load.
+IMPORT_NEVER_EXTENSIONS = frozenset(
+    "markdown mdc mdx mkd jsonc json5 tsv ipynb prisma tf http template sample example dist "
+    "pdf png svg qmd textile jpg jpeg gif webp ico bmp docx xlsx pptx zip gz exe bin mp3 mp4 woff xyz".split())
+IMPORT_MEDIA_EXTENSIONS = frozenset(
+    "pdf png svg jpg jpeg gif webp ico bmp docx xlsx pptx zip gz exe bin mp3 mp4 woff".split())
 
 
 # What a file an author imports is usually called. A token whose target is missing is a
@@ -137,41 +151,89 @@ def import_reads_as_file(ref: str) -> bool:
     return known
 
 
+def _stop_before(body: str, start: int) -> str:
+    """The character before the `@` at `start` that stops the import, or ""."""
+    before = body[start - 1] if start else ""
+    if not before or before.isspace() or before in "*>" or (before == "[" and _LINK_TEXT.match(body, start)):
+        return ""
+    if before == "\ufeff" and start == 1:
+        return ""                        # a byte order mark: Claude Code reads past it
+    return before
+
+
+def _run_ends(body: str, at: int) -> bool:
+    """True when nothing from `at` on belongs to the run of characters stuck to a path."""
+    return at >= len(body) or body[at].isspace() or body[at] == "#" or bool(_IMPORT_TAIL_END.match(body, at))
+
+
+def _stop_after(ref: str, body: str, end: int) -> str:
+    """What follows the path ending at `end` and stops the import, or "".
+
+    Behind a `.md` file: the closing punctuation met, then the character that is none of it.
+    Behind anything else: the first character. The reading stops there: a whole sentence of a
+    language written without spaces is not quoted back, and a long line is not read over again.
+    """
+    if _run_ends(body, end) or (body[end] == "/" and _run_ends(body, end + 1)):
+        return ""
+    at = end
+    if ref.lower().endswith(".md"):
+        while body[at] in IMPORT_CLOSING:
+            at += 1
+            if _run_ends(body, at):
+                return ""
+    # A `/` alone loads: what stops it is the `/` and what follows.
+    return body[end:at + 2] if body[at] == "/" and not _run_ends(body, at + 1) else body[end:at + 1]
+
+
+def _never_loads(ref: str) -> str:
+    """The extension of `ref` when Claude Code imports no file of that kind, or ""."""
+    name = ref.rsplit("/", 1)[-1]
+    if "." not in name[1:]:
+        return ""                        # no extension, or a bare dotfile such as `.mdc`: loads
+    ext = name.rsplit(".", 1)[1]
+    return ext if ext.lower() in IMPORT_NEVER_EXTENSIONS else ""
+
+
 @dataclass(frozen=True)
 class ImportToken:
     ref: str                 # the path, an escaped space unescaped
     line: int                # 1-based, in the text given
     spelled: str             # the token as written, with the characters that stop it
     stop_before: str = ""    # the measured character before the `@` that stops the import
-    stop_after: str = ""     # the measured character after the path that stops it
+    stop_after: str = ""     # the measured text after the path that stops it
+    never: str = ""          # the extension, when Claude Code imports no file of that kind
+    renamed: str = ""        # with `never`: what would still stop the path once it ended in `.md`
 
     @property
     def stop(self) -> str:
-        """"" when Claude Code reads the token as an import, else the character that stops it."""
+        """"" when Claude Code reads the token as an import, else what stops it."""
         return self.stop_after or self.stop_before
+
+    @property
+    def loads(self) -> bool:
+        return not (self.stop or self.never)
 
 
 def import_tokens(text: str) -> list[ImportToken]:
     """Every `@path` token of a memory file outside code, and whether Claude Code imports it.
 
-    The one place that decides what an import is: memory_imports() keeps the tokens with no
-    `stop`, and 01-claude-md-import-syntax reports the others. "Import parsing skips Markdown
-    code spans and fenced code blocks" (memory): a `` `@AGENTS.md` `` names the file, it does
-    not import it. Indented code blocks are skipped too (see strip_code_fences).
+    The one place that decides what an import is: memory_imports() keeps the tokens that load,
+    and 01-claude-md-import-syntax reports the others. "Import parsing skips Markdown code spans
+    and fenced code blocks" (memory): a `` `@AGENTS.md` `` names the file, it does not import it.
+    Indented code blocks are skipped too (see strip_code_fences).
     """
     body = strip_code_fences(text, indented=True)
     out = []
     for m in IMPORT_RE.finditer(body):
-        before = body[m.start() - 1] if m.start() else ""
-        after = body[m.end()] if m.end() < len(body) else ""
-        pre = before if before and before in IMPORT_STOP_BEFORE else ""
-        post = after if after and after in IMPORT_STOP_AFTER else ""
+        ref = m.group(1).replace("\\ ", " ")
+        pre = _stop_before(body, m.start())
+        post = _stop_after(ref, body, m.end())
         # The line is counted in the text given, not in `body`: blanking a code block turns its
         # line ends into spaces too (same length, so the offsets agree), and an import after a
         # five-line block was reported 5 lines too high (external audit of 0.27.0, A-00).
-        out.append(ImportToken(m.group(1).replace("\\ ", " "),
-                               text.count("\n", 0, m.start()) + 1,
-                               pre + m.group(0) + post, pre, post))
+        never = _never_loads(ref)
+        out.append(ImportToken(ref, text.count("\n", 0, m.start()) + 1, pre + m.group(0) + post, pre, post,
+                               never, _stop_after("x.md", body, m.end()) if never else ""))
     return out
 
 
@@ -180,7 +242,7 @@ def memory_imports(text: str) -> list[str]:
 
     An escaped space is returned unescaped, as the path on disk.
     """
-    return [t.ref for t in import_tokens(text) if not t.stop]
+    return [t.ref for t in import_tokens(text) if t.loads]
 
 
 FENCE_RE = re.compile(r"^ {0,3}(?:[ \t]*)(`{3,}|~{3,})(.*)$")

@@ -8,7 +8,7 @@ from pathlib import Path
 from ..identity import instrument_source
 from ..context import AuditContext
 from ..parsing.frontmatter import frontmatter_keys, parse_frontmatter
-from ..parsing.markdown import FENCE_RE, fenced_spans, import_reads_as_file, in_spans
+from ..parsing.markdown import FENCE_RE, IMPORT_MEDIA_EXTENSIONS, fenced_spans, import_reads_as_file, in_spans
 from ..parsing.shapes import as_dict, as_list, load_json, read_lenient
 from ..repo import claude_md_path, config_walk, dir_glob, dir_rglob, git_ignored, readable_files, walk_imports
 from ..report import Report
@@ -299,6 +299,23 @@ def _check_imports(root: Path, md: Path, ign, report: Report) -> None:
         by = parent.get(os.path.realpath(site.importer))
         via = f" ({label(site.importer)} is imported by {label(by)})" if by is not None else ""
         where = f"{label(site.importer)}{via}, line {token.line},"
+        if token.never and os.path.isfile(site.target):
+            # Before what stops it: a space after the path would not make this file load.
+            # A space after the path, never "remove": `renamed` may end on the next word's first letter.
+            left = [f"remove the '{token.stop_before}' before the @" if token.stop_before else "",
+                    "write a space after the path" if token.renamed else ""]
+            also = " and ".join(s for s in left if s)
+            if token.never.lower() in IMPORT_MEDIA_EXTENSIONS:
+                advice = ("To have Claude read what it says, write that in a '.md' file; to only name it, put "
+                          "it in backticks")
+            else:
+                advice = (f"To load it, rename it to '.md'{f' and {also}' if also else ''}; to only name "
+                          "it, put it in backticks")
+            report.add("01-claude-md-import-syntax", "NOTICE",
+                       f"{where} writes '{token.spelled}': '{label(site.target)}' exists, but Claude Code "
+                       f"does not import a '.{token.never}' file (measured on 2.1.358). {advice}.",
+                       str(site.importer))
+            continue
         if token.stop:
             # Claude Code reads no import here (evidence.json, 01-claude-md-import-syntax).
             # Reported only when the file it names exists: then the author meant to load it.
@@ -312,7 +329,7 @@ def _check_imports(root: Path, md: Path, ign, report: Report) -> None:
                            f"{where} writes '{token.spelled}': '{label(site.target)}' exists, but "
                            f"Claude Code does not import it - {stops} {'stop' if len(sides) > 1 else 'stops'} "
                            "the import (measured "
-                           f"on 2.1.302, one probe run). To load the file, write a space {' and '.join(sides)}; "
+                           f"on 2.1.358). To load the file, write a space {' and '.join(sides)}; "
                            "to only name it, put it in backticks.", str(site.importer))
             continue
         if os.path.isfile(site.target):

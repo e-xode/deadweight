@@ -74,7 +74,7 @@
    ]
   },
   {
-   "id": "17-import-colon-and-comma-not-counted",
+   "id": "17-import-colon-and-comma-counted",
    "files": {
     "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n\nSee @docs/b.md: the checkout rules, and @docs/c.md, the refund rules.\n",
     ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
@@ -86,23 +86,12 @@
     [
      "17-always-loaded-budget",
      "NOTICE",
-     0
-    ],
-    [
-     "17-always-loaded-budget",
-     "INFO",
      1
     ],
     [
      "01-claude-md-import-syntax",
      "NOTICE",
-     2
-    ]
-   ],
-   "forbidden_messages": [
-    [
-     "17-always-loaded-budget",
-     "docs/[bc]\\.md"
+     0
     ]
    ]
   },
