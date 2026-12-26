@@ -97,3 +97,7 @@ def is_known_tool(entry: str) -> bool:
     if name == "*" or name.startswith("mcp__"):
         return True
     return name.split("(", 1)[0].strip() in KNOWN_TOOLS
+
+# Named by the changelog for hooks and absent from tools-reference, so not in KNOWN_TOOLS: "use a
+# `PreToolUse` hook on `StructuredOutput`" (2.1.354). Not measured.
+HOOK_ONLY_TOOLS = {"StructuredOutput"}

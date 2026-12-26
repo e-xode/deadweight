@@ -2,6 +2,129 @@
  "_note": "Labelled cases for the auditor: a fictional repository, and the findings it must produce. Every case was checked by hand - the expected counts are what the configuration IS, not what the auditor happened to say; most come from a false positive found on real repositories, which the case keeps fixed. GENERATED from the maintainer's labelled source, which records where each verdict comes from - do not edit by hand. Fields: files {path: content}, links {path: target}, gitignore, git (init a repository), expected [[check, severity, exact count]], forbidden_messages [[check, regex]], runtime [{file, session_id, load_reason, ts}] (an InstructionsLoaded log given with --runtime), known_failure (a known defect: reported, not failed).",
  "cases": [
   {
+   "id": "01-import-missing-guard",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n\n<!-- @docs/shop-x.md -->\n\nUse |@pytest.fixture| and `@docs/absent-a.md`.\n\n- Run `cat @docs/absent-b.md now`\n\n[rules]: @docs/absent-c.md\n\nSee @docs/absent-d.md for the rules.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    "docs/shop-x.md": "Shop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "01-claude-md-import",
+     "WARN",
+     2
+    ],
+    [
+     "01-claude-md-import-syntax",
+     "NOTICE",
+     0
+    ]
+   ],
+   "forbidden_messages": [
+    [
+     "01-claude-md-import",
+     "absent-[ab]"
+    ]
+   ]
+  },
+  {
+   "id": "01-import-missing-in-a-table-cell",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n\n| area | rules |\n|---|---|\n|shop|@docs/shop-absent.md|\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "01-claude-md-import",
+     "WARN",
+     1
+    ],
+    [
+     "01-claude-md-import-syntax",
+     "NOTICE",
+     0
+    ]
+   ],
+   "forbidden_messages": [
+    [
+     "01-claude-md-import",
+     "^(?!.*names '@docs/shop-absent\\.md', which does not exist.*the '\\|' before the @ and the '\\|' after the path stop the import)"
+    ]
+   ]
+  },
+  {
+   "id": "01-import-missing-txt-followed-by-period",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n\nSee @docs/shop-missing.txt. Then.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "01-claude-md-import",
+     "WARN",
+     1
+    ],
+    [
+     "01-claude-md-import-syntax",
+     "NOTICE",
+     0
+    ]
+   ]
+  },
+  {
+   "id": "01-import-nested-relative-to-importer",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n\nSee @docs/a.md for the rules.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    "docs/a.md": "# A\n\nSee @b.md for refunds.\n\nSee @docs/c.md for coupons.\n",
+    "docs/b.md": "# B\n",
+    "docs/c.md": "# C\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "01-claude-md-import",
+     "WARN",
+     1
+    ]
+   ],
+   "forbidden_messages": [
+    [
+     "01-claude-md-import",
+     "'@b\\.md'"
+    ],
+    [
+     "01-claude-md-import",
+     "^(?!.*here 'docs/docs/c\\.md')"
+    ]
+   ]
+  },
+  {
+   "id": "01-import-never-loaded-and-quoted",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n\nThe rule is \"see @docs/shop-rules.mdc.\"\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    "docs/shop-rules.mdc": "rules\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "01-claude-md-import-syntax",
+     "NOTICE",
+     1
+    ]
+   ],
+   "forbidden_messages": [
+    [
+     "01-claude-md-import-syntax",
+     "^(?!.*rename it to '\\.md' and write a space after the path)"
+    ]
+   ]
+  },
+  {
    "id": "01-import-never-loaded-extension",
    "files": {
     "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n\nSee @docs/shop-rules.mdc and @docs/shop-x.markdown\n",
@@ -108,6 +231,23 @@
    ]
   },
   {
+   "id": "01-import-opening-tag-under-a-list",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n\n- Validate input.\n<rules>\n- @docs/shop-x.md\n</rules>\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    "docs/shop-x.md": "# X\n",
+    "src/__tests__/shop-x.md": "# X\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "01-claude-md-import-syntax",
+     "NOTICE",
+     1
+    ]
+   ]
+  },
+  {
    "id": "01-import-present",
    "files": {
     "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n\nSee @docs/shop-conventions.md for the rules.\n",
@@ -124,556 +264,42 @@
    ]
   },
   {
-   "id": "01-import-sentence-without-spaces",
+   "id": "01-import-quoted-after-odd-backtick",
    "files": {
-    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n\n请阅读 @docs/shop-x.md，然后按照其中的规则进行开发\n",
-    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
-    "docs/shop-x.md": "# X\n"
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n\n- Run `npm test before a commit\n- The style is `@shop/ui/theme.css`, imported once\n- The format is in `@docs/format.md`.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n"
    },
    "git": true,
    "expected": [
     [
-     "01-claude-md-import-syntax",
-     "NOTICE",
-     1
-    ]
-   ],
-   "forbidden_messages": [
-    [
-     "01-claude-md-import-syntax",
-     "然后"
-    ]
-   ]
-  },
-  {
-   "id": "01-import-slash-then-period",
-   "files": {
-    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n\nSee @docs/shop-x.md/. ok\n",
-    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
-    "docs/shop-x.md": "# X\n"
-   },
-   "git": true,
-   "expected": [
-    [
-     "01-claude-md-import-syntax",
-     "NOTICE",
-     1
-    ]
-   ],
-   "forbidden_messages": [
-    [
-     "01-claude-md-import-syntax",
-     "^(?!.*the '/\\.' after the path)"
-    ]
-   ]
-  },
-  {
-   "id": "01-import-stopped-colon-after-yaml",
-   "files": {
-    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n\nSee @docs/shop-x.yaml: the rules.\n",
-    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
-    "docs/shop-x.yaml": "rules\n"
-   },
-   "git": true,
-   "expected": [
-    [
-     "01-claude-md-import-syntax",
-     "NOTICE",
-     1
+     "01-claude-md-import",
+     "WARN",
+     0
     ],
-    [
-     "17-always-loaded-budget",
-     "INFO",
-     1
-    ]
-   ],
-   "forbidden_messages": [
-    [
-     "17-always-loaded-budget",
-     "shop-x\\."
-    ],
-    [
-     "01-claude-md-import-syntax",
-     "^(?!CLAUDE\\.md,\\ line\\ 5,\\ writes\\ '@docs/shop\\-x\\.yaml:':\\ 'docs/shop\\-x\\.yaml'\\ exists,\\ but\\ Claude\\ Code\\ does\\ not\\ import\\ it\\ \\-\\ the\\ ':'\\ after\\ the\\ path\\ stops\\ the\\ import)"
-    ]
-   ]
-  },
-  {
-   "id": "01-import-stopped-comma-after-json",
-   "files": {
-    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n\nSee @docs/shop-x.json, the rules.\n",
-    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
-    "docs/shop-x.json": "rules\n"
-   },
-   "git": true,
-   "expected": [
-    [
-     "01-claude-md-import-syntax",
-     "NOTICE",
-     1
-    ],
-    [
-     "17-always-loaded-budget",
-     "INFO",
-     1
-    ]
-   ],
-   "forbidden_messages": [
-    [
-     "17-always-loaded-budget",
-     "shop-x\\."
-    ],
-    [
-     "01-claude-md-import-syntax",
-     "^(?!CLAUDE\\.md,\\ line\\ 5,\\ writes\\ '@docs/shop\\-x\\.json,':\\ 'docs/shop\\-x\\.json'\\ exists,\\ but\\ Claude\\ Code\\ does\\ not\\ import\\ it\\ \\-\\ the\\ ','\\ after\\ the\\ path\\ stops\\ the\\ import)"
-    ]
-   ]
-  },
-  {
-   "id": "01-import-stopped-double-quote-after",
-   "files": {
-    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n\nSee @docs/shop-x.md\" for the rules.\n",
-    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
-    "docs/shop-x.md": "# X\n"
-   },
-   "git": true,
-   "expected": [
-    [
-     "01-claude-md-import-syntax",
-     "NOTICE",
-     1
-    ],
-    [
-     "17-always-loaded-budget",
-     "INFO",
-     1
-    ]
-   ],
-   "forbidden_messages": [
-    [
-     "17-always-loaded-budget",
-     "shop-x\\.md"
-    ],
-    [
-     "01-claude-md-import-syntax",
-     "^(?!CLAUDE\\.md,\\ line\\ 5,\\ writes\\ '@docs/shop\\-x\\.md\"':\\ 'docs/shop\\-x\\.md'\\ exists,\\ but\\ Claude\\ Code\\ does\\ not\\ import\\ it\\ \\-\\ the\\ '\"'\\ after\\ the\\ path\\ stops\\ the\\ import)"
-    ]
-   ]
-  },
-  {
-   "id": "01-import-stopped-double-quote-before",
-   "files": {
-    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n\nSee \"@docs/shop-x.md for the rules.\n",
-    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
-    "docs/shop-x.md": "# X\n"
-   },
-   "git": true,
-   "expected": [
-    [
-     "01-claude-md-import-syntax",
-     "NOTICE",
-     1
-    ],
-    [
-     "17-always-loaded-budget",
-     "INFO",
-     1
-    ]
-   ],
-   "forbidden_messages": [
-    [
-     "17-always-loaded-budget",
-     "shop-x\\.md"
-    ],
-    [
-     "01-claude-md-import-syntax",
-     "^(?!CLAUDE\\.md,\\ line\\ 5,\\ writes\\ '\"@docs/shop\\-x\\.md':\\ 'docs/shop\\-x\\.md'\\ exists,\\ but\\ Claude\\ Code\\ does\\ not\\ import\\ it\\ \\-\\ the\\ '\"'\\ before\\ the\\ @\\ stops\\ the\\ import)"
-    ]
-   ]
-  },
-  {
-   "id": "01-import-stopped-in-double-quotes",
-   "files": {
-    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n\nSee \"@docs/shop-x.md\" for the rules.\n",
-    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
-    "docs/shop-x.md": "# X\n"
-   },
-   "git": true,
-   "expected": [
-    [
-     "01-claude-md-import-syntax",
-     "NOTICE",
-     1
-    ],
-    [
-     "17-always-loaded-budget",
-     "INFO",
-     1
-    ]
-   ],
-   "forbidden_messages": [
-    [
-     "17-always-loaded-budget",
-     "shop-x\\.md"
-    ],
-    [
-     "01-claude-md-import-syntax",
-     "^(?!CLAUDE\\.md,\\ line\\ 5,\\ writes\\ '\"@docs/shop\\-x\\.md\"':\\ 'docs/shop\\-x\\.md'\\ exists,\\ but\\ Claude\\ Code\\ does\\ not\\ import\\ it\\ \\-\\ the\\ '\"'\\ before\\ the\\ @\\ and\\ the\\ '\"'\\ after\\ the\\ path\\ stop\\ the\\ import)"
-    ]
-   ]
-  },
-  {
-   "id": "01-import-stopped-in-imported-file",
-   "files": {
-    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n\nSee @docs/a.md for the rules.\n",
-    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
-    "docs/a.md": "# A\n\nSee @b.txt, the refunds.\n",
-    "docs/b.txt": "B\n"
-   },
-   "git": true,
-   "expected": [
-    [
-     "01-claude-md-import-syntax",
-     "NOTICE",
-     1
-    ]
-   ],
-   "forbidden_messages": [
-    [
-     "01-claude-md-import-syntax",
-     "^(?!docs/a\\.md \\(docs/a\\.md is imported by CLAUDE\\.md\\), line 3,)"
-    ]
-   ]
-  },
-  {
-   "id": "01-import-stopped-in-parentheses",
-   "files": {
-    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n\nSee (@docs/shop-x.md) for the rules.\n",
-    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
-    "docs/shop-x.md": "# X\n"
-   },
-   "git": true,
-   "expected": [
-    [
-     "01-claude-md-import-syntax",
-     "NOTICE",
-     1
-    ],
-    [
-     "17-always-loaded-budget",
-     "INFO",
-     1
-    ]
-   ],
-   "forbidden_messages": [
-    [
-     "17-always-loaded-budget",
-     "shop-x\\.md"
-    ],
-    [
-     "01-claude-md-import-syntax",
-     "^(?!CLAUDE\\.md,\\ line\\ 5,\\ writes\\ '\\(@docs/shop\\-x\\.md':\\ 'docs/shop\\-x\\.md'\\ exists,\\ but\\ Claude\\ Code\\ does\\ not\\ import\\ it\\ \\-\\ the\\ '\\('\\ before\\ the\\ @\\ stops\\ the\\ import)"
-    ]
-   ]
-  },
-  {
-   "id": "01-import-stopped-lone-backtick-before",
-   "files": {
-    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n\nSee `@docs/shop-x.md for the rules.\n",
-    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
-    "docs/shop-x.md": "# X\n"
-   },
-   "git": true,
-   "expected": [
-    [
-     "01-claude-md-import-syntax",
-     "NOTICE",
-     1
-    ],
-    [
-     "17-always-loaded-budget",
-     "INFO",
-     1
-    ]
-   ],
-   "forbidden_messages": [
-    [
-     "17-always-loaded-budget",
-     "shop-x\\.md"
-    ],
-    [
-     "01-claude-md-import-syntax",
-     "^(?!CLAUDE\\.md,\\ line\\ 5,\\ writes\\ '`@docs/shop\\-x\\.md':\\ 'docs/shop\\-x\\.md'\\ exists,\\ but\\ Claude\\ Code\\ does\\ not\\ import\\ it\\ \\-\\ the\\ '`'\\ before\\ the\\ @\\ stops\\ the\\ import)"
-    ]
-   ]
-  },
-  {
-   "id": "01-import-stopped-md-comma-letter",
-   "files": {
-    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n\nSee @docs/shop-x.md,x then the rest.\n",
-    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
-    "docs/shop-x.md": "rules\n"
-   },
-   "git": true,
-   "expected": [
-    [
-     "01-claude-md-import-syntax",
-     "NOTICE",
-     1
-    ],
-    [
-     "17-always-loaded-budget",
-     "INFO",
-     1
-    ]
-   ],
-   "forbidden_messages": [
-    [
-     "17-always-loaded-budget",
-     "shop-x\\."
-    ],
-    [
-     "01-claude-md-import-syntax",
-     "^(?!CLAUDE\\.md,\\ line\\ 5,\\ writes\\ '@docs/shop\\-x\\.md,x':\\ 'docs/shop\\-x\\.md'\\ exists,\\ but\\ Claude\\ Code\\ does\\ not\\ import\\ it\\ \\-\\ the\\ ',x'\\ after\\ the\\ path\\ stops\\ the\\ import)"
-    ]
-   ]
-  },
-  {
-   "id": "01-import-stopped-opening-parenthesis",
-   "files": {
-    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n\nSee (@docs/shop-x.md for the rules.\n",
-    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
-    "docs/shop-x.md": "# X\n"
-   },
-   "git": true,
-   "expected": [
-    [
-     "01-claude-md-import-syntax",
-     "NOTICE",
-     1
-    ],
-    [
-     "17-always-loaded-budget",
-     "INFO",
-     1
-    ]
-   ],
-   "forbidden_messages": [
-    [
-     "17-always-loaded-budget",
-     "shop-x\\.md"
-    ],
-    [
-     "01-claude-md-import-syntax",
-     "^(?!CLAUDE\\.md,\\ line\\ 5,\\ writes\\ '\\(@docs/shop\\-x\\.md':\\ 'docs/shop\\-x\\.md'\\ exists,\\ but\\ Claude\\ Code\\ does\\ not\\ import\\ it\\ \\-\\ the\\ '\\('\\ before\\ the\\ @\\ stops\\ the\\ import)"
-    ]
-   ]
-  },
-  {
-   "id": "01-import-stopped-period-after-txt",
-   "files": {
-    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n\nSee @docs/shop-x.txt. Then the rest.\n",
-    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
-    "docs/shop-x.txt": "rules\n"
-   },
-   "git": true,
-   "expected": [
-    [
-     "01-claude-md-import-syntax",
-     "NOTICE",
-     1
-    ],
-    [
-     "17-always-loaded-budget",
-     "INFO",
-     1
-    ]
-   ],
-   "forbidden_messages": [
-    [
-     "17-always-loaded-budget",
-     "shop-x\\."
-    ],
-    [
-     "01-claude-md-import-syntax",
-     "^(?!CLAUDE\\.md,\\ line\\ 5,\\ writes\\ '@docs/shop\\-x\\.txt\\.':\\ 'docs/shop\\-x\\.txt'\\ exists,\\ but\\ Claude\\ Code\\ does\\ not\\ import\\ it\\ \\-\\ the\\ '\\.'\\ after\\ the\\ path\\ stops\\ the\\ import)"
-    ]
-   ]
-  },
-  {
-   "id": "01-import-stopped-pipe-after",
-   "files": {
-    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n\nSee @docs/shop-x.md| then the rest.\n",
-    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
-    "docs/shop-x.md": "rules\n"
-   },
-   "git": true,
-   "expected": [
-    [
-     "01-claude-md-import-syntax",
-     "NOTICE",
-     1
-    ],
-    [
-     "17-always-loaded-budget",
-     "INFO",
-     1
-    ]
-   ],
-   "forbidden_messages": [
-    [
-     "17-always-loaded-budget",
-     "shop-x\\."
-    ],
-    [
-     "01-claude-md-import-syntax",
-     "^(?!CLAUDE\\.md,\\ line\\ 5,\\ writes\\ '@docs/shop\\-x\\.md\\|':\\ 'docs/shop\\-x\\.md'\\ exists,\\ but\\ Claude\\ Code\\ does\\ not\\ import\\ it\\ \\-\\ the\\ '\\|'\\ after\\ the\\ path\\ stops\\ the\\ import)"
-    ]
-   ]
-  },
-  {
-   "id": "01-import-stopped-pipe-before",
-   "files": {
-    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n\n|@docs/shop-x.md| rules |\n",
-    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
-    "docs/shop-x.md": "rules\n"
-   },
-   "git": true,
-   "expected": [
-    [
-     "01-claude-md-import-syntax",
-     "NOTICE",
-     1
-    ],
-    [
-     "17-always-loaded-budget",
-     "INFO",
-     1
-    ]
-   ],
-   "forbidden_messages": [
-    [
-     "17-always-loaded-budget",
-     "shop-x\\."
-    ],
-    [
-     "01-claude-md-import-syntax",
-     "^(?!CLAUDE\\.md,\\ line\\ 5,\\ writes\\ '\\|@docs/shop\\-x\\.md\\|':\\ 'docs/shop\\-x\\.md'\\ exists,\\ but\\ Claude\\ Code\\ does\\ not\\ import\\ it\\ \\-\\ the\\ '\\|'\\ before\\ the\\ @\\ and\\ the\\ '\\|'\\ after\\ the\\ path\\ stop\\ the\\ import)"
-    ]
-   ]
-  },
-  {
-   "id": "01-import-stopped-quote-after-md-period",
-   "files": {
-    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n\nSee @docs/shop-x.md.\" Then the rest.\n",
-    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
-    "docs/shop-x.md": "rules\n"
-   },
-   "git": true,
-   "expected": [
-    [
-     "01-claude-md-import-syntax",
-     "NOTICE",
-     1
-    ],
-    [
-     "17-always-loaded-budget",
-     "INFO",
-     1
-    ]
-   ],
-   "forbidden_messages": [
-    [
-     "17-always-loaded-budget",
-     "shop-x\\."
-    ],
-    [
-     "01-claude-md-import-syntax",
-     "^(?!CLAUDE\\.md,\\ line\\ 5,\\ writes\\ '@docs/shop\\-x\\.md\\.\"':\\ 'docs/shop\\-x\\.md'\\ exists,\\ but\\ Claude\\ Code\\ does\\ not\\ import\\ it\\ \\-\\ the\\ '\\.\"'\\ after\\ the\\ path\\ stops\\ the\\ import)"
-    ]
-   ]
-  },
-  {
-   "id": "01-import-stopped-single-quote-before",
-   "files": {
-    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n\nSee '@docs/shop-x.md for the rules.\n",
-    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
-    "docs/shop-x.md": "# X\n"
-   },
-   "git": true,
-   "expected": [
-    [
-     "01-claude-md-import-syntax",
-     "NOTICE",
-     1
-    ],
-    [
-     "17-always-loaded-budget",
-     "INFO",
-     1
-    ]
-   ],
-   "forbidden_messages": [
-    [
-     "17-always-loaded-budget",
-     "shop-x\\.md"
-    ],
-    [
-     "01-claude-md-import-syntax",
-     "^(?!CLAUDE\\.md,\\ line\\ 5,\\ writes\\ ''@docs/shop\\-x\\.md':\\ 'docs/shop\\-x\\.md'\\ exists,\\ but\\ Claude\\ Code\\ does\\ not\\ import\\ it\\ \\-\\ the\\ '''\\ before\\ the\\ @\\ stops\\ the\\ import)"
-    ]
-   ]
-  },
-  {
-   "id": "01-import-stopped-square-bracket-before",
-   "files": {
-    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n\nSee [@docs/shop-x.md] for the rules.\n",
-    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
-    "docs/shop-x.md": "rules\n"
-   },
-   "git": true,
-   "expected": [
-    [
-     "01-claude-md-import-syntax",
-     "NOTICE",
-     1
-    ],
-    [
-     "17-always-loaded-budget",
-     "INFO",
-     1
-    ]
-   ],
-   "forbidden_messages": [
-    [
-     "17-always-loaded-budget",
-     "shop-x\\."
-    ],
-    [
-     "01-claude-md-import-syntax",
-     "^(?!CLAUDE\\.md,\\ line\\ 5,\\ writes\\ '\\[@docs/shop\\-x\\.md':\\ 'docs/shop\\-x\\.md'\\ exists,\\ but\\ Claude\\ Code\\ does\\ not\\ import\\ it\\ \\-\\ the\\ '\\['\\ before\\ the\\ @\\ stops\\ the\\ import)"
-    ]
-   ]
-  },
-  {
-   "id": "01-import-underscore-and-backslash",
-   "files": {
-    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n\n_See @docs/shop-x.md._\n\nRead @docs/shop-y.md\\\nthen go.\n",
-    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
-    "docs/shop-x.md": "Shop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\nShop handlers return typed errors.\n",
-    "docs/shop-y.md": "# Y\n"
-   },
-   "git": true,
-   "expected": [
     [
      "01-claude-md-import-syntax",
      "NOTICE",
      0
+    ]
+   ]
+  },
+  {
+   "id": "01-import-quoted-inside-html",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n\n<conventions>\n- Every package extends `@shop/tsconfig/base.json`.\n- Import the theme once, with `@shop/ui/theme.css`.\n</conventions>\n\n<example>\n```ts\nimport \"@shop/ui/theme.css\"\n```\n</example>\n\n<!-- Do not import `@docs/history.md` here -->\n\n- Keep it short.\n</rules>\nThe style is `@shop/ui/theme.css`, imported once.\n\n<rules>\nRead @docs/shop-absent.md first.\n</rules>\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "01-claude-md-import",
+     "WARN",
+     1
     ],
     [
-     "17-always-loaded-budget",
+     "01-claude-md-import-syntax",
      "NOTICE",
-     1
+     0
     ]
    ]
   }

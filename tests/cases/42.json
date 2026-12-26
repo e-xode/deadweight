@@ -151,6 +151,86 @@
    ]
   },
   {
+   "id": "42-mcp-other-urls-without-parameter",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/settings.json": "{\n  \"permissions\": {\n    \"deny\": [\n      \"mcp__aws__s3_get_object(s3://shop-secrets/*)\",\n      \"mcp__db__connect(postgres://prod.shop.example/*)\",\n      \"mcp__cache__run(redis://prod*)\",\n      \"mcp__browser__navigate(localhost:3000/*)\",\n      \"mcp__browser__navigate(about:blank)\",\n      \"mcp__browser__navigate(data:*)\",\n      \"mcp__fs__read(path://srv/x)\"\n    ]\n  }\n}"
+   },
+   "git": true,
+   "expected": [
+    [
+     "42-permissions-rule",
+     "ERROR",
+     7
+    ]
+   ]
+  },
+  {
+   "id": "42-mcp-parameter-rule",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/settings.json": "{\n  \"permissions\": {\n    \"deny\": [\n      \"mcp__github__create_pull_request(repo:shop-private*)\",\n      \"mcp__files__read(path:C:/shop)\"\n    ],\n    \"ask\": [\n      \"mcp__shop__refund(amount:*)\",\n      \"mcp__browser__open(url:https://shop.example/*)\"\n    ]\n  }\n}"
+   },
+   "git": true,
+   "expected": [
+    [
+     "42-permissions-rule",
+     "ERROR",
+     0
+    ]
+   ]
+  },
+  {
+   "id": "42-mcp-parameter-rule-in-allow",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/settings.json": "{\n  \"permissions\": {\n    \"allow\": [\n      \"mcp__github__create_pull_request(repo:shop-private*)\"\n    ]\n  }\n}"
+   },
+   "git": true,
+   "expected": [
+    [
+     "42-permissions-rule",
+     "ERROR",
+     1
+    ]
+   ]
+  },
+  {
+   "id": "42-mcp-parameter-rule-malformed",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/settings.json": "{\n  \"permissions\": {\n    \"deny\": [\n      \"mcp__github(repo:x)\",\n      \"mcp__github__*(repo:x)\",\n      \"mcp__files__read(C:/shop)\"\n    ]\n  }\n}"
+   },
+   "git": true,
+   "expected": [
+    [
+     "42-permissions-rule",
+     "ERROR",
+     3
+    ]
+   ]
+  },
+  {
+   "id": "42-mcp-url-without-parameter",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/settings.json": "{\n  \"permissions\": {\n    \"deny\": [\n      \"mcp__browser__navigate(https://*)\",\n      \"mcp__files__read(file:///shop/prices)\"\n    ]\n  }\n}"
+   },
+   "git": true,
+   "expected": [
+    [
+     "42-permissions-rule",
+     "ERROR",
+     2
+    ]
+   ]
+  },
+  {
    "id": "42-multiedit-single-message",
    "files": {
     "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",

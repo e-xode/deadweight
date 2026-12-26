@@ -119,7 +119,8 @@ Callable name: `mcp__<server>__<tool>` (permissions, MCP; hooks, Match MCP tools
 | `mcp__shop-api__get_*` (allow) | valid: a glob **after a literal `mcp__<server>__` prefix** |
 | `mcp__*` or `*` in **allow** | **skipped with a warning; approves nothing** |
 | `mcp__*` in **deny/ask** | valid: every MCP tool |
-| any `mcp__…(…)` with parentheses in a settings file | **skipped**; listed in the invalid-settings dialog and `claude doctor` |
+| `mcp__shop-api__create(repo:shop*)` in **deny/ask** | valid from 2.1.352: matches one parameter of one tool |
+| any other `mcp__…(…)` in a settings file: in **allow**, for a whole server, for a tool pattern, or with no parameter name | **skipped**; listed in the invalid-settings dialog and `claude doctor` |
 | `mcp__reports__v2` or `mcp__reports` (allow), for a server whose name contains `__` or ends in `_` | **matches none of its tools**: read as a rule for a server named `reports`; write `mcp__reports__v2__*` (permissions; 2.1.299) → `42-permissions-rule` WARN for `.mcp.json` servers |
 
 **Hook matchers** (hooks, Match MCP tools):

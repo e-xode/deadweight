@@ -413,6 +413,48 @@
    ]
   },
   {
+   "id": "01-import-at-sign-in-token-url",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n\nClone https://x-access-token:${GH_TOKEN}@shop.example/shop/api.git, see [the search](https://shop.example/find?q=@shop/ui.md).\n\nSee @docs/shop-absent.md.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "01-claude-md-import",
+     "WARN",
+     1
+    ],
+    [
+     "01-claude-md-import-syntax",
+     "NOTICE",
+     0
+    ]
+   ]
+  },
+  {
+   "id": "01-import-at-sign-inside-a-url",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n\nSee [the ui](packages/@shop/ui/README.md), [the api](ssh://git@shop.example/shop/api.git), <ssh://git@shop.example/shop/api.git> and [the bundle](https://cdn.shop.example/ui@3.4.1/dist/ui.global.js).\n\n![logo](img/@2x/logo.svg)\n\n<!-- https://cdn.shop.example/@shop/ui/ui.min.js -->\n\n[types]: https://cdn.shop.example/@shop/ui/index.d.ts\n\nSee @docs/shop-absent.md.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    "packages/@shop/ui/README.md": "# ui\n",
+    "img/@2x/logo.svg": "<svg/>\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "01-claude-md-import",
+     "WARN",
+     1
+    ],
+    [
+     "01-claude-md-import-syntax",
+     "NOTICE",
+     0
+    ]
+   ]
+  },
+  {
    "id": "01-import-backslash-before-a-space",
    "files": {
     "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n\nRead @AGENTS.md\\ first.\n",
@@ -452,6 +494,102 @@
     [
      "01-claude-md-import",
      "^(?!docs/a\\.md \\(docs/a\\.md is imported by CLAUDE\\.md\\), line 3,)"
+    ]
+   ]
+  },
+  {
+   "id": "01-import-dotted-folder-underscores-missing",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n\nSee @packages/shop.api/__tests__/README.md before a test.\n\nThe shared rules are in @./.claude/_shared_/rules.md.\n\nSee @docs/v1.2/_index_.md first.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    "docs/shop-x.md": "# X\n",
+    "src/__tests__/shop-x.md": "# X\n",
+    "packages/shop.api/index.js": "export {}\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "01-claude-md-import",
+     "WARN",
+     3
+    ]
+   ],
+   "forbidden_messages": [
+    [
+     "01-claude-md-import",
+     "^(?!.*(?:__tests__/README|_shared_/rules|_index_)\\.md)"
+    ]
+   ]
+  },
+  {
+   "id": "01-import-dotted-folder-underscores-present",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n\nSee @packages/shop.api/__tests__/a.md first.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    "docs/shop-x.md": "# X\n",
+    "src/__tests__/shop-x.md": "# X\n",
+    "packages/shop.api/__tests__/a.md": "# A\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "01-claude-md-import-syntax",
+     "NOTICE",
+     1
+    ]
+   ]
+  },
+  {
+   "id": "01-import-fence-on-a-marker-line",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n\n- ```md\n  @docs/shop-x.md\n  @docs/shop-absent.md\n  ```\n\n> ```md\n> @docs/shop-x.md\n> ```\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    "docs/shop-x.md": "# X\n",
+    "src/__tests__/shop-x.md": "# X\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "01-claude-md-import",
+     "WARN",
+     0
+    ],
+    [
+     "01-claude-md-import-syntax",
+     "NOTICE",
+     0
+    ]
+   ]
+  },
+  {
+   "id": "01-import-first-character-of-the-path",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n\nSee @étiquettes/prix.md first.\n\nSee @@shop/ui/absent.md first.\n\nSee @./@shop/ui/regles.md first.\n\nThe style is `@@shop/ui/theme.css`.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    "étiquettes/prix.md": "# P\n",
+    "@shop/ui/regles.md": "# R\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "01-claude-md-import-syntax",
+     "NOTICE",
+     1
+    ],
+    [
+     "01-claude-md-import",
+     "WARN",
+     1
+    ]
+   ],
+   "forbidden_messages": [
+    [
+     "01-claude-md-import-syntax",
+     "^(?!.*write '@\\./étiquettes/prix\\.md')"
+    ],
+    [
+     "01-claude-md-import",
+     "^(?!.*no import starts with '@')"
     ]
    ]
   },
@@ -566,6 +704,21 @@
     [
      "01-claude-md-import-syntax",
      "^(?!CLAUDE\\.md, line 11, writes '@docs/shop-x\\.txt,')"
+    ]
+   ]
+  },
+  {
+   "id": "01-import-loaded-after-odd-backtick",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n\n- Run `npm test before a commit\n- The style: `cat @docs/shop-absent.md now`\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "01-claude-md-import",
+     "WARN",
+     1
     ]
    ]
   },

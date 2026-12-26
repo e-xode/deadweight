@@ -203,9 +203,10 @@ first match decides, and specificity does not reorder them. `Bash(aws *)` in den
   first carves nothing; one in project settings does not reopen a managed deny; `!~/…` cannot reach
   an anchored rule; a carve-out cannot reopen a file under a directory denied as a whole. Not checked.
 - **MCP** — `mcp__<server>` or `mcp__<server>__*` (every tool of the server), `mcp__<server>__<tool>`.
-  In allow, a glob is accepted only after a literal `mcp__<server>__` prefix. **Any `mcp__` rule with
-  parentheses is skipped when the file loads** → **`42-permissions-rule`** (ERROR); to match an MCP
-  parameter, deny with `--disallowedTools`. Note the divergence with hook matchers: bare
+  In allow, a glob is accepted only after a literal `mcp__<server>__` prefix. **An `mcp__` rule with
+  parentheses is skipped when the file loads** → **`42-permissions-rule`** (ERROR), except a deny or
+  ask rule on one parameter of one tool, `mcp__<server>__<tool>(param:value)`, from 2.1.352
+  (permissions, "Match a parameter on an MCP tool", read 2026-12-26). Note the divergence with hook matchers: bare
   `mcp__<server>` matches all its tools here, and none in a matcher. **Except** for a server whose
   normalized name (`.` and spaces become `_`) contains `__` or ends in `_`: as an allow rule, only
   `mcp__<whole name>__*` reaches its tools - `mcp__reports__v2` and `mcp__reports` are read as rules
@@ -215,7 +216,7 @@ first match decides, and specificity does not reorder them. `Bash(aws *)` in den
   apex; a middle `*` never crosses a dot. Bare `WebFetch` and `WebFetch(domain:*)` differ: only the
   `domain:` form feeds the sandbox network list.
 - **Parameters** — `Tool(param:value)` works in deny and ask on built-in tools
-  (`Agent(model:opus)`); on a tool's primary field (`Bash(command:rm *)`) it is ignored with a
+  (`Agent(model:opus)`) and, from 2.1.352, on an MCP tool; on a tool's primary field (`Bash(command:rm *)`) it is ignored with a
   start-up warning.
 - Use canonical tool names (`tools-reference`), not transcript labels.
 
@@ -227,7 +228,7 @@ first match decides, and specificity does not reorder them. `Bash(aws *)` in den
 | :--- | :--- | :--- |
 | tool name matching no known tool | start-up warning (names with `_` or `*` exempt) | no warning documented [inference: silent] → **`42-permissions-rule`** (WARN) |
 | unanchored glob `"*"`, `"B*"`, `"mcp__*"` | valid: matches every tool / every MCP tool | **skipped with a warning, approves nothing** → **`42-permissions-rule`** (ERROR) |
-| `mcp__…(…)` | skipped at load, listed in the invalid-settings dialog and `claude doctor` | same → **`42-permissions-rule`** (ERROR) |
+| `mcp__…(…)`, a parameter rule on one tool excepted | skipped at load, listed in the invalid-settings dialog and `claude doctor` | same → **`42-permissions-rule`** (ERROR) |
 | the whole `Agent` tool (`"Agent"`, `"Agent(*)"`) | `Agent(<name>)` restricts: the documented use | no effect seen [tested]: sub-agents start with no rule in default and dontAsk modes, and auto mode drops it [doc] → **`42-permissions-rule`** (NOTICE) |
 
 [doc] Warnings appear at **interactive** start-up; a `-p` run shows no dialog (`settings § Fix a

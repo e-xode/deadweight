@@ -51,3 +51,6 @@ jobs:
           python-version: "3.11"
       - name: Version, changelog, floor and test count
         run: python3 .github/scripts/release_check.py HEAD^1
+
+      - name: No finding of the base branch is lost without a reason
+        run: python3 .github/scripts/lost_findings.py HEAD^1

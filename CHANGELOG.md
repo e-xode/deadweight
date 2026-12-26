@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.42.0 — 2026-12-26
+
+**`audit.py` changed, in its logic: a floor set with 0.41.0 or earlier no longer compares.** `34-floor` says so and the floor fails no job until it is re-set (an ERROR of the audit still does): read both counts, run `audit.py --set-floor` once and commit `floor.json`. This release adds no check. What can raise a count: a missing file named by `@path` is `01-claude-md-import` (WARN) again next to a `|`, a `[`, a quote and other marks, where 0.41.0 said nothing (not where the path is quoted, in backticks or in a fenced example, nor in a URL); a file written where Claude Code reads no import (an image, a link target, HTML, an unpaired `*`, a line that is code only by its indentation) is a `01-claude-md-import-syntax` NOTICE, which the floor does not count. What can lower one: two false ERRORs are gone (below), and a file Claude Code does not load leaves the always-loaded budget.
+
+### Fixed
+
+- **A missing imported file is reported again.** 0.41.0 had stopped saying it wherever the path was not loaded as written, a table cell among others; 0.40.0 said it. The message now adds why Claude Code would not import it either.
+- **`@path` imports are read as Claude Code consumes the Markdown around them** (issue #42): `[@x.md][1]` with no such definition, `![@x.md](url)`, `**@x.md` with stars on one side and `[x]: @x.md` load nothing; `[@x.md][]` with its definition loads and is no longer reported; `_See @x.md._` and `__Rules: @x.md__` load; the text of a list item is also read as written.
+- **A path holding `__tests__` or `_x_` is cut by Markdown**, which reads emphasis there: outside a list item the file does not load, and the NOTICE says to write it as one. In a list item it loads.
+- **A path starting with an accented letter or a second `@`** (`@é/a.md`, `@@shop/ui.md`) loads nothing; the NOTICE gives the spelling that does, `@./é/a.md`.
+- **An import list that Markdown makes a code block is said.** A list indented right under a heading, with no blank line between, a line indented too far in a list item, or an example whose inner fence closes the outer one: the files named there do not load. 0.41.0 counted them as loaded; a present file is now a NOTICE, a missing one still a WARN. After a blank line an indented list is taken for a code sample: it does not load, and nothing is said, as before.
+- **A lone tag right under a list item** opens an HTML block: behind `<rules>`, nothing is read up to the next blank line; behind `</rules>`, up to that line, the next list item or the next heading.
+- **A path quoted in backticks or in a fenced example is not reported**, inside HTML or a comment and in a block opened on the line of a list or quote marker (`` - ```md ``) as well. 0.41.0 reported some of them when it paired the backticks of two list items, or missed such a block: those warnings are gone where the file does not load. Where it does, from a code span in a list item (`` - `cat @x.md now` ``) or behind a comment on the same line, a missing file is reported as in 0.41.0: not when the backticks around it pair on their own.
+- **A `StructuredOutput` hook matcher is no longer reported as naming no tool** (changelog 2.1.354).
+- **A deny or ask rule on a parameter of an MCP tool is no longer an ERROR** (`mcp__server__tool(param:value)`, permissions, 2.1.352). An allow rule, a whole server, a tool pattern, and a path or a URL with no parameter name (`C:/x`, any `name://`, `localhost:3000`, `about:`, `data:`) still are.
+
+### Changed
+
+- Every pull request now compares the findings of the base auditor and of the new one, on the labelled cases of both (`tests/cases` and `tests/cases.d`, so a case deleted with its check still counts) and on 236 ways to write an import, the file present and missing. A lost finding fails the run unless `.github/lost-findings.json` says why, input by input; one that only moved is printed.
+
+### Measured
+
+- Claude Code 2.1.358, Linux, `claude -p` with an `InstructionsLoaded` hook: 15,509 spellings, each run twice; the auditor agrees on 15,489.
+
+### Not measured
+
+- Other systems than Linux, `@~/`, absolute paths, front matter. The `StructuredOutput` matcher and the MCP parameter rules are read from the changelog and the documentation.
+
+### Not done
+
+- 20 spellings still disagree, nearly all random tangles of markers; one is plain: `**a*@x.md*b**`.
+- An MCP rule written like a Bash one (`mcp__server__tool(rm:*)`) is accepted: nothing in the file tells `rm` from a parameter name.
+- `Write(*)` and `NotebookEdit(*)` are still reported as never consulted, which the documentation appears to except.
+
 ## 0.41.0 — 2026-12-26
 
 **`audit.py` changed, in its logic: a floor set with 0.40.0 or earlier no longer compares.** `34-floor` says so and the floor fails no job until it is re-set (an ERROR of the audit still does): read both counts, run `audit.py --set-floor` once and commit `floor.json`. This release adds no check. It reads the `@path` imports of a memory file as Claude Code 2.1.358 does (issue #42). What can raise a count: a missing file imported by a `.md` path with closing punctuation behind it is now `01-claude-md-import` (WARN), where the import was taken for stopped and nothing was said; a `[`, a `|` or another such mark next to a path, and a kind of file Claude Code never imports, are now `01-claude-md-import-syntax` (NOTICE, not counted by the floor); an `AGENTS.md` that `CLAUDE.md` only names in one of those spellings (`[@AGENTS.md]`) is now `01-agents-md-unread` (WARN); the always-loaded budget counts the `.md` files that punctuation used to leave out, so `17-always-loaded-budget` can rise. What can lower one: the NOTICE on a `.md` path followed by punctuation is gone, a false `01-agents-md-unread` on `See @AGENTS.md.` goes with it, a missing file named next to such a mark (`[@docs/gone.md]`) is no longer the `01-claude-md-import` WARN, since Claude Code reads no import there; and `.mdc`, `.markdown`, images and similar files leave the budget.
