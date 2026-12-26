@@ -161,6 +161,7 @@ def load_vocabulary(root: Path) -> dict[str, set[str]]:
 # either the source of a comparison or named here.
 NOT_COMPARED: dict[str, str] = {
     "TOOL_ALIASES": "the docs no longer state the alias (gone 2026-10-08); held by a measurement on 2.1.293",
+    "HOOK_ONLY_TOOLS": "a matcher name the changelog gives (2.1.354) and tools-reference does not list",
     "HOOK_PLUGIN_ROOT_VARS": "two spellings of one variable, not a list the docs enumerate",
     "HOOK_PROJECT_DIR_VARS": "two spellings of one variable, not a list the docs enumerate",
     "SKILL_FRONTMATTER_IGNORED_EVENTS": "a measurement (2.1.309, 2.1.317); the docs list no restriction",

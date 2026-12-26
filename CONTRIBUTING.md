@@ -2,24 +2,28 @@
 
 ## How a change gets in
 
-`main` is protected. Every change arrives through a pull request that:
+`main` is what the marketplace serves, so nothing is pushed to it. Every change, the maintainer's
+included, arrives through a pull request that:
 
 - passes **`self-audit`** — this plugin runs its own auditor on itself against a recorded floor,
   because a repository that ships an auditor and does not run it on itself has the exact defect it
   exists to catch;
-- passes **`verify`** — the manifest and the marketplace entry declare the same version, and that
-  version carries a `deadweight--v<version>` tag;
-- carries **one approval**, and leaves no unresolved review conversation.
+- passes **`release-check`** — the manifest and the marketplace entry declare the same version, a
+  changed shipped file comes with a higher version and its CHANGELOG section, the number of tests is not
+  below the recorded minimum, and no finding of the base branch is lost without a written reason;
+- passes the three **`smoke`** jobs — the tests on Linux, macOS and Windows;
+- is up to date with `main`, leaves no unresolved review conversation, and is squash-merged.
 
-Fork, branch, open the PR. You do not need write access, and nobody has it except the maintainer.
+Fork, branch, open the PR. You do not need write access, and nobody has it except the maintainer. A
+contribution is not merged as it is: it is reviewed, then carried into a release, with credit if you
+agree.
+
+Release tags (`deadweight--v*`) can neither be moved nor deleted.
 
 ## What the protection does not do, stated plainly
 
-The maintainer can bypass all of it. That is deliberate — the release runs from a local machine,
-behind gates that **cannot** run in CI (see below) — and it means this protection is not a wall
-against the maintainer's own mistakes. It is a gate for contributions and a guarantee that CI has
-passed before anything merges. A guard-rail described as more than it is teaches people to trust it
-where it does not hold.
+The rules bind the maintainer too, but an administrator can change the rules themselves. A guard-rail
+described as more than it is teaches people to trust it where it does not hold.
 
 ## Why the release does not run in CI
 

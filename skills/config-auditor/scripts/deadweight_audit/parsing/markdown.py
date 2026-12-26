@@ -7,6 +7,8 @@ from dataclasses import dataclass
 from typing import Iterable
 from urllib.parse import unquote
 
+from .inline import BLOCK, CODE, COMMENT, DEFINITION, ESCAPED, HTML, IMAGE, LINK, SPACE, TEXT, Markup
+
 
 def injected_memory(text: str) -> str:
     """A CLAUDE.md as the model receives it: block-level HTML comments removed.
@@ -32,7 +34,7 @@ def strip_code_fences(text: str, indented: bool = False) -> str:
     `indented=True` also blanks CommonMark indented code blocks. The documentation says
     import parsing skips "code spans and fenced code blocks" (memory); the CLI 2.1.294
     lexes memory files with marked and skips every `code` token, indented ones included
-    (read in its source, 2026-10-08), so memory_imports passes it too (audit externe 3, g7-01).
+    (read in its source, 2026-10-08; audit externe 3, g7-01).
     """
     chars = list(text)
     spans = fenced_spans(text) + inline_code_spans(text)
@@ -85,26 +87,33 @@ def indented_code_spans(text: str) -> list[tuple[int, int]]:
 # `\ ` is part of a path: "To import a file whose path contains spaces, put a backslash
 # before each space" (memory). Stopping at the backslash left `@docs/Dev\ Guide.md`
 # unfollowed (audit externe 3, g7-02).
-IMPORT_RE = re.compile(r"(?<![\w./@-])@((?:~/|\.{0,2}/)?(?:[\w./@-]|\\ )+\.[A-Za-z0-9]+)\b")
+_IMPORT_PATH = re.compile(r"(?:~/)?(?:[\w./@-]|\\ )+")
+# `@é/a.md` and `@@shop/ui.md` load nothing, `@./é/a.md` and `@./@shop/ui.md` do (measured, 2.1.358).
+_IMPORT_START = re.compile(r"[A-Za-z0-9._/-]|~/")
+_NOT_TEXT = re.compile(rb"[^\x00]")            # in Markup.kind, where TEXT is 0
+_IMPORT_EXTENSION = re.compile(r"\.[A-Za-z0-9]+(?![^\W_])")
 
 # What makes Claude Code skip an `@path` import, measured on 2.1.358 (evidence.json,
 # 01-claude-md-import-syntax: InstructionsLoaded events, each form run twice).
-# After the path: behind a `.md` file (any case) closing punctuation loads - `.` `,` `:` `;` `!`
-# `?` `)` `]` `}`, any run of them, a trailing `/` and a `#section` - and anything else stops it;
-# behind every other file the first character stops it, a `.` or a `,` included. Until 2.1.338 a
-# `.` or `,` stopped a `.md` import too (2.1.302; changelog 2.1.339: "Fixed CLAUDE.md imports of
-# Markdown files not loading when a comma or period follows"). A file literally named with the
-# punctuation is not what loads. Before the `@`: nothing but a space or the start of a line was
-# seen to load it, so every other character stops it - except where Markdown consumes it, which
-# was measured for `**bold**`, `*italic*`, `<tag>`, `> quote` and `[text](url)`: a `*`, a `>` and
-# the `[` of a link are read as loading, though an unpaired one does not.
+# Claude Code lexes the file as Markdown and looks for the `@` at the start of a piece of text or
+# behind a space, so what Markdown consumes on either side of the path stops nothing: the stars of
+# `**@docs/a.md**`, a link that resolves, a tag, a quote marker (parsing/inline.py tells which).
+# What is left over is text. Before the `@`, any of it stops the import. After the path, behind a
+# `.md` file (any case) closing punctuation loads - `.` `,` `:` `;` `!` `?` `)` `]` `}`, any run of
+# them, a trailing `/` and a `#section` - and anything else stops it; behind every other file the
+# first character stops it, a `.` or a `,` included. Until 2.1.338 a `.` or `,` stopped a `.md`
+# import too (2.1.302; changelog 2.1.339: "Fixed CLAUDE.md imports of Markdown files not loading
+# when a comma or period follows"). A file literally named with the punctuation is not what loads.
+# Nothing is imported from the text of an image, a link's target, an HTML tag or an HTML block.
+# The text of a list item is read a second time as written: there `see @docs/a.md now` loads from
+# inside a code span too, whatever the memory page says of code spans.
 # `@path` with no extension loads (measured, as `@README` in the memory page) and is still not
 # read here: a bare `@name` is also a package scope or a mention, and nothing tells them apart.
 IMPORT_CLOSING = ".,;:!?)]}"
-# Markdown that ends the run after a path: the `*` or `_` of an emphasis, the `](` of a link, a
-# tag, an escaped punctuation mark, a backslash that breaks the line (not one before a space).
-_IMPORT_TAIL_END = re.compile(r"\*|_(?!\w)|\]\(|\]\[|<(?=[A-Za-z/!])|\\(?=\n|\Z|[^\w\s])")
-_LINK_TEXT = re.compile(r"[^\]\n]*\][(\[]")
+# From a scheme to the end of the URL: an `@` in it (`https://${TOKEN}@host/api.git`) imports nothing.
+_URL = re.compile(r"[A-Za-z][\w+.-]{0,30}://[^\s<>()\[\]\"'`|*]*")
+# The list and quote markers before a fence opened on their line: `- ```md`.
+_LINE_MARKERS = re.compile(r"(?m)^[ \t]*(?:(?:>|(?:[-*+]|\d{1,9}[.)])(?=[ \t]))[ \t]*)+(?=`{3}|~{3})")
 # Extensions whose files Claude Code did not import even with nothing behind the path (2.1.358).
 # It seems to import a list of kinds and no other; the auditor holds the ones measured not to load,
 # so that an extension nobody tried is read as loading rather than reported by mistake.
@@ -151,38 +160,24 @@ def import_reads_as_file(ref: str) -> bool:
     return known
 
 
-def _stop_before(body: str, start: int) -> str:
-    """The character before the `@` at `start` that stops the import, or ""."""
-    before = body[start - 1] if start else ""
-    if not before or before.isspace() or before in "*>" or (before == "[" and _LINK_TEXT.match(body, start)):
-        return ""
-    if before == "\ufeff" and start == 1:
-        return ""                        # a byte order mark: Claude Code reads past it
-    return before
-
-
-def _run_ends(body: str, at: int) -> bool:
-    """True when nothing from `at` on belongs to the run of characters stuck to a path."""
-    return at >= len(body) or body[at].isspace() or body[at] == "#" or bool(_IMPORT_TAIL_END.match(body, at))
-
-
-def _stop_after(ref: str, body: str, end: int) -> str:
+def _stop_after(ref: str, body: str, end: int, ends) -> str:
     """What follows the path ending at `end` and stops the import, or "".
 
+    `ends(at)`: nothing from `at` on belongs to the run of characters stuck to the path.
     Behind a `.md` file: the closing punctuation met, then the character that is none of it.
     Behind anything else: the first character. The reading stops there: a whole sentence of a
     language written without spaces is not quoted back, and a long line is not read over again.
     """
-    if _run_ends(body, end) or (body[end] == "/" and _run_ends(body, end + 1)):
+    if ends(end) or (body[end] == "/" and ends(end + 1)):
         return ""
     at = end
     if ref.lower().endswith(".md"):
         while body[at] in IMPORT_CLOSING:
             at += 1
-            if _run_ends(body, at):
+            if ends(at):
                 return ""
     # A `/` alone loads: what stops it is the `/` and what follows.
-    return body[end:at + 2] if body[at] == "/" and not _run_ends(body, at + 1) else body[end:at + 1]
+    return body[end:at + 2] if body[at] == "/" and not ends(at + 1) else body[end:at + 1]
 
 
 def _never_loads(ref: str) -> str:
@@ -203,6 +198,11 @@ class ImportToken:
     stop_after: str = ""     # the measured text after the path that stops it
     never: str = ""          # the extension, when Claude Code imports no file of that kind
     renamed: str = ""        # with `never`: what would still stop the path once it ended in `.md`
+    place: str = ""          # "image", "link", "html", "comment", "definition", "code" or "block" (a line
+                             # that is code by its indentation or an open fence): no import is read there
+    as_written: bool = False   # ... except in a list item, whose text is also read as written
+    start: str = ""          # the first character of the path, when it is one that no import starts with
+    split: str = ""          # the part of the path Markdown takes as emphasis, such as `__tests__`
 
     @property
     def stop(self) -> str:
@@ -211,7 +211,31 @@ class ImportToken:
 
     @property
     def loads(self) -> bool:
-        return not (self.stop or self.never)
+        return not (self.stop or self.never or self.split or self.start or (self.place and not self.as_written))
+
+
+_TICKS_OPEN = re.compile(r"(?<![^\s(\[{\"',;:|])`+(?=[^\s`])")
+_TICKS_CLOSE = re.compile(r"(?<=[^\s`])`+(?=[\s)\]}\"'.,;:!?|<]|\Z)")
+_QUOTED_MAX = 300            # characters of the line read on each side of a path, for its backticks
+
+
+def _between_backticks(text: str, at: int, end: int) -> bool:
+    """True when the nearest backtick on each side, on the line, opens before the path and closes after it.
+
+    For HTML and code blocks, where Markdown pairs none: an odd backtick elsewhere changes nothing here.
+    """
+    start = max(text.rfind("\n", 0, at) + 1, at - _QUOTED_MAX)
+    before, tick = text[start:at], text.find("`", end, end + _QUOTED_MAX)
+    opens = before.rfind("`")
+    if opens < 0 or tick < 0 or "\n" in text[end:tick]:
+        return False
+    while opens and before[opens - 1] == "`":
+        opens -= 1
+    return bool(_TICKS_OPEN.match(text, start + opens) and _TICKS_CLOSE.match(text, tick))
+
+
+_PLACES = {IMAGE: "image", LINK: "link", HTML: "html", COMMENT: "comment", CODE: "code",
+           DEFINITION: "definition", BLOCK: "block"}
 
 
 def import_tokens(text: str) -> list[ImportToken]:
@@ -220,20 +244,117 @@ def import_tokens(text: str) -> list[ImportToken]:
     The one place that decides what an import is: memory_imports() keeps the tokens that load,
     and 01-claude-md-import-syntax reports the others. "Import parsing skips Markdown code spans
     and fenced code blocks" (memory): a `` `@AGENTS.md` `` names the file, it does not import it.
-    Indented code blocks are skipped too (see strip_code_fences).
+    A line that is code only by its indentation, or by a fence its author thought closed, is not
+    quoted on purpose: its tokens have place "block", and are said. The other way round, a path its
+    author quoted where Markdown sees no code (a span or a fence inside an HTML block, what follows
+    the inner fence of an example) gives no token, or one of place "code" when it loads all the same.
+    A reference definition (`[label]: @docs/a.md`) imports nothing; its token has place
+    "definition", so that a file it names and that is missing is still said.
     """
-    body = strip_code_fences(text, indented=True)
-    out = []
-    for m in IMPORT_RE.finditer(body):
-        ref = m.group(1).replace("\\ ", " ")
-        pre = _stop_before(body, m.start())
-        post = _stop_after(ref, body, m.end())
-        # The line is counted in the text given, not in `body`: blanking a code block turns its
-        # line ends into spaces too (same length, so the offsets agree), and an import after a
-        # five-line block was reported 5 lines too high (external audit of 0.27.0, A-00).
+    if "@" not in text:
+        return []
+    markup = Markup(text)
+    kind, raw = markup.kind, markup.raw
+
+    def cut(at: int) -> bool:                # a backslash ends a path, except before a space
+        return at >= len(text) or text[at] in SPACE or text[at] == "#" or (
+            text[at] == "\\" and not text.startswith(" ", at + 1))
+
+    def ends(at: int) -> bool:
+        return cut(at) or kind[at] != TEXT
+
+    def ends_as_written(at: int) -> bool:
+        return cut(at) or not raw[at]
+
+    out: list[ImportToken] = []
+    line, counted, done, run_end, taken, last, full_end, full = 1, 0, 0, 0, 0, None, 0, None
+    prose = older = ""
+    urls, url = _URL.finditer(text), None
+    for m in re.finditer("@", text):
+        i = m.start()
+        what = kind[i]
+        if i < done:
+            continue
+        free = i == 0 or kind[i - 1] != TEXT or text[i - 1] in SPACE
+        plain = what == TEXT
+        if i and kind[i - 1] == what and (text[i - 1].isalnum() or text[i - 1] in "./@-"):
+            continue                     # `shop@docs/a.md`, `](packages/@shop/ui.md)`: a word, not an import
+        if i >= run_end or kind[i - 1] != what:
+            # The path stops where Markdown takes a character.
+            if plain and taken <= i:
+                found = _NOT_TEXT.search(kind, i + 1)
+                taken = found.start() if found else len(text)
+            path = _IMPORT_PATH.match(text, i + 1, taken if plain else len(text))
+            run_end = path.end() if path else i + 1
+            last = None
+            for last in _IMPORT_EXTENSION.finditer(text, i + 1, run_end):
+                pass
+        end = last.end() if last and last.start() > i + 1 else 0
+        whole = text[i - 1] in SPACE or not raw[i - 1] if raw[i] and i else bool(raw[i])
+        split = ""
+        if plain and run_end == taken:
+            # Markdown takes a `_` inside the path. A list item is read as written too: the path is whole.
+            if i >= full_end:
+                path = _IMPORT_PATH.match(text, i + 1)
+                full_end, full = path.end() if path else i + 1, None
+                for full in _IMPORT_EXTENSION.finditer(text, i + 1, full_end):
+                    pass
+            if full and full.end() > taken:
+                if whole and not _stop_after(text[i + 1:full.end()], text, full.end(), ends_as_written):
+                    end = full.end()
+                else:
+                    end = full.end()
+                    split = text[text.rfind("/", i, taken) + 1 or i + 1:end].split("/")[0]
+        if not end:
+            continue
+        ref = text[i + 1:end].replace("\\ ", " ")
         never = _never_loads(ref)
-        out.append(ImportToken(ref, text.count("\n", 0, m.start()) + 1, pre + m.group(0) + post, pre, post,
-                               never, _stop_after("x.md", body, m.end()) if never else ""))
+        start = "" if _IMPORT_START.match(ref) else ref[0]
+        pre = post = place = ""
+        if plain or what == ESCAPED:
+            pre = "" if free and plain else text[i - 1]
+            post = _stop_after(ref, text, end, ends)
+        else:
+            place = _PLACES[what]
+        as_written = False
+        if (pre or post or place) and whole and not _stop_after(ref, text, end, ends_as_written):
+            as_written, pre, post = bool(place), "", ""
+        quoted = what == CODE
+        if not quoted:
+            if not prose:
+                lines = _LINE_MARKERS.sub(lambda m: " " * len(m.group()), text)   # `- ```md`, `> ```md`
+                prose, in_fence = strip_code_fences(lines), _span_test(fenced_spans(text))
+                in_item_fence = _span_test(fenced_spans(lines))
+                indented = _span_test(indented_code_spans(text))
+            if plain or what == ESCAPED:
+                # Its author quoted it, Markdown did not (an odd backtick earlier, an inner fence that
+                # closed the outer one). It is still said when Claude Code does import it.
+                loads = not (pre or post or split or never or start)
+                quoted = in_fence(i) or not loads and (in_item_fence(i) or _between_backticks(text, i, end)) or (
+                    raw[i] == 2 and (prose[i] != "@" or _between_backticks(text, i, end)))
+            else:
+                quoted = prose[i] != "@" or indented(i) or _between_backticks(text, i, end)
+        if quoted:
+            if never or start or not (as_written or not (pre or post or place or split)):
+                continue                     # quoted, and it does not load
+            # It loads all the same. Silent when missing only where 0.41.0 saw code too: it paired some
+            # backticks otherwise, and the warning it gave on a path that loads was right.
+            older = older or strip_code_fences(text, indented=True)
+            place, as_written = "code" if older[i] != "@" else "", True
+        elif pre == "`" and text.startswith("`", end):
+            place = "code"               # an odd backtick earlier unpairs these two: they still quote the path
+        while urls and (url is None or url.end() <= i):
+            url = next(urls, None)
+            if url is None:
+                urls = None
+        if url and url.start() < i < url.end() and (pre or post or split or start or (place and not as_written)):
+            continue
+        # The line is counted in the text given: an import after a five-line block was reported
+        # 5 lines too high (external audit of 0.27.0, A-00).
+        line, counted = line + text.count("\n", counted, i), i
+        out.append(ImportToken(ref, line, pre + text[i:end] + post, pre, post, never,
+                               _stop_after("x.md", text, end, ends) if never and not place else "", place, as_written, start, split))
+        done = end
     return out
 
 

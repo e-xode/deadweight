@@ -27,7 +27,7 @@ from ..vocabulary.hooks import (
     MATCHERLESS_HOOK_EVENTS,
     SKILL_FRONTMATTER_IGNORED_EVENTS,
 )
-from ..vocabulary.tools import KNOWN_TOOLS, TOOL_ALIASES
+from ..vocabulary.tools import KNOWN_TOOLS, HOOK_ONLY_TOOLS, TOOL_ALIASES
 
 
 def _hook_declarations(ctx: AuditContext) -> list[tuple[Path, object]]:
@@ -533,7 +533,7 @@ def _audit_hooks(ctx: AuditContext, report: Report, hooks, rel: str, path: Path,
             if (event in HOOK_TOOL_EVENTS and isinstance(m, str) and m.strip()
                     and re.fullmatch(r"[A-Za-z0-9_\-, |]+", m)):
                 dead = [a for a in (x.strip() for x in re.split(r"[|,]", m)) if a
-                        and a not in KNOWN_TOOLS and a not in TOOL_ALIASES
+                        and a not in KNOWN_TOOLS and a not in TOOL_ALIASES and a not in HOOK_ONLY_TOOLS
                         and not a.startswith("mcp__")]
                 alts = [x for x in (y.strip() for y in re.split(r"[|,]", m)) if x]
                 if dead and len(dead) == len(alts):

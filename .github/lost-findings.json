@@ -1,0 +1,18 @@
+{
+ "since": "0.41.0",
+ "lost": [
+  {"check": "01-claude-md-import", "severity": "WARN", "inputs": ["01-import-fence-on-a-marker-line"],
+   "reason": "False WARN: the path is inside a fenced block opened on a list item's line, which 0.41.0 did not see. It does not load (measured, 2.1.358)."},
+  {"check": "01-claude-md-import", "severity": "WARN", "inputs": ["01-import-quoted-after-odd-backtick"],
+   "reason": "False WARN: 0.41.0 paired a forgotten backtick with the next list item's. The path is in a code span and does not load (measured, 2.1.358)."},
+  {"check": "17-always-loaded-budget", "severity": "NOTICE",
+   "inputs": ["01-import-missing-guard", "01-import-reference-definition"],
+   "reason": "The file named by a link definition is not loaded by Claude Code, so it no longer counts in the budget."},
+  {"check": "35-hooks-matcher", "severity": "ERROR", "inputs": ["35-matcher-structured-output"],
+   "reason": "False ERROR: StructuredOutput is a matcher the changelog gives for PreToolUse (2.1.354)."},
+  {"check": "35-hooks-matcher", "severity": "NOTICE", "inputs": ["35-matcher-structured-output-alternative"],
+   "reason": "Same false finding, StructuredOutput written beside another tool."},
+  {"check": "42-permissions-rule", "severity": "ERROR", "inputs": ["42-mcp-parameter-rule"],
+   "reason": "False ERROR: a deny or ask rule on a parameter of an MCP tool is valid from 2.1.352 (permissions)."}
+ ]
+}

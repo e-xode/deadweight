@@ -65,6 +65,192 @@
    ]
   },
   {
+   "id": "01-import-markdown-html-block",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n\n<div>\n@docs/shop-x.md\n</div>\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    "docs/shop-x.md": "# X\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "01-claude-md-import-syntax",
+     "NOTICE",
+     1
+    ],
+    [
+     "17-always-loaded-budget",
+     "INFO",
+     1
+    ]
+   ],
+   "forbidden_messages": [
+    [
+     "01-claude-md-import-syntax",
+     "^(?!.*reads\\ no\\ import\\ in\\ an\\ HTML\\ tag\\ or\\ block)"
+    ],
+    [
+     "17-always-loaded-budget",
+     "shop-x\\.md"
+    ]
+   ]
+  },
+  {
+   "id": "01-import-markdown-image-text",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n\n![see @docs/shop-x.md now](shop.png)\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    "docs/shop-x.md": "# X\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "01-claude-md-import-syntax",
+     "NOTICE",
+     1
+    ],
+    [
+     "17-always-loaded-budget",
+     "INFO",
+     1
+    ]
+   ],
+   "forbidden_messages": [
+    [
+     "01-claude-md-import-syntax",
+     "^(?!.*reads\\ no\\ import\\ in\\ the\\ text\\ of\\ an\\ image)"
+    ],
+    [
+     "17-always-loaded-budget",
+     "shop-x\\.md"
+    ]
+   ]
+  },
+  {
+   "id": "01-import-markdown-link-target",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n\nSee [the rules](@docs/shop-x.md).\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    "docs/shop-x.md": "# X\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "01-claude-md-import-syntax",
+     "NOTICE",
+     1
+    ],
+    [
+     "17-always-loaded-budget",
+     "INFO",
+     1
+    ]
+   ],
+   "forbidden_messages": [
+    [
+     "01-claude-md-import-syntax",
+     "^(?!.*reads\\ no\\ import\\ in\\ the\\ target\\ of\\ a\\ link)"
+    ],
+    [
+     "17-always-loaded-budget",
+     "shop-x\\.md"
+    ]
+   ]
+  },
+  {
+   "id": "01-import-markdown-link-without-definition",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n\nSee [@docs/shop-x.md][rules] first.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    "docs/shop-x.md": "# X\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "01-claude-md-import-syntax",
+     "NOTICE",
+     1
+    ],
+    [
+     "17-always-loaded-budget",
+     "INFO",
+     1
+    ]
+   ],
+   "forbidden_messages": [
+    [
+     "01-claude-md-import-syntax",
+     "^(?!.*the\\ '\\['\\ before\\ the\\ @\\ and\\ the\\ '\\]\\['\\ after\\ the\\ path)"
+    ],
+    [
+     "17-always-loaded-budget",
+     "shop-x\\.md"
+    ]
+   ]
+  },
+  {
+   "id": "01-import-markdown-underscore-after",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n\nSee @docs/shop-x.md_ first.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    "docs/shop-x.md": "# X\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "01-claude-md-import-syntax",
+     "NOTICE",
+     1
+    ],
+    [
+     "17-always-loaded-budget",
+     "INFO",
+     1
+    ]
+   ],
+   "forbidden_messages": [
+    [
+     "01-claude-md-import-syntax",
+     "^(?!.*the\\ '_'\\ after\\ the\\ path\\ stops\\ the\\ import)"
+    ],
+    [
+     "17-always-loaded-budget",
+     "shop-x\\.md"
+    ]
+   ]
+  },
+  {
+   "id": "01-import-markdown-unpaired-stars",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n\n**@docs/shop-x.md for the rules.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    "docs/shop-x.md": "# X\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "01-claude-md-import-syntax",
+     "NOTICE",
+     1
+    ],
+    [
+     "17-always-loaded-budget",
+     "INFO",
+     1
+    ]
+   ],
+   "forbidden_messages": [
+    [
+     "01-claude-md-import-syntax",
+     "^(?!.*the\\ '\\*'\\ before\\ the\\ @\\ stops\\ the\\ import)"
+    ],
+    [
+     "17-always-loaded-budget",
+     "shop-x\\.md"
+    ]
+   ]
+  },
+  {
    "id": "01-import-missing",
    "files": {
     "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n\nSee @docs/shop-conventions.md for the rules.\n",
@@ -76,6 +262,21 @@
      "01-claude-md-import",
      "WARN",
      1
+    ]
+   ]
+  },
+  {
+   "id": "01-import-missing-and-not-importable",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n\nSee \"@docs/absent-a.md\" first.\n\nSee [@docs/absent-b.md] next.\n\n![@docs/absent-c.md](shop.png)\n\nSee **@docs/absent-d.md then.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "01-claude-md-import",
+     "WARN",
+     4
     ]
    ]
   },
@@ -96,76 +297,6 @@
      "01-claude-md-import-syntax",
      "NOTICE",
      0
-    ]
-   ]
-  },
-  {
-   "id": "01-import-missing-txt-followed-by-period",
-   "files": {
-    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n\nSee @docs/shop-missing.txt. Then.\n",
-    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n"
-   },
-   "git": true,
-   "expected": [
-    [
-     "01-claude-md-import",
-     "WARN",
-     0
-    ],
-    [
-     "01-claude-md-import-syntax",
-     "NOTICE",
-     0
-    ]
-   ]
-  },
-  {
-   "id": "01-import-nested-relative-to-importer",
-   "files": {
-    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n\nSee @docs/a.md for the rules.\n",
-    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
-    "docs/a.md": "# A\n\nSee @b.md for refunds.\n\nSee @docs/c.md for coupons.\n",
-    "docs/b.md": "# B\n",
-    "docs/c.md": "# C\n"
-   },
-   "git": true,
-   "expected": [
-    [
-     "01-claude-md-import",
-     "WARN",
-     1
-    ]
-   ],
-   "forbidden_messages": [
-    [
-     "01-claude-md-import",
-     "'@b\\.md'"
-    ],
-    [
-     "01-claude-md-import",
-     "^(?!.*here 'docs/docs/c\\.md')"
-    ]
-   ]
-  },
-  {
-   "id": "01-import-never-loaded-and-quoted",
-   "files": {
-    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n\nThe rule is \"see @docs/shop-rules.mdc.\"\n",
-    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
-    "docs/shop-rules.mdc": "rules\n"
-   },
-   "git": true,
-   "expected": [
-    [
-     "01-claude-md-import-syntax",
-     "NOTICE",
-     1
-    ]
-   ],
-   "forbidden_messages": [
-    [
-     "01-claude-md-import-syntax",
-     "^(?!.*rename it to '\\.md' and write a space after the path)"
     ]
    ]
   }

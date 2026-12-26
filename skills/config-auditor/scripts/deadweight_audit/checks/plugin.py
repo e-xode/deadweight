@@ -279,6 +279,12 @@ def check_companions(ctx: AuditContext, report: Report, skills: dict[str, dict])
         _check_imports(root, md, ign, report)
 
 
+# Where Claude Code reads no import (ImportToken.place), as the messages say it.
+_NO_IMPORT_IN = {"image": "the text of an image", "link": "the target of a link", "html": "an HTML tag or block",
+                 "block": "a code block, which the indentation of this line or a fence still open above it makes",
+                 "comment": "an HTML comment", "definition": "a link definition"}
+
+
 def _check_imports(root: Path, md: Path, ign, report: Report) -> None:
     """01-claude-md-import and 01-claude-md-import-syntax, on every file the import walk reads.
 
@@ -299,11 +305,19 @@ def _check_imports(root: Path, md: Path, ign, report: Report) -> None:
         by = parent.get(os.path.realpath(site.importer))
         via = f" ({label(site.importer)} is imported by {label(by)})" if by is not None else ""
         where = f"{label(site.importer)}{via}, line {token.line},"
-        if token.never and os.path.isfile(site.target):
+        exists = os.path.isfile(site.target)
+        spelled = ("./" if token.start else "") + ref.replace(" ", "\\ ")
+        started = f"no import starts with '{token.start}'" if token.start else ""
+        if exists and token.place in ("comment", "definition"):
+            continue                      # commented out on purpose, or a link's own definition
+        if token.never and exists:
             # Before what stops it: a space after the path would not make this file load.
             # A space after the path, never "remove": `renamed` may end on the next word's first letter.
             left = [f"remove the '{token.stop_before}' before the @" if token.stop_before else "",
-                    "write a space after the path" if token.renamed else ""]
+                    "write a space after the path" if token.renamed else "",
+                    f"write it outside {_NO_IMPORT_IN[token.place]}" if token.place in _NO_IMPORT_IN else "",
+                    f"write it as a list item of its own, '- @{spelled[:-len(token.never)]}md'" if token.split
+                    else f"write '@{spelled[:-len(token.never)]}md'" if token.start else ""]
             also = " and ".join(s for s in left if s)
             if token.never.lower() in IMPORT_MEDIA_EXTENSIONS:
                 advice = ("To have Claude read what it says, write that in a '.md' file; to only name it, put "
@@ -316,23 +330,26 @@ def _check_imports(root: Path, md: Path, ign, report: Report) -> None:
                        f"does not import a '.{token.never}' file (measured on 2.1.358). {advice}.",
                        str(site.importer))
             continue
-        if token.stop:
+        sides = [(c, s) for c, s in ((token.stop_before, "before the @"), (token.stop_after, "after the path")) if c]
+        stops = (" and ".join(f"the '{c}' {s}" for c, s in sides)
+                 + f" {'stop' if len(sides) > 1 else 'stops'} the import") if sides else started
+        outside = _NO_IMPORT_IN.get(token.place, "")
+        why = (f"it reads no import in {outside}" if outside
+               else f"Markdown takes the '_' of '{token.split}' as emphasis, which cuts the path" if token.split else stops)
+        if exists and not token.loads:
             # Claude Code reads no import here (evidence.json, 01-claude-md-import-syntax).
-            # Reported only when the file it names exists: then the author meant to load it.
-            if os.path.isfile(site.target):
-                sides = [s for s, c in (("before the @", token.stop_before),
-                                        ("after the path", token.stop_after)) if c]
-                stops = " and ".join(f"the '{c}' {s}" for s, c in
-                                     (("before the @", token.stop_before),
-                                      ("after the path", token.stop_after)) if c)
-                report.add("01-claude-md-import-syntax", "NOTICE",
-                           f"{where} writes '{token.spelled}': '{label(site.target)}' exists, but "
-                           f"Claude Code does not import it - {stops} {'stop' if len(sides) > 1 else 'stops'} "
-                           "the import (measured "
-                           f"on 2.1.358). To load the file, write a space {' and '.join(sides)}; "
-                           "to only name it, put it in backticks.", str(site.importer))
+            advice = ("write it at the margin, outside any code block" if token.place == "block"
+                      else f"write '@{spelled}' outside {outside}, on a line of its own between two blank lines" if outside
+                      else f"write it as a list item of its own, '- @{spelled}', where the path is read as written"
+                      if token.split
+                      else " and ".join([f"write a space {' and '.join(s for _, s in sides)}"] * bool(sides)
+                                        + [f"write '@{spelled}'"] * bool(started)))
+            report.add("01-claude-md-import-syntax", "NOTICE",
+                       f"{where} writes '{token.spelled}': '{label(site.target)}' exists, but Claude Code does "
+                       f"not import it - {why} (measured on 2.1.358). To load the file, {advice}; "
+                       "to only name it, put it in backticks.", str(site.importer))
             continue
-        if os.path.isfile(site.target):
+        if exists:
             parent.setdefault(os.path.realpath(site.target), site.importer)
         if ign(os.path.normpath(os.path.relpath(site.target, root))):
             continue                      # generated or installed (node_modules/): machine-dependent
@@ -340,9 +357,15 @@ def _check_imports(root: Path, md: Path, ign, report: Report) -> None:
         # repository-root fallback hid a broken import in `.claude/CLAUDE.md` whenever the
         # path existed at the root.
         if not os.path.exists(site.target):
-            if not import_reads_as_file(ref):
+            if not import_reads_as_file(ref) or token.place == "code":
                 continue                  # `@pytest.fixture`, `@v2.1.0`: a mention, not a file
             here = f", here '{label(site.target)}'" if site.hop > 1 else ""
+            verb, also = "imports", ""
+            if not token.loads:
+                # Reported all the same: 0.41.0 said nothing of `|@docs/absent.md|`, which 0.40.0 reported.
+                if not (outside or token.split or sides or started):
+                    why = f"it imports no '.{token.never}' file"
+                verb, also = "names", f". As written Claude Code would not import it either: {why} (measured on 2.1.358)"
             report.add("01-claude-md-import", "WARN",
-                       f"{where} imports '@{ref}', which does not exist - the import resolves "
-                       f"relative to the importing file{here} (memory).", str(site.importer))
+                       f"{where} {verb} '@{ref}', which does not exist - the import resolves "
+                       f"relative to the importing file{here} (memory){also}.", str(site.importer))

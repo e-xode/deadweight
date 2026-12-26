@@ -107,11 +107,26 @@ Linux, `claude -p` with an `InstructionsLoaded` hook, each form run twice; `evid
   `(` `-` `_` `~`, or punctuation followed by a letter (`.md,x`) stop the import.
 - **After the path, behind any other file** (`.txt`, `.json`, `.yaml`, `.py`, `.toml`, a name with
   no extension...): the first such character stops it, a `.` or a `,` included.
-- **Before the `@`**: only a space or a line start was seen to load, except where Markdown takes the
-  character: `**bold**`, `*italic*`, `_italic_`, `<tag>`, `> quote` and `[text](url)` load, as does a path
-  behind a byte order mark or before a backslash ending its line (the auditor does not see a path with
-  a `_` directly against it, as in `_@docs/x.md_`); `(@docs/x.md)`,
-  `"@docs/x.md"`, `[@docs/x.md]` and a tight table cell `|@docs/x.md|` do not.
+- **Before the `@`**: only a space or the start of a piece of text. What Markdown consumes is a boundary, on
+  both sides of the path: `**bold**`, `_italic_`, `<tag>`, `> quote`, `[text](url)`, `[text][label]` when the
+  label is defined. The same character left over stops the import: `**@docs/x.md` never closed, `[@docs/x.md]`,
+  `(@docs/x.md)`, `"@docs/x.md"`. GitHub's extensions are not read: `~~@docs/x.md~~` and a tight table cell
+  `|@docs/x.md|` do not load; `| @docs/x.md |` does.
+- **Nothing loads from** the text of an image, the target of a link, an HTML tag, block (`<div>` up to
+  the next blank line) or comment, or a definition `[label]: @docs/x.md`. A file named that way and
+  missing is still reported, as is one stopped by its neighbours; not one its author quoted, in backticks or in a
+  fenced example, nor an `@` stuck to a word, a `-`, a `/` or a `.` (`packages/@shop/ui.md`), nor one in a URL.
+- **Code by accident**: a list indented by a tab or four spaces under a heading, a line six spaces in under
+  `- Rules:` and a blank line, and what follows a ```` ```md ```` example whose inner ```` ``` ```` closed it, are code
+  blocks: nothing there loads. With a blank line between the heading and the list nothing loads either, and nothing is
+  reported: it reads as a code sample. A lone tag right under a list item opens an HTML block, up to the next blank
+  line (`<rules>`), or up to the next list item or heading as well (`</rules>`).
+- **First character of the path**: a letter or digit without accent, `.`, `_`, `-`, `/` or `~/`. `@é/a.md` and `@@shop/ui.md` do
+  not load; `@./é/a.md` and `@./@shop/ui.md` do.
+- **Emphasis inside the path**: `@src/__tests__/a.md` does not load, Markdown takes `__tests__` for bold;
+  `@src/__tests/a.md` and `@docs/a_b_c.md` do. In a list item the first one loads too.
+- **A list item is also read as written**: `` - Run `cat @docs/x.md now` `` loads the file, code span or not.
+  `` `@docs/x.md` `` alone between its backticks does not.
 - **Never loaded**, even with nothing behind: `.markdown`, `.mdc`, `.mdx`, `.mkd`, `.jsonc`,
   `.json5`, `.tsv`, `.ipynb`, `.prisma`, `.tf`, `.http`, `.template`, `.sample`, `.example`,
   `.dist`, `.qmd`, `.textile`, `.pdf`, `.png`, `.svg`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.ico`, `.bmp`,
@@ -124,7 +139,7 @@ Linux, `claude -p` with an `InstructionsLoaded` hook, each form run twice; `evid
 - A chain of six imports loaded four files: the four-hop limit holds, and a file at hop 4 loads
   without its own imports. `@docs/x.md` inside `docs/a.md` looked for `docs/docs/x.md` only.
 - Not measured: `@~/`, absolute paths, other systems. The auditor does not read an `@path` with no
-  extension, and reads an unpaired `*` next to a path, or `>` before it, as loading.
+  extension.
 - **Check a fix** [doc]: an `InstructionsLoaded` hook fires for imported files too — "with
   `load_reason` set to `include` as for any other imported file"
   ([hooks § InstructionsLoaded](https://code.claude.com/docs/en/hooks#instructionsloaded)); the
@@ -257,8 +272,8 @@ for a listed skill pays twice and rots on the next rename.
 | `01-claude-md-size` | NOTICE; WARN under `profile: house` | ≤ 12 KB per memory file, overridable per project | House convention |
 | `01-agents-md-unread` | WARN | An `AGENTS.md` beside a `CLAUDE.md` is imported, the path resolved from the importing file (`@../AGENTS.md` from `.claude/CLAUDE.md`), imports followed four hops, code excluded | Doc |
 | `01-claude-local` | WARN | `CLAUDE.local.md` is ignored by the repository's git rules | Doc |
-| `01-claude-md-import` | WARN | Each in-repo `@path` import of `CLAUDE.md` and of the files it imports (four hops) resolves, relative to the importing file; the finding names the file and the line | Doc + Tested |
-| `01-claude-md-import-syntax` | NOTICE | No `@path` naming an existing file is stopped by a measured character next to it (`@docs/b.md:`, `(@docs/x.md`): Claude Code does not import it | Tested |
+| `01-claude-md-import` | WARN | Each in-repo `@path` import of `CLAUDE.md` and of the files it imports (four hops) resolves, relative to the importing file; the finding names the file and the line, and says so when the path would not be imported as written either | Doc + Tested |
+| `01-claude-md-import-syntax` | NOTICE | No `@path` naming an existing file is stopped by a measured character next to it (`@docs/b.txt:`, `(@docs/x.md`) or written where no import is read (an image, HTML, a link target): Claude Code does not import it | Tested |
 | `12-no-code-comments` | NOTICE; WARN under `profile: house` | No `//` or `/* */` outside code blocks (fenced or indented) | House convention |
 | `15-skill-index` | NOTICE, WARN under `profile: house` (withheld skill not indexed; `/name` still runs it) / ERROR (withheld from the model and `user-invocable: false`: nobody can run it) | The skills index names withheld skills, and only them (a listed skill in the index is a NOTICE too) | House convention; the ERROR is doc |
 | `17-always-loaded-budget` | INFO / WARN / ERROR | Memory files (`./CLAUDE.md`, `./.claude/CLAUDE.md`, `./CLAUDE.local.md`, their imports, rules without `paths:`) + skill and command descriptions (`description` + `when_to_use`, capped each at `skillListingMaxDescChars`, 1,536 by default) + agent descriptions under budget | House convention |

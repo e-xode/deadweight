@@ -45,6 +45,12 @@ from ..vocabulary.tools import KNOWN_TOOLS, TOOL_ALIASES, TOOL_REMOVED
 
 
 
+# "add a deny rule in the form `mcp__<server>__<tool>(param:value)`" (permissions, "Match a parameter
+# on an MCP tool", 2.1.352): one literal tool, one named parameter. A whole server, a tool pattern and
+# a path or a URL with no parameter name (`C:/x`, `s3://*`, `localhost:3000`, `data:*`) are still skipped.
+MCP_PARAM_RULE_RE = re.compile(r"mcp__[^()*]+?__[^()*]+\((?!(?i:[a-z]:[\\/]|[a-z][\w+.-]*://|localhost:\d|about:|data:))[A-Za-z_][\w-]*:.*\)")
+
+
 def _env_ignored(var: str, value) -> str | None:
     """Why a settings file's `env` entry is dropped, or None.
 
@@ -515,10 +521,13 @@ def check_settings_semantics(ctx: AuditContext, report: Report) -> None:
                                    "audit does not see (permissions, \"Where a pattern anchors\").",
                                    str(path))
                     if rule.startswith("mcp__") and "(" in rule:
-                        report.add("42-permissions-rule", "ERROR",
-                                   f"{kind} rule '{rule}' in '{name}': Claude Code skips any "
-                                   "`mcp__` rule that has parentheses when it loads a settings "
-                                   "file (permissions).", str(path))
+                        if kind == "allow" or not MCP_PARAM_RULE_RE.fullmatch(rule):
+                            report.add("42-permissions-rule", "ERROR",
+                                       f"{kind} rule '{rule}' in '{name}': Claude Code skips it when it "
+                                       "loads a settings file. An `mcp__` rule with parentheses works only "
+                                       "in deny or ask, for one tool and one parameter: "
+                                       "`mcp__server__tool(param:value)`, from 2.1.352 (permissions).",
+                                       str(path))
                     # Command patterns only: `WebFetch(domain:*.example.com)` and
                     # `Agent(model:*)` use a `param:` prefix where `*` is a plain wildcard.
                     elif (_rule_tool(rule) in ("Bash", "PowerShell")
