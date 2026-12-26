@@ -8,7 +8,7 @@ name: portability
 
 on:
   push:
-    branches: [main, "release-candidate*"]
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
