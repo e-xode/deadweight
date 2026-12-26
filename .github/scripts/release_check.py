@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """What a pull request must hold before it can reach main. Every failure is listed, then exit 1.
 
     python3 .github/scripts/release_check.py <base-ref>
