@@ -376,7 +376,8 @@ def check_frontmatter_hooks(ctx: AuditContext, report: Report) -> None:
                    f"{len(foreign)} file(s) declare frontmatter hooks whose events are all "
                    "unknown to Claude Code (lowercase keys such as pre/post: another tool's format). "
                    f"Claude Code runs none of them ({shown}{'...' if len(foreign) > 3 else ''}).",
-                   str(root))
+                   str(root), {p: "declares frontmatter hooks whose events are all unknown to Claude Code"
+                               for p in foreign})
     if partial:
         shown = ", ".join(str(x.relative_to(root)) for x in partial[:3])
         report.add("35-hooks-shape", "NOTICE",

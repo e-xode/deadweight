@@ -335,6 +335,12 @@ def tracked_paths(root: Path) -> list[str]:
             if os.path.isfile(p) and ".git" not in p.parts]
 
 
+def walked(root: Path) -> set[str]:
+    """The files and the links of a folder that is no checkout, links to a folder included."""
+    found = {p.relative_to(root) for p in dir_rglob(root, "*") if os.path.islink(p) or os.path.isfile(p)}
+    return {p.as_posix() for p in found if ".git" not in p.parts}
+
+
 def nested_prefix(rel: str, tracked: list[str]) -> str | None:
     """The directory under which `rel` exists, when it does not exist at the root."""
     return next((t[: -len(rel)] for t in tracked if t.endswith("/" + rel)), None)

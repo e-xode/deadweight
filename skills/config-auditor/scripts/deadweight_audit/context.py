@@ -34,6 +34,8 @@ class AuditContext:
     profile: str = "doc"
     # A project that is also a skills library - N skills at its root, meant to be copied.
     dual_library: bool = False
+    # Whether the project checks ran: a project, or one beside a plugin or a marketplace.
+    reads_project: bool = False
     local: dict = field(default_factory=dict)
     # An InstructionsLoaded log given with --runtime (checks/runtime.py), or None.
     runtime: Path | None = None

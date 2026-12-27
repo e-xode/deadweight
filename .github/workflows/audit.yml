@@ -3,12 +3,12 @@ name: audit
 # A repository that ships an auditor and does not run it on itself has the exact
 # defect it exists to catch. This workflow is the plugin's own ratchet: the floor
 # in .claude/audit/floor.json is the number the configuration may not rise above,
-# and --check-floor fails the build when it does.
+# and --require-floor fails the build when it does.
 #
 # The floor records the sha of the auditor - audit.py and every module of its
 # package, scripts/deadweight_audit/. Changing the auditor therefore does not
-# silently move the bar: --check-floor refuses to compare across two instruments
-# and says so, and the floor has to be re-set on purpose.
+# silently move the bar: --require-floor fails across two instruments (exit 3), and
+# the floor has to be re-set on purpose.
 
 # It runs on every pull request: main is what the marketplace serves, and only a pull request
 # whose checks are green can reach it.
@@ -33,10 +33,22 @@ jobs:
       - name: Compile every Python file under 3.11 (a syntax newer than 3.11 fails here, not on a user's machine)
         run: python3 -m compileall -q skills hooks docs .github/smoke .github/scripts tests
       - name: Audit this plugin against its own floor
-        run: python3 skills/config-auditor/scripts/audit.py --root . --check-floor
+        run: python3 skills/config-auditor/scripts/audit.py --root . --require-floor
       - name: Report as JSON
         if: always()
         run: python3 skills/config-auditor/scripts/audit.py --root . --json
+
+  # The oldest Python the README names: a later method parses there and fails when it is called.
+  oldest-python:
+    runs-on: ubuntu-24.04          # the last Ubuntu that actions/setup-python has a 3.9 for
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.9"
+      - run: python -m compileall -q skills hooks
+      - run: python skills/config-auditor/scripts/audit.py --root . --require-floor
+      - run: python -B -m unittest tests.test_comparison
 
   # A merge into main is a release: the marketplace serves main. What a release needs is checked on
   # the pull request, before it. HEAD is the merge of the branch into its base, HEAD^1 that base.

@@ -12,10 +12,12 @@ The code that runs on your machine (`hooks/`, `scripts/deadweight`, `skills/conf
 written in your files) and starts no program other than Python itself, `git` and `claude`. Only
 `claude`, under the two commands of "What it sends", reaches a network.
 
-`git` is run in the project (`ls-files`, `check-ignore`) four times, each with `-c core.fsmonitor=false`
+`git` is run in the project (`ls-files`, `check-ignore`), four kinds of call, and three more with `--against` or
+`--require-floor` (`ls-files` for what the checkout lacks, `rev-parse` for its commit, `cat-file` for a `.gitmodules`
+that is not on disk), each with `-c core.fsmonitor=false`
 since 0.28.0, so the program a repository's own `.git/config` names there is not run. Until 0.27.0 it was:
-measured with git 2.53.0, a test repository and a harmless witness script, all four calls the audit makes
-ran it (`tests/test_git_fsmonitor.py` holds the fix, and fails if a git call written as a literal list in the shipped code lacks it before the subcommand; a call assembled another way, such as a string run through a shell, is not seen by that test).
+measured with git 2.53.0, a test repository and a harmless witness script, all four calls the audit made
+then ran it (`tests/test_git_fsmonitor.py` holds the fix, and fails if a git call written as a literal list in the shipped code lacks it before the subcommand; a call assembled another way, such as a string run through a shell, is not seen by that test).
 A clone does not carry that setting; a `.git/` folder received as files can. Two of the calls also pass
 `-c core.excludesFile=` (empty), so a global ignore file on your machine does not change what counts as
 ignored, and one sets `LC_ALL=C` and `LANGUAGE=C` for git, to read its error message. No other git setting
@@ -53,7 +55,8 @@ command on any `PATH` (README, "Running the command").
   wherever they point; the files of `@path` imports where Claude Code follows them, up to four hops,
   including a relative path that leaves the project (`@../shared.md`), not `@~/` or absolute imports;
   the existence of a file a hook or status line command names in your home folder or by absolute path;
-  and, only with `--runtime LOG`, that log file.
+  only with `--runtime LOG`, that log file; and, only with `--against BASE`, that other directory,
+  read as the project is.
 - **The status line** reads the cached report (below), `.claude/audit/floor.json`, the modification times
   of the files under `.claude/` and of `CLAUDE.md`, the JSON Claude Code sends it on standard input, and,
   to say that an update is available, Claude Code's plugin bookkeeping under `$CLAUDE_CONFIG_DIR/plugins/`

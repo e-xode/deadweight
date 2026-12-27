@@ -433,4 +433,6 @@ def check_agents_dir_skills(ctx: AuditContext, report: Report) -> None:
                f"{len(missing_skills)} of {len(found)} skill(s) in .agents/skills/ have no "
                f"counterpart in {ctx.skills_dir}/: Claude Code does not load skills from .agents/, "
                f"so it never sees them ({shown}). Link each one into {ctx.skills_dir}/ to share it "
-               "between tools (skills, where skills live).", str(root / ".agents" / "skills"))
+               "between tools (skills, where skills live).", str(root / ".agents" / "skills"),
+               {p: f"no counterpart in {ctx.skills_dir}/: Claude Code never sees this skill"
+                for p in found if p.parent.name in missing_skills})

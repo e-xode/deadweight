@@ -171,6 +171,23 @@ Then, in a fresh session, confirm what the harness actually loaded — `audit.py
 - `[AUTO 57-runtime-*]` With `--runtime <InstructionsLoaded log>`: path-scoped rules and nested `CLAUDE.md` never loaded over the recorded sessions, rules loaded unscoped. The log is the maintainer's hook, never the agent's.
 - `[AUTO 31-overlay-*]` / `[AUTO 34-*]` Exemptions carry a reason and a date, and still excuse something (`31-overlay-unused`); the floor compares one instrument only (`34-floor`; `34-audit-sha` is its alias), and names an ERROR or WARN id it did not record.
 
+## Comparisons
+
+A gate that compared nothing must not be read as a pass. Pick by the question asked:
+
+| Question | Command | Nothing compared |
+| --- | --- | --- |
+| Did the counts rise since the floor was set? | `--check-floor` | exit 0, or 1 when `floor.json` is damaged or the audit has an ERROR; `34-floor` says it |
+| The same, as a gate | `--require-floor` | exit 3 |
+| Does this change add an ERROR or a WARN? | `--root <head> --against <base>` | exit 3 |
+
+- Exit 1 is a regression, exit 2 a wrong command line. With `--json`, `comparison.state` is "held", "regressed" or "not_compared", and `comparison.reason` says why nothing was compared.
+- `--against` audits two directories of one project with the same auditor and reads neither the overlay nor the floor of either: an exemption added by the change weighs nothing. It compares check by check and file by file, so a finding fixed elsewhere does not pay for a new one.
+- Get the base with `git worktree add --detach ../base <commit>`, beside the head, not inside it. `<commit>` is HEAD^1 on the merge commit of a pull request job, and on a branch what `git merge-base <target branch> HEAD` prints. Compare two clean checkouts: local files that git ignores, such as `.claude/settings.local.json`, are read too.
+- "not_compared" is not a defect of the configuration: fix the job, or, for the change that adds or removes the whole configuration, have a person decide. Never answer it by going back to `--check-floor`.
+- Read the findings listed as "changed": same count, other text, old and new. A defect swapped for another of the same check in the same file is there, and so is a file over its limit that grew: neither fails. A guard that was removed (a deny rule, a hook) is no finding and is listed nowhere: read the diff of the settings.
+- "held" covers the root and, with `--against`, the plugins a marketplace keeps in the repository. A folder below the root, components declared in a manifest or a marketplace entry, hosted plugins and folders linked into `.claude/rules/`, `.claude/agents/` or `.claude/commands/` are not compared and nothing says so: when the diff touches one, say it, and audit that folder on its own with `--root`.
+
 ## Required exit
 
 1. `audit.py` exits `0`. Its last lines say how many checks ran, how many had no subject in this kind of repository and, when a check stopped, how many did not run because they read its list (`Ran N checks (M skipped: …; K not run: …)`).

@@ -170,6 +170,7 @@ def check_foreign_skill_mentions(ctx: AuditContext, report: Report, skills: dict
             f"({len(where)} mention(s), e.g. {where[0]}). In a consuming project it may "
             "not exist: say that absent is a valid state, or move it to the example domain.",
             str(root / ctx.skills_dir),
+            {root / w: f"`{name}` reads as a skill name but this plugin does not ship it" for w in where},
         )
 
 
