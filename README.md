@@ -399,7 +399,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - run: git clone --depth 1 --branch deadweight--v0.43.0 https://github.com/e-xode/deadweight "$RUNNER_TEMP/deadweight"
+      - run: git clone --depth 1 --branch deadweight--v0.44.0 https://github.com/e-xode/deadweight "$RUNNER_TEMP/deadweight"
       - run: python3 "$RUNNER_TEMP/deadweight/skills/config-auditor/scripts/audit.py" --root . --require-floor
 ```
 
@@ -447,7 +447,7 @@ jobs:
       - uses: actions/checkout@v7
         with: { path: head, fetch-depth: 2 }
       - run: git -C head worktree add --detach ../base HEAD^1      # the merge's first parent: the base
-      - run: git clone --depth 1 --branch deadweight--v0.43.0 https://github.com/e-xode/deadweight "$RUNNER_TEMP/deadweight"
+      - run: git clone --depth 1 --branch deadweight--v0.44.0 https://github.com/e-xode/deadweight "$RUNNER_TEMP/deadweight"
       - run: python3 "$RUNNER_TEMP/deadweight/skills/config-auditor/scripts/audit.py" --root head --against base
 ```
 
@@ -460,16 +460,34 @@ new there: splitting a file fails on the findings it takes along. `.claude/audit
 purpose stays red here in the pull request that introduces it, and is silent from the next one on.
 
 **What is not compared.** `--against` reads the configuration at the root and, for a marketplace, the plugins kept
-in the repository; `--require-floor` reads the root only. `held` says nothing of the rest, and no message lists it:
+in the repository; `--require-floor` reads the root only. A dead link in place of `.claude`, a settings file that is not
+valid JSON or a marketplace entry that leads nowhere is not `held`: exit 3 (`unreadable`, below, has the list). `held`
+says nothing of what follows, and no message lists it:
 
 - a folder below the root: its `CLAUDE.md`, `AGENTS.md`, `.claude/`, `.mcp.json`, or a plugin or a marketplace in it,
   with or without a manifest;
 - in a plugin, what is not in `skills/`, `agents/`, `commands/`, `hooks/hooks.json`, `.mcp.json` or a skills folder its
   manifest names: hooks, servers or agents declared in `plugin.json`, monitors, `.lsp.json`, output styles, a
   `SKILL.md` at its root, a `CLAUDE.md` when it is a marketplace's;
-- what a marketplace entry declares itself, a plugin it takes from another repository, and one whose folder is not there;
+- what a marketplace entry declares itself, a plugin it takes from another repository (`github`, `url`, `git-subdir`, `npm`,
+  `archive`, `command`), and one whose folder is a link out of this one;
+- a listed plugin whose folder holds nothing to read, such as a README alone, a program its entry configures, or, listed by
+  mistake, the `agents/` or `commands/` folder of a plugin instead of the plugin's;
+- one skill, agent, command or rule that is a dead link on both sides. When it appears, `47-dangling-symlink` makes it new,
+  but not behind a linked folder, nor where git writes links as text files (`core.symlinks=false`, on Windows);
+- skills reached through a link (`.claude/skills`, or one skill in it, that is a link): their `SKILL.md` is read, and
+  several checks do not follow the link, so a new dead link or broken relative link behind it, or a `See skill:` that
+  names no skill, may not be reported;
+- an agent whose frontmatter is not valid YAML on both sides: the finding is the same whatever the rest of it says;
+- a dead link in place of `CLAUDE.local.md` or `.claude/settings.local.json`, which are personal files;
+- in a plugin, the servers of a `.mcp.json` that does not hold them under `mcpServers`;
+- in a JSON file that is read, a value of the wrong type further down (an `env` or a server that is a list), and hook
+  events that a plugin's `hooks/hooks.json` does not hold under `hooks`;
+- in a skills library (skills at the root and no other configuration), what `50-security-mcp-*` says of the servers of
+  `.mcp.json` and, with `--require-floor`, any finding in that file;
 - a folder linked into `.claude/rules/`, `.claude/agents/` or `.claude/commands/`;
-- a submodule that is not checked out, outside the root's own configuration;
+- a submodule that is not checked out, unless it is in the root's own configuration, a link there or a skills folder of
+  the manifest leads into it, or it holds a listed plugin;
 - the `.mcp.json` at the root of a marketplace that has no `CLAUDE.md` and no `.claude/` configuration;
 - after a change of layout (a project that becomes a plugin), what only the old layout read;
 - a link that leads out of the repository, beside configuration that does not: both sides may follow it to the same
@@ -484,7 +502,8 @@ in the repository; `--require-floor` reads the root only. `held` says nothing of
 Compare two clean checkouts: local files that git ignores, such as `.claude/settings.local.json`, are read too.
 A folder below the root is compared on its own: `audit.py --root head/packages/shop-ui --against base/packages/shop-ui`.
 With configuration in a git submodule, check it out on both sides: `submodules: true` for the first step,
-and `git -C base submodule update --init` after the second.
+and `git -C base submodule update --init` after the second. On Windows, a link into that submodule, written before
+the submodule was there, may stay a link to a file: check it out again, or what is behind it counts as new.
 
 | Exit code | `state` | Meaning |
 | --- | --- | --- |
@@ -492,17 +511,18 @@ and `git -C base submodule update --init` after the second.
 | 1 | `regressed` | compared, something new or, with a floor, counts that rose |
 | 1 | `held` | `--require-floor` only: the counts did not rise, and the audit has an ERROR, which fails as in any run |
 | 2 | none | wrong command line, or `--root` does not exist: no report |
-| 3 | `not_compared` | nothing was compared; `reason` says why |
+| 3 | `not_compared` | nothing was compared, or something the project declares was not and the rest is held; `reason` says why |
 
 With `--json`, the report of `--against` and `--require-floor` carries `comparison`: `against` (`tree` or `floor`),
 `state`, `reason`, `tree` (which one the reason is about, `base` or `head`) and `message`, which ends with what to do
 when nothing was compared; with `--against`, also `base` (its layout and counts), `plugins` (those of a marketplace that
-were read) and the lists `new`, `gone`, `moved` and `changed`.
+were read) and the lists `new`, `gone`, `moved` and `changed`. A regression is always `regressed`: when something else
+could not be read, `message` adds it.
 
 | `reason` | With | What happened |
 | --- | --- | --- |
 | `no-configuration` | both | nothing that the audit reads: a base from before the configuration, a change that deletes it (a README or the script of a hook left in `.claude/` is none), a plugin with no component left, a project or a plugin with nothing but links that lead out of the repository; with `--require-floor`, a marketplace, whose plugins each need their own floor |
-| `unreadable` | both | configuration of the root that is in the commit and not on disk (a submodule, a sparse checkout) or that this user may not read; a `marketplace.json` or a `plugin.json` at the root that is not valid JSON, or a catalogue whose `plugins` is not a list of entries with a `source` (with `--against`, the manifest of a listed plugin too: `--require-floor` does not read the plugins); or git does not answer in a checkout, so what is missing cannot be told |
+| `unreadable` | both | configuration of the root that is in the commit and not on disk (a submodule, a sparse checkout) or that this user may not read; a `marketplace.json` or a `plugin.json` at the root that is not valid JSON, or a catalogue whose `plugins` is not a list of entries with a `source` (with `--against`, the manifest of a listed plugin too: `--require-floor` does not read the plugins); or git does not answer in a checkout, so what is missing cannot be told. When the rest is held, also, in the change: `CLAUDE.md`, `AGENTS.md`, `.mcp.json`, `.claude`, `.claude-plugin`, or in `.claude/` its own `CLAUDE.md`, `settings.json`, `loop.md` or a folder of skills, agents, commands, rules, output styles or workflows, or the `skills/`, `agents/`, `commands/`, `hooks/` or `hooks/hooks.json` of a plugin, that is a link to nothing or not a file or a folder as it should be (a plugin may have a script named `hooks`); a skills folder that `plugin.json` names and that is not there; a link of the configuration into a submodule that is not checked out; a settings file, a `.mcp.json` or a `hooks/hooks.json` that is not valid JSON, holds no object, or whose `hooks` or `mcpServers` is not one (an empty settings file is fine); outside a plugin, a `.mcp.json` with servers and no `mcpServers` (when the file is for another tool, an empty `mcpServers` settles it); with `--against`, a marketplace entry whose `source` is neither a folder found here nor an address, or is a folder that is empty, or that is no plugin and has one below it, when the entry declares neither a component nor `dependencies` |
 | `check-crashed`, `crashed` | both | a check, or the auditor itself, stopped: findings are missing |
 | `base-not-found`, `same-tree`, `nested-trees` | `--against` | an empty or wrong path, one directory given twice, or one tree inside the other |
 | `identical-trees` | `--against` | one commit checked out twice or, when one side is outside git, two directories with the same files, links and execute permissions, line endings aside |

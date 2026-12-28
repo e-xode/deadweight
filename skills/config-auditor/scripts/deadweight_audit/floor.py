@@ -9,7 +9,7 @@ from pathlib import Path
 
 from .compare import HELD, NOT_COMPARED, REGRESSED, Comparison
 from .context import AuditContext, STATE_DIR
-from .coverage import RESTORE, plugins_read, reads_something, unreadable
+from .coverage import RESTORE, plugins_read, reads_something, uncompared, unreadable
 from .identity import FLOOR_SCHEMA, audit_sha, part_shas, plugin_version
 from .parsing.shapes import load_json
 from .report import Report
@@ -59,6 +59,8 @@ def require_floor(ctx: AuditContext, report: Report) -> tuple[Comparison, int]:
     if not gap and not reads_something(ctx):
         gap = "no-configuration", _nothing_here(ctx)
     comparison, code = check_floor(ctx, report)
+    if not gap and comparison.state == HELD and not code and not report.has_errors():
+        gap = uncompared(ctx)                     # it would have been green
     return (_not_compared(*gap) if gap else comparison), code
 
 

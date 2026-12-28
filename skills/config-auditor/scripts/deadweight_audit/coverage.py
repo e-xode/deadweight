@@ -7,14 +7,16 @@ from __future__ import annotations
 
 import filecmp
 import itertools
+import json
 import os
+import re
 import shlex
 import subprocess
 from pathlib import Path
 
 from .context import AuditContext, STATE_DIR
 from .layout import declared_skill_dirs, root_level_skills
-from .parsing.shapes import as_dict, as_list, load_json
+from .parsing.shapes import as_dict, as_list, load_json, read_lenient
 from .repo import CONFIG_PRUNE_DIRS, GIT_SAFE, config_walk, dir_entries, tracked_paths, walked
 from .report import Report
 
@@ -68,11 +70,10 @@ def _missing(ctx: AuditContext, index: dict[str, tuple[str, str]]) -> list[str]:
                        or (tag == "S" and not os.path.lexists(ctx.root / p))))
 
 
-def _undeclared(ctx: AuditContext, absent: list[str], index: dict[str, tuple[str, str]]) -> list[str]:
-    """Those of `absent` that are a repository committed inside this one, not a submodule: git holds
-    a commit id for them and `.gitmodules` no address, so no checkout can bring their files. Paths
-    from the top of the checkout. A sparse checkout may hold `.gitmodules` in the index only."""
-    top = _checkout(ctx.root) or ctx.root
+def _undeclared(top: Path, submodules: list[str]) -> list[str]:
+    """Those of `submodules`, paths from the top of the checkout, that are a repository committed inside
+    this one and no submodule: git holds a commit id for them and `.gitmodules` no address, so no
+    checkout can bring their files. A sparse checkout may hold `.gitmodules` in the index only."""
     try:
         text = (top / ".gitmodules").read_bytes()
     except OSError:
@@ -83,8 +84,15 @@ def _undeclared(ctx: AuditContext, absent: list[str], index: dict[str, tuple[str
             text = b""
     lines = (line.partition("=") for line in text.decode("utf-8", "replace").splitlines())
     known = {value.strip().strip('"') for key, _, value in lines if key.strip() == "path"}
-    paths = [(ctx.root / p).relative_to(top).as_posix() for p in absent if index[p][1] == "160000"]
-    return [p for p in paths if p not in known]
+    return [p for p in submodules if p not in known]
+
+
+def _embedded(paths: list[str]) -> str:
+    """What to do about them, as two commands."""
+    first = shlex.quote(paths[0])
+    return (f"{some(paths)}: committed as a repository inside this one, without its files. In the "
+            f"checkout that has them, remove the `.git` in it, run from the top of that checkout `git rm -q --cached {first}` "
+            f"then `git add {first}`, and commit")
 
 
 def _locked(ctx: AuditContext) -> list[str]:
@@ -187,12 +195,10 @@ def unreadable(ctx: AuditContext, report: Report) -> tuple[str, str] | None:
                               "cannot be told. Install git, or, when another user owns the checkout, run "
                               f"`git config --global --add safe.directory {top}`")
     absent = _missing(ctx, index)
-    nested = _undeclared(ctx, absent, index)
+    top = _checkout(ctx.root) or ctx.root
+    nested = _undeclared(top, [(ctx.root / p).relative_to(top).as_posix() for p in absent if index[p][1] == "160000"])
     if nested:
-        first = shlex.quote(nested[0])
-        return "unreadable", (f"{some(nested)}: committed as a repository inside this one, without its files. In the "
-                              f"checkout that has them, remove the `.git` in it, run from the top of that checkout `git rm -q --cached {first}` "
-                              f"then `git add {first}`, and commit; changes are compared once their base has the "
+        return "unreadable", (f"{_embedded(nested)}; changes are compared once their base has the "
                               "files. Or declare it in .gitmodules")
     if absent:
         return "unreadable", (f"{some(absent)}: in the commit, not on disk. Check it out, with "
@@ -226,19 +232,286 @@ def local_plugins(root: Path) -> list[str]:
     except (OSError, ValueError):
         return []                                        # missing, or said by `unreadable`
     prefix = as_dict(data.get("metadata")).get("pluginRoot")
-    folders = set()
-    for source in (as_dict(entry).get("source") for entry in as_list(data.get("plugins"))):
-        if not isinstance(source, str):
+    sources = (as_dict(entry).get("source") for entry in as_list(data.get("plugins")))
+    return sorted({f for f in (_folder_of(root, prefix, s) for s in sources if isinstance(s, str)) if f})
+
+
+def _folder_of(root: Path, prefix: object, source: str) -> str | None:
+    """The folder below `root` that a `source` path leads to, links followed."""
+    for base in ([root / prefix] if isinstance(prefix, str) else []) + [root]:
+        try:
+            path = (base / source).resolve()
+            if (path == root or root in path.parents) and os.path.isdir(path):
+                return path.relative_to(root).as_posix()
+        except (OSError, ValueError, RuntimeError):      # RuntimeError: a link to itself, before 3.13
             continue
-        for base in ([root / prefix] if isinstance(prefix, str) else []) + [root]:
-            try:
-                path = (base / source).resolve()
-                if (path == root or root in path.parents) and os.path.isdir(path):
-                    folders.add(path.relative_to(root).as_posix())
-                    break
-            except (OSError, ValueError, RuntimeError):  # RuntimeError: a link to itself, before 3.13
-                continue
-    return sorted(folders)
+    return None
+
+
+# Where a plugin hosted elsewhere is, by type of `source` (plugins/marketplace-reference, Plugin
+# sources, read 2026-12-28): the fields each type requires. A path is no address: that plugin is here.
+_URL = r"(?![A-Za-z]:)[^\s.~/\\]\S*:\S"
+_REPO = r"[^\s.~/\\]\S*/\S"
+_PACKAGE = r"(?!file:)[^\s.~/\\]"
+REMOTE_SOURCES = {"github": {"repo": _REPO}, "url": {"url": _URL}, "archive": {"url": _URL}, "npm": {"package": _PACKAGE},
+                  "git-subdir": {"url": f"{_URL}|{_REPO}", "path": r"\S"}, "command": {"command": r"\S"}}
+
+
+def _hosted_elsewhere(source: dict) -> bool:
+    """Whether this object says where the plugin is, outside this repository. A type this version does
+    not know is taken at its word when it gives an address: Claude Code may learn one before we do."""
+    def says(key: str, form: str) -> bool:
+        return isinstance(source.get(key), str) and bool(re.match(form, source[key].strip()))
+    kind = source.get("source")
+    if not isinstance(kind, str) or not kind.strip():
+        return False
+    if kind in REMOTE_SOURCES:
+        return all(says(key, form) for key, form in REMOTE_SOURCES[kind].items())
+    return says("repo", _REPO) or says("url", f"{_URL}|{_REPO}") or says("package", _PACKAGE)
+
+
+def _linked_out(root: Path, prefix: object, source: str) -> bool:
+    """A path inside the marketplace that a link takes out of it, to a folder that is there: a limit
+    the README states, not a path that leads nowhere."""
+    for base in ([prefix] if isinstance(prefix, str) else []) + ["."]:
+        rel = os.path.normpath(os.path.join(base, source))
+        if not os.path.isabs(rel) and rel.split(os.sep)[0] != ".." and "\0" not in rel and os.path.isdir(root / rel):
+            return True
+    return False
+
+
+# What makes a folder a plugin, at its top; and what an entry of a catalogue declares by itself.
+_PLUGIN_SIGNS = (*sorted(PLUGIN_NAMES), ".claude-plugin/plugin.json", ".mcp.json", ".lsp.json", "SKILL.md", "settings.json",
+                 "output-styles", "themes", "workflows", "monitors", "bin")
+_ENTRY_COMPONENTS = frozenset({"commands", "agents", "skills", "hooks", "outputStyles", "themes", "workflows", "mcpServers",
+                               "lspServers", "channels", "monitors", "settings", "userConfig", "experimental",
+                               "dependencies"})
+
+
+def _beside_the_plugin(folder: Path) -> bool:
+    """Whether a listed folder is empty, or is no plugin and has below it what only a plugin holds. Its own
+    name says nothing: a folder called `agents` may hold a README alone."""
+    if any(os.path.lexists(folder / sign) for sign in _PLUGIN_SIGNS):
+        return False
+    empty = True
+    for here, dirs, files in os.walk(folder):
+        dirs[:] = [d for d in dirs if d not in CONFIG_PRUNE_DIRS]
+        if any(name in files for name in ("SKILL.md", "plugin.json", "hooks.json", ".mcp.json")):
+            return True
+        if {"agents", "commands"} & set(Path(here).relative_to(folder).parts) and any(
+                name.lower().endswith(".md") and name.lower() != "readme.md" for name in files):
+            return True
+        empty = empty and not files
+    return empty
+
+
+def unfollowed(root: Path) -> tuple[str, str] | None:
+    """(reason, sentence) when the catalogue at `root` lists a plugin that is neither found here nor
+    hosted elsewhere: it was not audited, and no finding says so."""
+    try:
+        data = as_dict(load_json(root / CATALOGUE))
+    except (OSError, ValueError):
+        return None                                      # missing, or said by `unreadable`
+    prefix = as_dict(data.get("metadata")).get("pluginRoot")
+    lost, beside, absent, known = [], [], [], {}
+    for n, entry in enumerate(as_list(data.get("plugins"))):
+        source = as_dict(entry).get("source")
+        name = f"`plugins[{n}]` ({json.dumps(as_dict(entry).get('name'))[:60]})"
+        if isinstance(source, str) and source.strip():
+            folder = _folder_of(root, prefix, source)
+            missing = _absent(root / folder, known) if folder else None
+            if missing:
+                absent.append(missing)
+            elif not folder and not _linked_out(root, prefix, source):
+                lost.append(name)
+            elif folder and not any(entry.get(k) for k in _ENTRY_COMPONENTS) and _beside_the_plugin(root / folder):
+                beside.append(name)
+        elif not isinstance(source, dict) or not _hosted_elsewhere(source):
+            lost.append(name)
+    at = shlex.quote(str(root / CATALOGUE))
+    if lost:
+        return "unreadable", (f"{at}: the `source` of {some(lost)} leads to no folder of this repository and gives no "
+                              "address outside it, so that plugin was not audited. Write the path of its folder "
+                              "from the root, starting with `./`, or an object with the fields its type requires; "
+                              "check the folder out if it is in a submodule or a sparse checkout left it out")
+    if absent:
+        return "unreadable", f"{at} lists a plugin that is in the commit and not on disk. {_bring(absent)}"
+    if beside:
+        return "unreadable", (f"{at}: the `source` of {some(beside)} leads to a folder that is empty, or that is above or "
+                              "below the plugin, so that plugin was not audited. Write the path of the folder that "
+                              "holds its `skills/`, `agents/` or `.claude-plugin/`; a plugin without components needs "
+                              "a folder of its own with a `.claude-plugin/plugin.json`")
+    return None
+
+
+def _absent(path: Path, known: dict) -> tuple[Path, str, bool] | None:
+    """(repository, path in it, whether that is a submodule) when `path`, links followed, is in the commit
+    and not on disk: in a submodule that is not checked out, whose folder may be there and empty, or
+    left out by a sparse checkout. The repository is the nearest above: a submodule may hold others.
+    `known` keeps the index of each from one call to the next."""
+    repo = next((p for p in path.parents if os.path.lexists(p / ".git")), None)
+    if repo is None:
+        return None
+    if repo not in known:
+        known[repo] = _index(repo) or {}
+    index = known[repo]
+    rel = path.relative_to(repo).as_posix()
+    parts = rel.split("/")
+    for n in range(1, len(parts) + 1):
+        above = "/".join(parts[:n])
+        if index.get(above, ("", ""))[1] == "160000" and not os.path.lexists(repo / above / ".git"):
+            return repo, above, True
+    if not os.path.lexists(path) and any(tag == "S" and (p == rel or p.startswith(rel + "/"))
+                                         for p, (tag, _) in index.items()):
+        return repo, rel, False
+    return None
+
+
+def _bring(absent: list[tuple[Path, str, bool]]) -> str:
+    """How to have on disk what `_absent` found, one repository at a time."""
+    repo = absent[0][0]
+    submodules = sorted({p for r, p, is_submodule in absent if r == repo and is_submodule})
+    embedded = _undeclared(repo, submodules)
+    if embedded:
+        return (f"In {shlex.quote(str(repo))}, {_embedded(embedded)}. Or declare it in .gitmodules. What is found in it "
+                "counts as new until the base has the files")
+    at = f"git -C {shlex.quote(str(repo))}"
+    if submodules:
+        return f"Check out {some(submodules)}, with `{at} submodule update --init`"
+    return f"Check out {some([p for _, p, _ in absent])}, with `{at} sparse-checkout disable`"
+
+
+# One place each, of which nothing at all is read when it leads nowhere. Not the two personal files,
+# CLAUDE.local.md and settings.local.json: absent from everyone else's checkout is what they are.
+_ROOT_PLACES = {"claude.md": "file", "agents.md": "file", ".claude": "folder", ".claude-plugin": "folder"}
+_CLAUDE_PLACES = {"claude.md": "file", "settings.json": "file", "loop.md": "file", "skills": "folder",
+                  "agents": "folder", "commands": "folder", "rules": "folder", "output-styles": "folder",
+                  "workflows": "folder"}
+
+
+def _reads_mcp(ctx: AuditContext) -> bool:
+    """Whether a comparison reads `.mcp.json`: not at the root of a marketplace that is no project."""
+    return ctx.reads_project or ctx.layout in ("plugin", "library")
+
+
+def _manifest_skills(root: Path) -> list[Path]:
+    """The folders `plugin.json` names under `skills`, there or not. One that is out of the plugin is
+    44-plugin-path's to report."""
+    try:
+        value = as_dict(load_json(root / CATALOGUE.parent / "plugin.json")).get("skills")
+    except (OSError, ValueError):
+        return []
+    rels = [os.path.normpath(v) for v in ([value] if isinstance(value, str) else as_list(value))
+            if isinstance(v, str) and v.strip() and "\0" not in v]
+    return [root / r for r in rels if not os.path.isabs(r) and r.split(os.sep)[0] != ".."]
+
+
+def _leads_nowhere(ctx: AuditContext, whole: bool) -> list[Path]:
+    """Places of the configuration that are there and are not what they should be: a link to a target
+    that is missing, or the text file git writes for a link where the system has none; and the skills
+    folders a manifest names that are not there. A single skill, agent or rule that is a dead link is
+    left to 47-dangling-symlink."""
+    def wrong(path: Path, kind: str) -> bool:
+        return not (os.path.isdir(path) if kind == "folder" else os.path.isfile(path))
+    root, out = ctx.root, []
+    places = dict(_ROOT_PLACES) if whole else {".claude-plugin": "folder"}
+    if _reads_mcp(ctx):
+        places[".mcp.json"] = "file"
+    out += [p for p in dir_entries(root) if p.name.lower() in places and wrong(p, places[p.name.lower()])]
+    if whole:
+        out += [p for p in dir_entries(root / STATE_DIR)
+                if p.name.lower() in _CLAUDE_PLACES and wrong(p, _CLAUDE_PLACES[p.name.lower()])]
+    if ctx.layout == "plugin":
+        # A file named `hooks` may be a script: only a link says that it is the folder.
+        out += [root / d for d in sorted(PLUGIN_NAMES) if os.path.lexists(root / d) and wrong(root / d, "folder")
+                and (d != "hooks" or os.path.islink(root / d))]
+        out += [p for p in _manifest_skills(root) if wrong(p, "folder") and p not in out]
+        hooks = root / "hooks" / "hooks.json"
+        out += [hooks] if os.path.lexists(hooks) and wrong(hooks, "file") else []
+    return out
+
+
+def _into_what_is_absent(ctx: AuditContext, whole: bool) -> list[tuple[Path, tuple[Path, str, bool]]]:
+    """Links of the configuration, and skills folders a manifest names, that lead into what is in the
+    commit and not on disk, each with what `_absent` says of it. The folder of a submodule that is not
+    checked out is there, and empty: the link is not a dead one."""
+    names = {*(_config_names(ctx) if whole else {".mcp.json", ".claude-plugin"}),
+             *(PLUGIN_NAMES if ctx.layout == "plugin" else ())}
+    places = [p for p in dir_entries(ctx.root) if p.name.lower() in names]
+    paths = [p for place in places for p in (place, *config_walk(place)) if os.path.islink(p)]
+    paths += _manifest_skills(ctx.root) if ctx.layout == "plugin" else []
+    top = _checkout(ctx.root) if paths else None
+    if top is None:
+        return []
+    top, out, known = Path(os.path.realpath(top)), [], {}
+    for path in paths:
+        try:
+            target = Path(os.path.realpath(path))
+        except ValueError:                               # half a surrogate pair in a manifest: no such path
+            continue
+        found = _absent(target, known) if top in target.parents else None
+        if found:
+            out.append((path, found))
+    return out
+
+
+def _servers_in(data: dict) -> bool:
+    """Whether an object holds MCP servers, by name, or one of its values does (`{"servers": {...}}`)."""
+    def is_server(value: object) -> bool:
+        return any(isinstance(as_dict(value).get(k), str) for k in ("command", "url"))
+    return any(is_server(v) or any(map(is_server, as_dict(v).values())) for v in data.values())
+
+
+def unparsed(ctx: AuditContext) -> list[tuple[Path, str]]:
+    """The JSON files of the configuration that no check could look into, each with why. A finding may
+    say that the file is broken; it is the same one whatever is written in the file."""
+    claude, out = ctx.root / STATE_DIR, []
+    files = [claude / "settings.json", claude / "settings.local.json"] if ctx.reads_project else []
+    files += [ctx.root / "hooks" / "hooks.json"] if ctx.layout == "plugin" else []
+    files += [ctx.root / ".mcp.json"] if _reads_mcp(ctx) else []
+    for path in files:
+        if not os.path.isfile(path):
+            continue
+        key = "mcpServers" if path.name == ".mcp.json" else "hooks"
+        try:
+            data = load_json(path)
+        except (OSError, ValueError) as exc:
+            # An empty settings file is one without settings (24-settings-parse).
+            if path.parent != claude or isinstance(exc, OSError) or read_lenient(path, "utf-8-sig").strip():
+                out.append((path, str(exc)))
+            continue
+        if not isinstance(data, dict):
+            out.append((path, "it does not hold a JSON object"))
+        elif not isinstance(data.get(key), (dict, type(None))):
+            out.append((path, f"its `{key}` is not an object"))
+        elif path.name == ".mcp.json" and ctx.layout != "plugin" and data.get(key) is None and _servers_in(data):
+            # A plugin's may hold its servers without that key; a project's may not.
+            out.append((path, "its servers are not under `mcpServers`, which an empty `mcpServers` settles when "
+                              "the file is for another tool"))
+    return out
+
+
+def uncompared(ctx: AuditContext, whole: bool = True) -> tuple[str, str] | None:
+    """(reason, sentence) when a part of the configuration at the root is declared and was not read, so
+    that a verdict without a regression says nothing of it. Not a reason to compare nothing: what
+    was read is compared first, and a regression found there stands. `whole` is False for a plugin of
+    a marketplace, whose CLAUDE.md and `.claude/` are not part of it."""
+    def named(paths: list[Path]) -> str:
+        return some([shlex.quote(str(p)) for p in paths])
+    absent = _into_what_is_absent(ctx, whole)
+    if absent:
+        return "unreadable", (f"{named([p for p, _ in absent])}: leads to what is in the commit and not on disk, so "
+                              f"nothing was read there. {_bring([found for _, found in absent])}")
+    nowhere = _leads_nowhere(ctx, whole)
+    if nowhere:
+        return "unreadable", (f"{named(nowhere)}: not there, a link whose target is missing, or not the file or folder "
+                              "that goes there, so nothing was read. Restore it, or remove what names it")
+    broken = unparsed(ctx)
+    if broken:
+        return "unreadable", (f"{named([p for p, _ in broken])} cannot be read as configuration ({broken[0][1]}), so what "
+                              "it holds was not compared. Fix it: when the base cannot be read either, "
+                              "what is found in it then counts as new")
+    return None
 
 
 def plugins_read(root: Path) -> list[str]:

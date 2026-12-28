@@ -8,6 +8,7 @@ import sys
 from dataclasses import asdict
 from pathlib import Path
 
+from .checks.mcp import check_mcp
 from .compare import EXIT_CODES, NOT_COMPARED, Comparison, compare_trees, print_verdict
 from .context import AuditContext
 from .floor import check_floor, require_floor, set_floor
@@ -160,6 +161,11 @@ def audit_tree(root: Path, asked: str, runtime: Path | None = None,
         report.findings = list({(f.check, f.severity, f.message, f.location): f
                                 for f in report.findings}.values())
 
+    if not overlay and layout == "library":
+        try:
+            check_mcp(ctx, report)      # compared, though a run on a library does not read this file
+        except OSError:
+            pass                        # it may not be read: `coverage.unreadable` says so
     apply_overlay(ctx, report, ctx.local)
     if not overlay:
         # The file is there and was not read: what check_project_overlay says of it is not true.

@@ -13,7 +13,8 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 from .context import AuditContext
-from .coverage import RESTORE, boundary, local_plugins, plugins_read, reads_something, same_content, unreadable
+from .coverage import (RESTORE, boundary, local_plugins, plugins_read, reads_something, same_content, uncompared,
+                       unfollowed, unparsed, unreadable)
 from .report import Finding, Report, printable
 
 HELD, REGRESSED, NOT_COMPARED = "held", "regressed", "not_compared"
@@ -43,6 +44,7 @@ class TreeComparison(Comparison):
     plugins: list[str] = field(default_factory=list)       # of a marketplace, audited with its root
 
 
+SAYS_BROKEN = ("24-settings-parse", "35-hooks-parse", "35-hooks-shape", "43-mcp-shape")
 Place = tuple[str, str]                                  # (check id, path relative to the root)
 
 
@@ -83,16 +85,20 @@ def _unseen(now: list[Finding], before: list[Finding]) -> list[str]:
 
 
 def _diff(result: TreeComparison, base: AuditContext, base_report: Report,
-          head: AuditContext, head_report: Report) -> None:
+          head: AuditContext, head_report: Report, broken: dict[str, set[str]]) -> None:
+    """`broken`: files that no check could look into, or not whole, by tree. When only the base has one
+    broken, the finding that says so pays for nothing: it hid what the repair reveals. The others do."""
+    repaired = {(check, path) for path in broken["base"] - broken["head"] for check in SAYS_BROKEN}
     was, now = _places(base_report, base.root), _places(head_report, head.root)
     for key in sorted(set(was) | set(now)):
         check, path = key
         before, after = was.get(key, []), now.get(key, [])
-        added, unseen = _excess(after, before), _unseen(after, before)
+        paid = [] if key in repaired else before
+        added, unseen = _excess(after, paid), _unseen(after, paid)
         for severity, count in added.items():
             result.new.append(dict(check=check, severity=severity, path=path, count=count,
                                    messages=unseen or [f.message for f in after]))
-        for severity, count in _excess(before, after).items():
+        for severity, count in _excess(before, [] if key in repaired else after).items():
             result.gone.append(dict(check=check, severity=severity, path=path, count=count))
         if unseen and not added:
             result.changed.append(dict(check=check, path=path, messages=unseen,
@@ -106,7 +112,8 @@ def _diff(result: TreeComparison, base: AuditContext, base_report: Report,
             if (new["count"] and old["count"] and old["check"] == new["check"]
                     and (old["severity"], new["severity"]) != ("WARN", "ERROR")
                     and os.path.lexists(base.root / old["path"])
-                    and not os.path.lexists(head.root / old["path"])):
+                    and not os.path.lexists(head.root / old["path"])
+                    and ((old["check"], old["path"]) not in repaired or new["path"] in broken["head"])):
                 n = min(new["count"], old["count"])
                 new["count"], old["count"] = new["count"] - n, old["count"] - n
                 result.moved.append({"check": new["check"], "severity": new["severity"],
@@ -158,15 +165,20 @@ def compare_trees(given: str, head: AuditContext, head_report: Report, audit) ->
 
     # A folder either catalogue lists is read in both trees: taking a plugin off the list does
     # not take its defects out of the repository.
+    broken: dict[str, set[str]] = {}
     listed = sorted({p for _, ctx, _ in sides for p in local_plugins(ctx.root)})
     for name, ctx, report in sides:
         top = boundary(ctx.root, root if name == "head" else head.root)
         gap, read = unreadable(ctx, report), reads_something(ctx, top)
+        unsaid = unfollowed(ctx.root) or uncompared(ctx)             # the head's, which comes last, is kept
+        broken[name] = {p.relative_to(ctx.root).as_posix() for p, _ in unparsed(ctx)}
         for rel in listed:
             if gap or not os.path.isdir(ctx.root / rel) or (rel == "." and ctx.layout == "plugin"):
                 continue
             sub, sub_report = audit(ctx.root, rel)
             gap = unreadable(sub, sub_report)
+            unsaid = unsaid or uncompared(sub, whole=False)
+            broken[name] |= {p.relative_to(ctx.root).as_posix() for p, _ in unparsed(sub)}
             if reads_something(sub, top):
                 read = True
                 result.plugins = sorted({*result.plugins, rel})
@@ -181,12 +193,19 @@ def compare_trees(given: str, head: AuditContext, head_report: Report, audit) ->
     result.base["counts"] = base_report.counts()
     if same_content(root, head.root):
         return stop("identical-trees", f"the two trees are the same checkout, made twice. {take}")
-    _diff(result, base, base_report, head, head_report)
+    _diff(result, base, base_report, head, head_report, broken)
     count = {k: sum(e["count"] for e in getattr(result, k)) for k in ("new", "gone", "moved")}
     result.state = REGRESSED if result.new else HELD
     result.message = (f"{count['new']} new error(s) or warning(s), {count['gone']} gone, "
                       f"{count['moved']} moved with their file, exemptions ignored on both sides"
                       + (f", plugins read: {', '.join(result.plugins)}" if result.plugins else ""))
+    # What the head declares and nothing read. In the base alone it hides nothing: what the head
+    # has there is read, and all of it is new. A regression stands: it is red already, and it is said.
+    if unsaid and result.state == HELD:
+        result.state = NOT_COMPARED
+        return stop(unsaid[0], f"in the head tree, {unsaid[1]}. The rest was compared: {result.message}", "head")
+    if unsaid:
+        result.message += f". Besides, in the head tree, {unsaid[1]}"
     return result
 
 
