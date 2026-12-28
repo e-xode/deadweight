@@ -19,7 +19,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-MIN_TESTS = 505
+MIN_TESTS = 538
 NOT_SHIPPED = (".github/", "tests/")
 AUDITOR = "skills/config-auditor/scripts/"
 

@@ -1,6 +1,6 @@
 """The doctrine check 46 compares against: this plugin's reference names and code terms, frozen.
 
-GENERATED on 2026-12-27 from skills/config-auditor/references/ by a maintainer script that is not part of this repository - do not edit by hand.
+GENERATED on 2026-12-28 from skills/config-auditor/references/ by a maintainer script that is not part of this repository - do not edit by hand.
 Frozen rather than read at run time: a reference page added to the plugin changed findings in
 consuming projects while the auditor's sha stayed the same. Regenerating it is a deliberate change
 of the auditor, and moves its sha.

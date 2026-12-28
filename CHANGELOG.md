@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.44.0 — 2026-12-28
+
+**`audit.py` changed, in its logic: a floor set with 0.43.0 or earlier no longer compares.** `34-floor` says so; with `--check-floor` the floor fails no job until it is re-set (an ERROR of the audit still does): read both counts, run `audit.py --set-floor` once and commit `floor.json`. No check was added, removed or changed, and the counts do not move. What changes is `--against`, and `--require-floor` in rare cases: they no longer answer `held` when something the project declares could not be read.
+
+### Fixed
+
+- **A dead link in place of the configuration is no longer `held`.** With `.claude` a link to a missing folder next to a `CLAUDE.md`, `--against` exited 0. It now exits 3 (`unreadable`), as for `CLAUDE.md`, `AGENTS.md`, `.mcp.json`, `.claude/settings.json`, each component folder of `.claude/`, the `skills/`, `agents/`, `commands/` and `hooks/` of a plugin, the text file git may write on Windows for a link in place of one of these folders (but for a plugin's `hooks`, which may be a script), a skills folder that `plugin.json` names and that is not there, and a link into a submodule that is not checked out, a submodule of a submodule included.
+- **A marketplace entry that leads nowhere is no longer passed over.** With a `source` that is empty, an object without the fields its type requires, or a path to no folder of the repository, the plugin was not audited and nothing said so: exit 3. So does a listed plugin that is in a submodule not checked out, and a `source` that leads to an empty folder, or to one that is no plugin and has one below it (a `SKILL.md`, a `plugin.json`, a `hooks.json`, a `.mcp.json`, or Markdown in an `agents/` or a `commands/`), when the entry declares neither a component nor `dependencies`. Plugins hosted elsewhere (`github`, `url`, `git-subdir`, `npm`, `archive`, `command`) are not concerned, nor is a type this version does not know that gives an address.
+- **A file broken on both sides is no longer `held`.** `.claude/settings.json`, `.mcp.json` or a plugin's `hooks/hooks.json` that is not valid JSON gives the same finding whatever is written in it, a secret included: exit 3. So does one that holds no JSON object, or whose `mcpServers` or `hooks` is not one, and a project's `.mcp.json` with servers outside `mcpServers`, which Claude Code does not load and which no finding named. Broken by the change alone, a file that is not valid JSON is a regression, exit 1, as before.
+- **A broken `.mcp.json` does not pay for what its repair reveals.** The "not valid JSON" of the base cancelled out one ERROR of the same check in the repaired file. What the repair reveals is new, also when its folder is renamed in the same change; a repair with nothing to report is `held`.
+- **The `.mcp.json` of a skills library is compared.** `--against` reads its servers on both sides (`43-mcp-*`); a plain run still does not.
+
+### Changed
+
+- **A pull request may exit 3 where 0.43.0 exited 0**, until the link, the file or the entry is repaired. The pull request that repairs it is not stopped by its base. What nothing could read in the base, behind a dead link or in a broken file, counts as new once it is repaired; a repaired marketplace entry is read in both trees, so what was already wrong in its plugin does not.
+- **A regression stays a regression.** These cases replace a `held` only: with something new to report, the exit code is 1, and `message` adds what could not be read.
+- **`--require-floor`** exits 3 for the same cases but for those of a marketplace entry, only where it would have exited 0.
+
+### Unchanged
+
+- `--check-floor` and a run without these options: same exit codes, same text, same JSON as 0.43.0, but for the version and the fingerprints.
+
+### Not done
+
+- One skill, agent, command or rule that is a dead link on both sides is still `held`, and so is an agent whose frontmatter is not valid YAML on both sides.
+- Several checks do not follow a linked skills folder or a linked skill: a dead link or a broken relative link that appears behind one may not be reported, in a comparison as in a plain run. The README has the list of what is not compared.
+- When only the base lacks a submodule that holds a listed plugin, or that a link of the configuration leads into, what is found there counts as new: check it out on both sides. One inside the root's own configuration gives exit 3.
+- On Windows, git may write a link to a folder as a link to a file when the folder is not there yet, as in a fresh base worktree with a link into a submodule. What is found behind it may then count as new until git writes that link again.
+
 ## 0.43.0 — 2026-12-26
 
 **`audit.py` changed, in its logic: a floor set with 0.42.0 or earlier no longer compares.** `34-floor` says so; with `--check-floor` the floor fails no job until it is re-set (an ERROR of the audit still does): read both counts, run `audit.py --set-floor` once and commit `floor.json`. No check was added, removed or changed. What can change a count is `46-doctrine-copy` only, whose list of names now holds those of the new documentation (a NOTICE, which the floor does not count).

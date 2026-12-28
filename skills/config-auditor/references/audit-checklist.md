@@ -181,7 +181,7 @@ A gate that compared nothing must not be read as a pass. Pick by the question as
 | The same, as a gate | `--require-floor` | exit 3 |
 | Does this change add an ERROR or a WARN? | `--root <head> --against <base>` | exit 3 |
 
-- Exit 1 is a regression, exit 2 a wrong command line. With `--json`, `comparison.state` is "held", "regressed" or "not_compared", and `comparison.reason` says why nothing was compared.
+- Exit 1 is a regression, exit 2 a wrong command line. With `--json`, `comparison.state` is "held", "regressed" or "not_compared", and `comparison.reason` says why nothing was compared, or what the change declares that could not be read (a dead link in place of `.claude`, a settings file that is not valid JSON, a marketplace entry that leads nowhere).
 - `--against` audits two directories of one project with the same auditor and reads neither the overlay nor the floor of either: an exemption added by the change weighs nothing. It compares check by check and file by file, so a finding fixed elsewhere does not pay for a new one.
 - Get the base with `git worktree add --detach ../base <commit>`, beside the head, not inside it. `<commit>` is HEAD^1 on the merge commit of a pull request job, and on a branch what `git merge-base <target branch> HEAD` prints. Compare two clean checkouts: local files that git ignores, such as `.claude/settings.local.json`, are read too.
 - "not_compared" is not a defect of the configuration: fix the job, or, for the change that adds or removes the whole configuration, have a person decide. Never answer it by going back to `--check-floor`.
