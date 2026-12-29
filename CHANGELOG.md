@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.44.1 — 2026-12-29
+
+`audit.py` unchanged: same findings, and a floor set with 0.44.0 still compares.
+
+### Added
+
+- A "Support" section in the README and a sponsor button on the repository. Everything stays free: nothing is reserved for sponsors.
+
 ## 0.44.0 — 2026-12-28
 
 **`audit.py` changed, in its logic: a floor set with 0.43.0 or earlier no longer compares.** `34-floor` says so; with `--check-floor` the floor fails no job until it is re-set (an ERROR of the audit still does): read both counts, run `audit.py --set-floor` once and commit `floor.json`. No check was added, removed or changed, and the counts do not move. What changes is `--against`, and `--require-floor` in rare cases: they no longer answer `held` when something the project declares could not be read.

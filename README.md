@@ -762,6 +762,11 @@ of public repositories the auditor had never seen — each drawn after the previ
 not overlap. Each sample found defects in the auditor itself, recorded in the CHANGELOG. Issues and
 counter-examples are the point.
 
+## Support
+
+Deadweight is free and stays so: nothing is reserved for sponsors. If it is useful to you, you can
+[sponsor its development on GitHub](https://github.com/sponsors/e-xode).
+
 ## License
 
 MIT.
