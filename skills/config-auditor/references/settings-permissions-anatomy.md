@@ -195,8 +195,13 @@ first match decides, and specificity does not reorder them. `Bash(aws *)` in den
   in `.claude/settings.json` it anchors at the working directory, in `~/.claude/settings.json` at
   `~/.claude/`. No variable is listed: `$HOME/...` is not expanded (measured on 2.1.295, a deny on
   `Read($HOME/...)` did not block the read where `Read(~/...)` did) - `[42-permissions-rule]` warns.
-  `Edit` rules cover every built-in editing tool; a path rule on `Write`, `Glob`,
-  `NotebookEdit` or `MultiEdit` is accepted, never consulted, and warned at start-up. An allow rule
+  On Windows, a path is put in POSIX form, drive letter first, before the comparison: the documented form is
+  `Read(//c/Users/**)`. `Read(C:/Users/**)` → `42-permissions-path-anchor` (NOTICE): the changelog says such rules are
+  anchored since 2.1.111, one public report says a deny blocked nothing (anthropics/claude-code#120809); not measured.
+  `Edit` rules cover every built-in editing tool; a path rule on `Write`, `Glob`, `Grep`,
+  `NotebookEdit` or `MultiEdit` is accepted and never consulted → `42-permissions-rule` (ERROR). The errors page
+  describes a start-up warning for all of them but `Grep`. `*` alone is no such path: an allow `Write(*)` or `NotebookEdit(*)`
+  pre-approves the tool in the working directories (permissions, read 2026-12-30). An allow rule
   whose path is not a usable gitignore pattern approves nothing. Not checked by audit.py.
 - **Negation `!`** (deny and ask only) carves paths out of the `path`/`./path` rules listed
   **before** it, in the **same source**: `Read(*.env)` then `Read(!sample.env)`. A `!` rule listed
@@ -216,8 +221,10 @@ first match decides, and specificity does not reorder them. `Bash(aws *)` in den
   apex; a middle `*` never crosses a dot. Bare `WebFetch` and `WebFetch(domain:*)` differ: only the
   `domain:` form feeds the sandbox network list.
 - **Parameters** — `Tool(param:value)` works in deny and ask on built-in tools
-  (`Agent(model:opus)`) and, from 2.1.352, on an MCP tool; on a tool's primary field (`Bash(command:rm *)`) it is ignored with a
-  start-up warning.
+  (`Agent(model:opus)`) and, from 2.1.352, on an MCP tool; on a tool's primary field (`Bash(command:rm *)`,
+  `Grep(path:docs/**)`) it is ignored with a start-up warning. An allow rule takes no parameter. For `Write`,
+  `NotebookEdit`, `Glob` and `Grep`, those two are `42-permissions-rule` (ERROR); a misspelt parameter name is not
+  reported.
 - Use canonical tool names (`tools-reference`), not transcript labels.
 
 ## Rules rejected silently vs. reported

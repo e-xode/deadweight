@@ -29,6 +29,7 @@ from .checks.overlay import check_project_overlay
 from .checks.plugin import (
     check_companions,
     check_documented_flags,
+    check_plugin_command_names,
     check_plugin_manifest,
     check_plugin_vars_in_project,
 )
@@ -73,7 +74,8 @@ PROJECT_ONLY = (
 )
 
 
-PLUGIN_ONLY = ("check_plugin_cost", "check_plugin_manifest", "check_plugin_agent_bare_name")
+PLUGIN_ONLY = ("check_plugin_cost", "check_plugin_manifest", "check_plugin_agent_bare_name",
+               "check_plugin_command_names")
 
 
 # The only things worth saying about a marketplace repository: what it is, and
@@ -99,7 +101,8 @@ NONE_CHECKS = ("check_unloadable_skills", "check_mcp")
 NEEDS_SKILLS = ("check_skill_index",
                 "check_see_skill_targets", "check_foreign_skill_mentions",
                 "check_listing_budget_derived",
-                "check_plugin_cost", "check_skill_names", "check_description_overlap")
+                "check_plugin_cost", "check_skill_names", "check_description_overlap",
+                "check_plugin_command_names")
 # Checks that read the skill list for one finding and rules, imports or agents for the
 # rest. Skipping them too dropped an unknown agent tool, a rule's `globs:` and a missing
 # import from the report (external audit 3, g8-00). On the empty list they can only miss
@@ -208,5 +211,6 @@ def run_checks(ctx: AuditContext, report: Report) -> None:
     run(check_mcp, ctx, report)
     run(check_plugin_manifest, ctx, report)
     run(check_plugin_agent_bare_name, ctx, report)
+    run(check_plugin_command_names, ctx, report, skills)
     run(check_companions, ctx, report, skills)
     run(check_runtime_loads, ctx, report)

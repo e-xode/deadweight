@@ -209,8 +209,10 @@ Silent failures by type [doc]:
 - **Exit 1 does not block.** Without valid JSON it is a non-blocking error: a `<hook> hook error`
   notice and the action proceeds. A policy script written in the Unix habit (`exit 1` on violation)
   **gates nothing**.
-- **A script that cannot start** (missing, not executable) exits 127 — the same non-blocking
-  bucket. The doc's own words: "a mistyped path in `settings.json` means the hook never runs".
+- **A script that cannot start** does not always fail the same way. Run directly or by `bash`, a
+  missing one exits 127, the same non-blocking bucket; the doc's own words: "a mistyped path in
+  `settings.json` means the hook never runs". Run by sh (dash) or `python3`, it exits **2**, which
+  blocks (measured 2026-12-30 on Linux, outside Claude Code).
   **`35-hooks-command`** (ERROR) catches the missing file, and (WARN) a script invoked
   directly without `+x`.
 - **One documented exception, Windows without Git Bash.** A shell-form `PreToolUse` or
@@ -275,9 +277,20 @@ context** Claude sees.
 - **`35-hooks-command`** (ERROR) — `${CLAUDE_PLUGIN_ROOT}` in a **project** hook. [house] One
   variable cannot designate one plugin among those installed; a hook that needs a plugin's files is
   shipped by that plugin. Use `${CLAUDE_PROJECT_DIR}` for project scripts.
-- Limit of the check: `35-hooks-command` resolves path tokens in `command` only. In exec form the
-  script usually sits in `args` (`"command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/…"]`), and a
-  missing script there is **not** reported.
+- `35-hooks-command` resolves the path tokens of `command` and, in exec form, of `args`.
+- **`35-hooks-relative-path`** — a script that exists, run by a relative path. [doc] "Handlers run in
+  the current directory", and that directory follows Claude when it changes folder; the placeholders reach a script
+  "regardless of the working directory when the hook runs". From a subfolder the script is not found
+  (anthropics/claude-code#119490: every prompt blocked). WARN when the script's exit code is the hook's,
+  or `|| exit 2` follows it, and exit 2 blocks on that event, or `onFailure` is `"block"`; NOTICE elsewhere, on an
+  `async` hook, and when what surrounds the script (`|| true`, `; exit 0`, a pipe, `set -e`) hides its exit code or
+  leaves it uncertain. In a plugin, WARN on every event: the path
+  is never read from the plugin. Not reported after a change of folder in the same shell, nor after a test on a file or
+  on the current folder. Not read: PowerShell hooks, a name without `/`, `../`, a path made with a variable or `$(pwd)`,
+  launchers (npx, uv), and any command that contains `<<`. In YAML frontmatter, put the whole command between single quotes,
+  a `'` inside it doubled:
+  `command: '"${CLAUDE_PROJECT_DIR}"/scripts/check.sh'` (hooks page). The sub-agents page still shows
+  `command: "./scripts/validate-readonly-query.sh"` (read 2026-12-30): that is the relative form.
 
 ## Trust, `-p`, and frontmatter hooks
 

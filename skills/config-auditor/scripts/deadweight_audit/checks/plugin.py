@@ -236,6 +236,43 @@ def check_plugin_manifest(ctx: AuditContext, report: Report) -> None:
                            "validate` warns (plugins/marketplace-reference).", str(market))
 
 
+def check_plugin_command_names(ctx: AuditContext, report: Report, skills: dict[str, dict]) -> None:
+    """A plugin's `commands/<name>.md` beside a skill of the same name: one of them is out of reach.
+
+    Both are `/<plugin>:<name>` (plugins/components). In a project the skill wins (skills, "Resolve
+    skills that share a name"); for a plugin the page says nothing, and a user measured the reverse
+    on 2.1.348: only the command is registered, and the Skill tool never returns the skill's text
+    (anthropics/claude-code#118626). `claude plugin validate` lists both and does not warn (2.1.358,
+    2026-12-30). With a `commands` key in plugin.json the default folder is not scanned: not read.
+    """
+    root = ctx.root
+    cmd_dir = root / "commands"
+    manifest = root / ".claude-plugin" / "plugin.json"
+    if not os.path.isdir(cmd_dir):
+        return
+    try:
+        data = as_dict(load_json(manifest)) if os.path.isfile(manifest) else {}
+    except (OSError, ValueError):
+        return
+    if "commands" in data:
+        return
+    # In a plugin the frontmatter `name` replaces the folder in the command's name (skills).
+    folders = {str(meta.get("name") or folder): folder for folder, meta in skills.items()}
+    for p in readable_files(config_walk(cmd_dir, "*.md")):
+        rel = p.relative_to(cmd_dir)
+        name = ":".join(rel.with_suffix("").parts)
+        if name not in folders or not os.path.exists(p):
+            continue
+        skill_md = root / ctx.skills_dir / folders[name] / "SKILL.md"
+        if os.path.exists(skill_md) and os.path.samefile(p, skill_md):
+            continue                      # a link to the skill: the same text either way
+        report.add("45-skill-shadowed", "WARN",
+                   f"commands/{rel.as_posix()} and the skill '{folders[name]}' have the same name in this "
+                   f"plugin, '{name}': Claude Code keeps the command, and the skill's instructions never "
+                   "load (reported on 2.1.348, anthropics/claude-code#118626; not documented). Rename "
+                   "one of them, or delete the command: a skill runs by its name too.", str(p))
+
+
 # --- Commands, rules, CLAUDE.md companions -----------------------------------
 def check_companions(ctx: AuditContext, report: Report, skills: dict[str, dict]) -> None:
     """Files beside the configuration that change what it means."""

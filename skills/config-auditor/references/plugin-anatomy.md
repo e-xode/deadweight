@@ -165,8 +165,9 @@ Resolution order (all sources except `command`): `plugin.json` `version` → mar
 
 (skills, Where skills live, Resolve skills that share a name)
 
-- `commands/*.md` (plugin) and `.claude/commands/*.md` (project) are the older format and still load. They take the skill frontmatter **except `name` and `paths`**, which are ignored. → `45-command-shadowed` WARN.
-- A skill and a command file with the same name: **the skill wins; the command never runs** → `45-command-shadowed` WARN.
+- `commands/*.md` (plugin) and `.claude/commands/*.md` (project) are the older format and still load. They take the skill frontmatter **except `name` and `paths`**, which are ignored. → `45-command-shadowed` WARN, for `.claude/commands/` only.
+- In a project, a skill and a `.claude/commands/` file with the same name: **the skill wins; the command never runs** → `45-command-shadowed` WARN.
+- In a plugin, `commands/<name>.md` and a skill of the same name are both `/<plugin>:<name>`. The skills page does not say which one runs. Reported on 2.1.348 (anthropics/claude-code#118626), not measured here: only the command is registered, and the skill's instructions never load; `claude plugin validate` does not warn → `45-skill-shadowed` WARN. Not read when `plugin.json` has a `commands` key.
 - Plugin skills are namespaced, so they never collide with a project skill; both load.
 
 ## What `claude plugin validate` already checks
@@ -192,9 +193,9 @@ Blind spots it documents itself: a root `SKILL.md` of a plugin not sitting in a 
 | `44-plugin-agent-bare-name` | `subagent_type: <name>` in a command, skill or agent of the plugin, where `<name>` is an agent it ships: Claude Code registers `<plugin>:<name>` and answers the bare name "not found" [measured, 2.1.309 and 2.1.317; in 9 of 9 command runs the model used the scoped name from its first call, so NOTICE] |
 | `44-plugin-version` | `version` differing between `plugin.json` and `marketplace.json` |
 | `23-agent-frontmatter-keys` | `hooks`, `mcpServers`, `permissionMode` on a plugin agent |
-| `45-command-shadowed` | command/skill name clash; `name`/`paths` in a command file |
+| `45-skill-shadowed` | a file of `commands/` with the name of a skill of the same plugin |
 | `40-skill-not-loaded` | skills outside any loaded location |
-| `35-hooks-*` | `hooks/hooks.json`: parse, shape, event, matcher, `if`, timeout, command |
+| `35-hooks-*` | `hooks/hooks.json`: parse, shape, event, matcher, `if`, timeout, command, relative path |
 | `36-foreign-skill` | routing text naming a skill the plugin does not ship — absent in a consumer's project |
 | `30-plugin-cost` | always-loaded characters every consumer pays per turn |
 
