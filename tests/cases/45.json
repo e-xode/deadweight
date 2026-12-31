@@ -35,6 +35,97 @@
    ]
   },
   {
+   "id": "45-plugin-skill-commands-folder-replaced",
+   "files": {
+    ".claude-plugin/plugin.json": "{\n  \"name\": \"shop-kit\",\n  \"version\": \"1.0.0\",\n  \"description\": \"Shop kit.\",\n  \"commands\": \"./extras/\"\n}",
+    "skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    "commands/shop-refunds.md": "---\ndescription: Start a refund\n---\n\nCorps.\n",
+    "extras/start.md": "---\ndescription: Start\n---\n\nCorps.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "45-skill-shadowed",
+     "WARN",
+     0
+    ]
+   ]
+  },
+  {
+   "id": "45-plugin-skill-linked-command",
+   "files": {
+    ".claude-plugin/plugin.json": "{\n  \"name\": \"shop-kit\",\n  \"version\": \"1.0.0\",\n  \"description\": \"Shop kit.\"\n}",
+    "skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "45-skill-shadowed",
+     "WARN",
+     0
+    ]
+   ],
+   "links": {
+    "commands/shop-refunds.md": "../skills/shop-refunds/SKILL.md"
+   }
+  },
+  {
+   "id": "45-plugin-skill-shadowed",
+   "files": {
+    ".claude-plugin/plugin.json": "{\n  \"name\": \"shop-kit\",\n  \"version\": \"1.0.0\",\n  \"description\": \"Shop kit.\"\n}",
+    "skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    "commands/shop-refunds.md": "---\ndescription: Start a refund\n---\n\nCorps.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "45-skill-shadowed",
+     "WARN",
+     1
+    ],
+    [
+     "45-command-shadowed",
+     "WARN",
+     0
+    ]
+   ]
+  },
+  {
+   "id": "45-plugin-skill-shadowed-by-its-name",
+   "files": {
+    ".claude-plugin/plugin.json": "{\n  \"name\": \"shop-kit\",\n  \"version\": \"1.0.0\",\n  \"description\": \"Shop kit.\"\n}",
+    "skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    "skills/labels/SKILL.md": "---\nname: shop-labels\ndescription: Print shipping labels for shop parcels.\n---\n\nSee `README.md`.\n",
+    "commands/shop-labels.md": "---\ndescription: Print labels\n---\n\nCorps.\n",
+    "commands/labels.md": "---\ndescription: List labels\n---\n\nCorps.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "45-skill-shadowed",
+     "WARN",
+     1
+    ]
+   ]
+  },
+  {
+   "id": "45-plugin-skill-witnesses",
+   "files": {
+    ".claude-plugin/plugin.json": "{\n  \"name\": \"shop-kit\",\n  \"version\": \"1.0.0\",\n  \"description\": \"Shop kit.\"\n}",
+    "skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    "commands/start-refund.md": "---\ndescription: Start a refund\n---\n\nCorps.\n",
+    "commands/ops/shop-refunds.md": "---\ndescription: Report refunds\n---\n\nCorps.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "45-skill-shadowed",
+     "WARN",
+     0
+    ]
+   ]
+  },
+  {
    "id": "45-subfolder-command-alone",
    "files": {
     "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",

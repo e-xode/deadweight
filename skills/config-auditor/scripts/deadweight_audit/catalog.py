@@ -89,6 +89,7 @@ CHECKS = (
     "MCP configuration (43-mcp-*)",
     "plugin manifest (44-plugin-*)",
     "45-command-shadowed",
+    "45-skill-shadowed",
     "46-doctrine-copy",
     "other agents: AGENTS.md variants, Cursor rules, Copilot instruction files",
     "runtime: instruction files never loaded, or loaded unscoped, in an InstructionsLoaded log",

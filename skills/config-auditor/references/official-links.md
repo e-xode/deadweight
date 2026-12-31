@@ -42,7 +42,7 @@ and each description was checked against the page's raw Markdown.
 
 ## Claude Code — execution surfaces
 
-- **[Hooks](https://code.claude.com/docs/en/hooks)** · **[Hooks guide](https://code.claude.com/docs/en/hooks-guide)** — thirty-three events, five handler types and their fields, `if` (tool events only), matchers (`mcp__<server>__.*`), timeouts per event, exit codes, stdout that enters the context, hooks in skill and agent frontmatter.
+- **[Hooks](https://code.claude.com/docs/en/hooks)** · **[Hooks guide](https://code.claude.com/docs/en/hooks-guide)** — thirty-five events, five handler types and their fields, `if` (tool events only), matchers (`mcp__<server>__.*`), timeouts per event, exit codes, stdout that enters the context, hooks in skill and agent frontmatter.
 - **[MCP](https://code.claude.com/docs/en/mcp)** · **[Managed MCP](https://code.claude.com/docs/en/managed-mcp)** — scopes, transports, `${VAR}` expansion, credential variables read as empty, project approvals and workspace trust.
 - **[Output styles](https://code.claude.com/docs/en/output-styles)** — built-ins, exact-match names (a case mismatch gives Default), frontmatter fields.
 - **[Status line](https://code.claude.com/docs/en/statusline)** — a local script, zero API tokens, 300 ms debounce, `refreshInterval` minimum 1.

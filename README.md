@@ -126,10 +126,10 @@ run because they read its list. Check ids are stable (see
 | **Whether it loads** | configuration Claude Code never reads | skills outside a loaded location (`40`), withheld skills nothing points at (`15`), `name` not matching its folder |
 | **Whether skills compete** | two descriptions close enough to steal each other's triggers | description overlap, missing anti-triggers |
 | **Whether it can be shown wrong** | claims nothing can refute | skills naming no checkable path, eval suites that cannot fail or cannot run |
-| **What executes** | hooks that never fire, or fire with the wrong budget | unknown events, `if` on a non-tool event, bare `mcp__<server>` matchers, per-event timeouts |
-| **What is silently ignored** | settings and permissions that look active and do nothing | keys outside their scope (most with no documented warning), allow rules naming no tool, a rule both allowed and denied |
+| **What executes** | hooks that never fire, or fire with the wrong budget | unknown events, a script run by a relative path, `if` on a non-tool event, bare `mcp__<server>` matchers, per-event timeouts |
+| **What is silently ignored** | settings and permissions that look active and do nothing | keys outside their scope (most with no documented warning), allow rules naming no tool, a path rule on a tool that reads none, a rule both allowed and denied |
 | **What leaks** | credentials in files every clone receives | literal tokens in `.mcp.json`, credential variables read as empty, committed MCP approvals, routing `env` |
-| **Plugin packaging** | a plugin that ships what does not load | components inside `.claude-plugin/`, paths without `./`, fields replacing a default directory, version drift |
+| **Plugin packaging** | a plugin that ships what does not load | components inside `.claude-plugin/`, paths without `./`, fields replacing a default directory, a command and a skill with one name, version drift |
 | **What other agents read** | Cursor, Copilot and the `AGENTS.md` family skip misplaced files without a word, and read Claude Code's own | a `.md` in `.cursor/rules/` (Cursor's Agents Window reads only `.mdc`), an instructions file without the `.instructions.md` suffix, `AGENTS.override.md` that Claude Code never reads, `CLAUDE.md` lines only Claude Code can follow - Cursor applies that file to every conversation; and, still loaded but deprecated, a chat mode in `.github/chatmodes/` |
 
 | **What a reader sees** (opt-in) | two instructions that cannot both be followed; one rule copied into two files that drift apart | `scripts/semantic.py` asks a model, through your Claude Code session, with every quote checked and nothing counted ([what it is worth, measured, and what it sends](skills/config-auditor/references/semantic-layer.md)) |
@@ -399,14 +399,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - run: git clone --depth 1 --branch deadweight--v0.44.0 https://github.com/e-xode/deadweight "$RUNNER_TEMP/deadweight"
+      - run: git clone --depth 1 --branch deadweight--v0.45.0 https://github.com/e-xode/deadweight "$RUNNER_TEMP/deadweight"
       - run: python3 "$RUNNER_TEMP/deadweight/skills/config-auditor/scripts/audit.py" --root . --require-floor
 ```
 
 Keep that tag equal to the `plugin_version` recorded in `floor.json`. With an auditor whose logic
 differs from the one that set the floor, `--check-floor` compares nothing and says so in a
 `34-floor` warning: the floor then fails no job. An ERROR of the audit still does, as it does with
-the same auditor. `--require-floor` is the same comparison, and exits 3 instead when it compared nothing.
+the same auditor. `--require-floor` is the same comparison, and exits 3 instead when it compared nothing: move the tag and re-set the
+floor in the same change.
 
 A measurement with no floor is one people learn to ignore: the numbers move, nobody owns the
 direction, and a year later every step looked reasonable. The floor is the number the configuration
@@ -447,7 +448,7 @@ jobs:
       - uses: actions/checkout@v7
         with: { path: head, fetch-depth: 2 }
       - run: git -C head worktree add --detach ../base HEAD^1      # the merge's first parent: the base
-      - run: git clone --depth 1 --branch deadweight--v0.44.0 https://github.com/e-xode/deadweight "$RUNNER_TEMP/deadweight"
+      - run: git clone --depth 1 --branch deadweight--v0.45.0 https://github.com/e-xode/deadweight "$RUNNER_TEMP/deadweight"
       - run: python3 "$RUNNER_TEMP/deadweight/skills/config-auditor/scripts/audit.py" --root head --against base
 ```
 

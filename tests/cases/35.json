@@ -985,6 +985,489 @@
    "needs_exec_bit": true
   },
   {
+   "id": "35-relative-path-blocking-event",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/settings.json": "{\n  \"hooks\": {\n    \"UserPromptSubmit\": [\n      {\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"timeout\": 5,\n            \"command\": \"sh .claude/hooks/shop-guard.sh\"\n          }\n        ]\n      }\n    ],\n    \"PreToolUse\": [\n      {\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"timeout\": 5,\n            \"command\": \"SHOP=1 timeout 5 ./.claude/hooks/shop-guard.sh\"\n          }\n        ]\n      }\n    ],\n    \"Stop\": [\n      {\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"timeout\": 5,\n            \"command\": \"python3 -u scripts/check.py\"\n          }\n        ]\n      }\n    ]\n  }\n}",
+    ".claude/hooks/shop-guard.sh": "#!/bin/sh\nexit 0\n",
+    "scripts/check.js": "process.exit(0)\n",
+    "scripts/check.py": "pass\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "35-hooks-relative-path",
+     "WARN",
+     3
+    ],
+    [
+     "35-hooks-relative-path",
+     "NOTICE",
+     0
+    ],
+    [
+     "35-hooks-command",
+     "ERROR",
+     0
+    ]
+   ],
+   "forbidden_messages": [
+    [
+     "35-hooks-relative-path",
+     "^(?!.*Write \"\\$CLAUDE_PROJECT_DIR\"/(?:\\.claude/hooks|scripts)/)"
+    ]
+   ]
+  },
+  {
+   "id": "35-relative-path-comment-and-heredoc",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/settings.json": "{\n  \"hooks\": {\n    \"PreToolUse\": [\n      {\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"timeout\": 5,\n            \"command\": \"umask 077 # private\\ncd \\\"$CLAUDE_PROJECT_DIR\\\"\\nsh .claude/hooks/shop-guard.sh\"\n          },\n          {\n            \"type\": \"command\",\n            \"timeout\": 5,\n            \"command\": \"cat <<'EOF'\\nTo check the shop:\\nsh .claude/hooks/shop-guard.sh\\nEOF\"\n          },\n          {\n            \"type\": \"command\",\n            \"timeout\": 5,\n            \"command\": \"sh .claude/hooks/shop-guard.sh  # advisory only\\nexit 0\"\n          }\n        ]\n      }\n    ]\n  }\n}",
+    ".claude/hooks/shop-guard.sh": "#!/bin/sh\nexit 0\n",
+    "scripts/check.js": "process.exit(0)\n",
+    "scripts/check.py": "pass\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "35-hooks-relative-path",
+     "WARN",
+     0
+    ],
+    [
+     "35-hooks-relative-path",
+     "NOTICE",
+     1
+    ]
+   ]
+  },
+  {
+   "id": "35-relative-path-exec-form",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/settings.json": "{\n  \"hooks\": {\n    \"PreToolUse\": [\n      {\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"timeout\": 5,\n            \"command\": \"node\",\n            \"args\": [\n              \"scripts/check.js\"\n            ]\n          }\n        ]\n      }\n    ]\n  }\n}",
+    ".claude/hooks/shop-guard.sh": "#!/bin/sh\nexit 0\n",
+    "scripts/check.js": "process.exit(0)\n",
+    "scripts/check.py": "pass\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "35-hooks-relative-path",
+     "WARN",
+     1
+    ]
+   ],
+   "forbidden_messages": [
+    [
+     "35-hooks-relative-path",
+     "^(?!.*Write \\$\\{CLAUDE_PROJECT_DIR\\}/scripts/check\\.js)"
+    ]
+   ]
+  },
+  {
+   "id": "35-relative-path-exit-code-kept",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/settings.json": "{\n  \"hooks\": {\n    \"PreToolUse\": [\n      {\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"timeout\": 5,\n            \"command\": \"command -v jq >/dev/null || exit 0; sh .claude/hooks/shop-guard.sh\"\n          },\n          {\n            \"type\": \"command\",\n            \"timeout\": 5,\n            \"command\": \"[ -n \\\"$CI\\\" ] && exit 0; sh .claude/hooks/shop-guard.sh\"\n          }\n        ]\n      }\n    ]\n  }\n}",
+    ".claude/hooks/shop-guard.sh": "#!/bin/sh\nexit 0\n",
+    "scripts/check.js": "process.exit(0)\n",
+    "scripts/check.py": "pass\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "35-hooks-relative-path",
+     "WARN",
+     2
+    ],
+    [
+     "35-hooks-relative-path",
+     "NOTICE",
+     0
+    ]
+   ]
+  },
+  {
+   "id": "35-relative-path-exit-code-lost",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/settings.json": "{\n  \"hooks\": {\n    \"PreToolUse\": [\n      {\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"timeout\": 5,\n            \"command\": \"sh .claude/hooks/shop-guard.sh; exit 0\"\n          },\n          {\n            \"type\": \"command\",\n            \"timeout\": 5,\n            \"command\": \"python3 scripts/check.py || echo '{}'\"\n          },\n          {\n            \"type\": \"command\",\n            \"timeout\": 5,\n            \"command\": \"node scripts/check.js | tee shop.log\"\n          }\n        ]\n      }\n    ]\n  }\n}",
+    ".claude/hooks/shop-guard.sh": "#!/bin/sh\nexit 0\n",
+    "scripts/check.js": "process.exit(0)\n",
+    "scripts/check.py": "pass\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "35-hooks-relative-path",
+     "NOTICE",
+     3
+    ],
+    [
+     "35-hooks-relative-path",
+     "WARN",
+     0
+    ]
+   ],
+   "forbidden_messages": [
+    [
+     "35-hooks-relative-path",
+     "exit code 2|does nothing"
+    ]
+   ]
+  },
+  {
+   "id": "35-relative-path-exit-code-passed-on",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/settings.json": "{\n  \"hooks\": {\n    \"UserPromptSubmit\": [\n      {\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"timeout\": 5,\n            \"command\": \"sh .claude/hooks/shop-guard.sh || exit 2\"\n          },\n          {\n            \"type\": \"command\",\n            \"timeout\": 5,\n            \"command\": \"sh .claude/hooks/shop-guard.sh || exit $?\"\n          },\n          {\n            \"type\": \"command\",\n            \"timeout\": 5,\n            \"command\": \"sh .claude/hooks/shop-guard.sh; exit $?\"\n          }\n        ]\n      }\n    ]\n  }\n}",
+    ".claude/hooks/shop-guard.sh": "#!/bin/sh\nexit 0\n",
+    "scripts/check.js": "process.exit(0)\n",
+    "scripts/check.py": "pass\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "35-hooks-relative-path",
+     "WARN",
+     3
+    ],
+    [
+     "35-hooks-relative-path",
+     "NOTICE",
+     0
+    ]
+   ]
+  },
+  {
+   "id": "35-relative-path-failure-blocks",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/settings.json": "{\n  \"hooks\": {\n    \"WorktreeCreate\": [\n      {\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"timeout\": 5,\n            \"command\": \"bash .claude/hooks/shop-guard.sh\"\n          }\n        ]\n      }\n    ],\n    \"PreToolUse\": [\n      {\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"timeout\": 5,\n            \"command\": \"node scripts/check.js\",\n            \"onFailure\": \"block\"\n          }\n        ]\n      }\n    ]\n  }\n}",
+    ".claude/hooks/shop-guard.sh": "#!/bin/sh\nexit 0\n",
+    "scripts/check.js": "process.exit(0)\n",
+    "scripts/check.py": "pass\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "35-hooks-relative-path",
+     "WARN",
+     2
+    ]
+   ],
+   "forbidden_messages": [
+    [
+     "35-hooks-relative-path",
+     "lets everything through"
+    ]
+   ]
+  },
+  {
+   "id": "35-relative-path-in-a-plugin",
+   "files": {
+    ".claude-plugin/plugin.json": "{\n  \"name\": \"shop-kit\",\n  \"version\": \"1.0.0\",\n  \"description\": \"Shop kit.\"\n}",
+    "skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    "scripts/format.sh": "#!/bin/sh\nexit 0\n",
+    "hooks/hooks.json": "{\n  \"hooks\": {\n    \"PostToolUse\": [\n      {\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"timeout\": 5,\n            \"command\": \"sh scripts/format.sh\"\n          }\n        ]\n      }\n    ]\n  }\n}"
+   },
+   "git": true,
+   "expected": [
+    [
+     "35-hooks-relative-path",
+     "WARN",
+     1
+    ],
+    [
+     "35-hooks-relative-path",
+     "NOTICE",
+     0
+    ]
+   ],
+   "forbidden_messages": [
+    [
+     "35-hooks-relative-path",
+     "^(?!.*Write \"\\$\\{CLAUDE_PLUGIN_ROOT\\}\"/scripts/format\\.sh)"
+    ]
+   ]
+  },
+  {
+   "id": "35-relative-path-in-a-plugin-agent",
+   "files": {
+    ".claude-plugin/plugin.json": "{\n  \"name\": \"shop-kit\",\n  \"version\": \"1.0.0\",\n  \"description\": \"Shop kit.\"\n}",
+    "skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    "scripts/check.sh": "#!/bin/sh\nexit 0\n",
+    "agents/shop-review.md": "---\nname: shop-review\ndescription: Review shop code changes for correctness before merge. Do not use for writing code.\nhooks:\n  PreToolUse:\n    - matcher: \"Bash\"\n      hooks:\n        - type: command\n          command: \"sh ./scripts/check.sh\"\n---\n\nReview.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "35-hooks-relative-path",
+     "WARN",
+     0
+    ],
+    [
+     "35-hooks-relative-path",
+     "NOTICE",
+     0
+    ]
+   ]
+  },
+  {
+   "id": "35-relative-path-in-a-plugin-witnesses",
+   "files": {
+    ".claude-plugin/plugin.json": "{\n  \"name\": \"shop-kit\",\n  \"version\": \"1.0.0\",\n  \"description\": \"Shop kit.\"\n}",
+    "skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    "scripts/format.sh": "#!/bin/sh\nexit 0\n",
+    "hooks/hooks.json": "{\n  \"hooks\": {\n    \"PostToolUse\": [\n      {\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"timeout\": 5,\n            \"command\": \"sh \\\"${CLAUDE_PLUGIN_ROOT}\\\"/scripts/format.sh\"\n          },\n          {\n            \"type\": \"command\",\n            \"timeout\": 5,\n            \"command\": \"cd \\\"${CLAUDE_PLUGIN_ROOT}\\\" && sh scripts/format.sh\"\n          }\n        ]\n      }\n    ]\n  }\n}"
+   },
+   "git": true,
+   "expected": [
+    [
+     "35-hooks-relative-path",
+     "WARN",
+     0
+    ],
+    [
+     "35-hooks-relative-path",
+     "NOTICE",
+     0
+    ]
+   ]
+  },
+  {
+   "id": "35-relative-path-in-an-agent",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    "scripts/check.sh": "#!/bin/sh\nexit 0\n",
+    ".claude/agents/shop-review.md": "---\nname: shop-review\ndescription: Review shop code changes for correctness before merge. Do not use for writing code.\nhooks:\n  PreToolUse:\n    - matcher: \"Bash\"\n      hooks:\n        - type: command\n          command: \"sh ./scripts/check.sh\"\n---\n\nReview.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "35-hooks-relative-path",
+     "WARN",
+     1
+    ]
+   ]
+  },
+  {
+   "id": "35-relative-path-interpreter",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/settings.json": "{\n  \"hooks\": {\n    \"PreToolUse\": [\n      {\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"timeout\": 5,\n            \"command\": \".venv/bin/python scripts/check.py\"\n          }\n        ]\n      }\n    ]\n  }\n}",
+    ".claude/hooks/shop-guard.sh": "#!/bin/sh\nexit 0\n",
+    "scripts/check.js": "process.exit(0)\n",
+    "scripts/check.py": "pass\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "35-hooks-relative-path",
+     "WARN",
+     1
+    ]
+   ],
+   "forbidden_messages": [
+    [
+     "35-hooks-relative-path",
+     "^(?!.*Write \"\\$CLAUDE_PROJECT_DIR\"/\\.venv/bin/python and \"\\$CLAUDE_PROJECT_DIR\"/scripts/check\\.py)"
+    ]
+   ]
+  },
+  {
+   "id": "35-relative-path-missing-script",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/settings.json": "{\n  \"hooks\": {\n    \"PreToolUse\": [\n      {\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"timeout\": 5,\n            \"command\": \"sh .claude/hooks/shop-absent.sh\"\n          }\n        ]\n      }\n    ]\n  }\n}",
+    ".claude/hooks/shop-guard.sh": "#!/bin/sh\nexit 0\n",
+    "scripts/check.js": "process.exit(0)\n",
+    "scripts/check.py": "pass\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "35-hooks-command",
+     "ERROR",
+     1
+    ],
+    [
+     "35-hooks-relative-path",
+     "WARN",
+     0
+    ],
+    [
+     "35-hooks-relative-path",
+     "NOTICE",
+     0
+    ]
+   ]
+  },
+  {
+   "id": "35-relative-path-not-blocking",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/settings.json": "{\n  \"hooks\": {\n    \"PostToolUse\": [\n      {\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"timeout\": 5,\n            \"command\": \"bash .claude/hooks/shop-guard.sh\"\n          }\n        ]\n      }\n    ],\n    \"PreToolUse\": [\n      {\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"timeout\": 5,\n            \"command\": \"sh .claude/hooks/shop-guard.sh\",\n            \"async\": true\n          }\n        ]\n      }\n    ],\n    \"Stop\": [\n      {\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"timeout\": 5,\n            \"command\": \"sh .claude/hooks/shop-guard.sh || true\"\n          }\n        ]\n      }\n    ]\n  }\n}",
+    ".claude/hooks/shop-guard.sh": "#!/bin/sh\nexit 0\n",
+    "scripts/check.js": "process.exit(0)\n",
+    "scripts/check.py": "pass\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "35-hooks-relative-path",
+     "NOTICE",
+     3
+    ],
+    [
+     "35-hooks-relative-path",
+     "WARN",
+     0
+    ]
+   ]
+  },
+  {
+   "id": "35-relative-path-witnesses",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    ".claude/settings.json": "{\n  \"hooks\": {\n    \"PreToolUse\": [\n      {\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"timeout\": 5,\n            \"command\": \"\\\"$CLAUDE_PROJECT_DIR\\\"/.claude/hooks/shop-guard.sh\"\n          },\n          {\n            \"type\": \"command\",\n            \"timeout\": 5,\n            \"command\": \"cd \\\"$CLAUDE_PROJECT_DIR\\\" && ./.claude/hooks/shop-guard.sh\"\n          },\n          {\n            \"type\": \"command\",\n            \"timeout\": 5,\n            \"command\": \"[ -f .claude/hooks/shop-guard.sh ] && sh .claude/hooks/shop-guard.sh\"\n          },\n          {\n            \"type\": \"command\",\n            \"timeout\": 5,\n            \"command\": \"if test -x .claude/hooks/shop-guard.sh; then ./.claude/hooks/shop-guard.sh; fi\"\n          },\n          {\n            \"type\": \"command\",\n            \"timeout\": 5,\n            \"command\": \"\\\"$(git rev-parse --show-toplevel)\\\"/.claude/hooks/shop-guard.sh\"\n          },\n          {\n            \"type\": \"command\",\n            \"timeout\": 5,\n            \"command\": \"npx prettier --check ./scripts/check.js\"\n          },\n          {\n            \"type\": \"command\",\n            \"timeout\": 5,\n            \"command\": \"cat scripts/check.py\"\n          },\n          {\n            \"type\": \"command\",\n            \"timeout\": 5,\n            \"command\": \"sh -c 'cat scripts/check.py'\"\n          },\n          {\n            \"type\": \"command\",\n            \"timeout\": 5,\n            \"command\": \"sh -s < scripts/check.py\"\n          },\n          {\n            \"type\": \"command\",\n            \"timeout\": 5,\n            \"command\": \"python3 \\\"$CLAUDE_PROJECT_DIR\\\"/scripts/check.py scripts/check.js\"\n          },\n          {\n            \"type\": \"command\",\n            \"timeout\": 5,\n            \"command\": \"command -v ./.claude/hooks/shop-guard.sh\"\n          },\n          {\n            \"type\": \"command\",\n            \"timeout\": 5,\n            \"command\": \"./.claude/hooks/shop-guard.sh\",\n            \"shell\": \"powershell\"\n          }\n        ]\n      }\n    ]\n  }\n}",
+    ".claude/hooks/shop-guard.sh": "#!/bin/sh\nexit 0\n",
+    "scripts/check.js": "process.exit(0)\n",
+    "scripts/check.py": "pass\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "35-hooks-relative-path",
+     "WARN",
+     0
+    ],
+    [
+     "35-hooks-relative-path",
+     "NOTICE",
+     0
+    ]
+   ]
+  },
+  {
+   "id": "35-relative-path-yaml-advice",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    "scripts/check.sh": "#!/bin/sh\nexit 0\n",
+    ".claude/agents/shop-review.md": "---\nname: shop-review\ndescription: Review shop code changes for correctness before merge. Do not use for writing code.\nhooks:\n  PreToolUse:\n    - matcher: \"Bash\"\n      hooks:\n        - type: command\n          command: \"sh ./scripts/check.sh\"\n---\n\nReview.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "35-hooks-relative-path",
+     "WARN",
+     1
+    ]
+   ],
+   "forbidden_messages": [
+    [
+     "35-hooks-relative-path",
+     "^(?!.*command: 'sh \"\\$\\{CLAUDE_PROJECT_DIR\\}\"/scripts/check\\.sh')"
+    ]
+   ]
+  },
+  {
+   "id": "35-relative-path-yaml-advice-applied",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    "scripts/check.sh": "#!/bin/sh\nexit 0\n",
+    ".claude/agents/shop-review.md": "---\nname: shop-review\ndescription: Review shop code changes for correctness before merge. Do not use for writing code.\nhooks:\n  PreToolUse:\n    - matcher: \"Bash\"\n      hooks:\n        - type: command\n          command: 'sh \"${CLAUDE_PROJECT_DIR}\"/scripts/check.sh'\n---\n\nReview.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "35-hooks-relative-path",
+     "WARN",
+     0
+    ],
+    [
+     "35-hooks-relative-path",
+     "NOTICE",
+     0
+    ],
+    [
+     "35-hooks-command",
+     "ERROR",
+     0
+    ],
+    [
+     "35-hooks-shape",
+     "NOTICE",
+     0
+    ]
+   ]
+  },
+  {
+   "id": "35-relative-path-yaml-advice-quoted-path",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    "scripts/check.sh": "#!/bin/sh\nexit 0\n",
+    ".claude/agents/shop-review.md": "---\nname: shop-review\ndescription: Review shop code changes for correctness before merge. Do not use for writing code.\nhooks:\n  PreToolUse:\n    - matcher: \"Bash\"\n      hooks:\n        - type: command\n          command: 'bash \"scripts/check.sh\"'\n---\n\nReview.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "35-hooks-relative-path",
+     "WARN",
+     1
+    ]
+   ],
+   "forbidden_messages": [
+    [
+     "35-hooks-relative-path",
+     "command: '"
+    ]
+   ]
+  },
+  {
+   "id": "35-relative-path-yaml-advice-single-quote",
+   "files": {
+    "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",
+    ".claude/skills/shop-refunds/SKILL.md": "---\nname: shop-refunds\ndescription: Handle refund requests in the shop checkout: partial refunds, chargebacks, refund windows and receipts for customers. Do not use for invoicing.\n---\n\nSee `README.md`.\n",
+    "scripts/check.py": "pass\n",
+    ".claude/agents/shop-review.md": "---\nname: shop-review\ndescription: Review shop code changes for correctness before merge. Do not use for writing code.\nhooks:\n  PreToolUse:\n    - matcher: \"Bash\"\n      hooks:\n        - type: command\n          command: \"python3 ./scripts/check.py --filter '.name'\"\n---\n\nReview.\n"
+   },
+   "git": true,
+   "expected": [
+    [
+     "35-hooks-relative-path",
+     "WARN",
+     1
+    ]
+   ],
+   "forbidden_messages": [
+    [
+     "35-hooks-relative-path",
+     "^(?!.*doubled)"
+    ],
+    [
+     "35-hooks-relative-path",
+     "command: '"
+    ]
+   ]
+  },
+  {
    "id": "35-script-passed-to-interpreter",
    "files": {
     "CLAUDE.md": "# shop-api\n\nRun `make test` before any change.\n",

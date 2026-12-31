@@ -481,22 +481,40 @@ def check_settings_semantics(ctx: AuditContext, report: Report) -> None:
                                "warning - it just approves nothing (permissions).", str(path))
             for kind, rules in lists.items():
                 for rule in rules:
-                    # "Claude Code checks file permissions against Edit(path) and Read(path)
-                    # rules only. If you write a path rule for Write, NotebookEdit, Glob, or
-                    # the legacy MultiEdit tool instead, Claude Code accepts the rule but never
-                    # consults it" (permissions). 19 of 600 public repositories, 2026-09-27.
-                    m_path = re.match(r"^(Write|NotebookEdit|Glob|MultiEdit)\((.+)\)$", rule.strip())
-                    if m_path:
-                        tool_name = "Read" if m_path.group(1) == "Glob" else "Edit"
+                    # "Claude Code checks file permissions against Edit(path) and Read(path) rules.
+                    # It accepts a rule with a path other than `*` for one of the tools below but
+                    # doesn't match a read, search, or edit against it": Write, NotebookEdit,
+                    # MultiEdit, Glob, Grep (permissions, read 2026-12-30). 19 of 600 public
+                    # repositories, 2026-09-27. `*` alone is not such a path: an allow `Write(*)`
+                    # pre-approves the tool in the working directories (same page), and until
+                    # 0.44.1 it was an ERROR. `MultiEdit(*)` keeps it: that tool is gone.
+                    m_path = re.match(r"^(Write|NotebookEdit|MultiEdit|Glob|Grep)\((.+)\)$", rule.strip())
+                    if m_path and (m_path.group(2).strip() != "*" or m_path.group(1) == "MultiEdit"):
+                        tool_name = "Read" if m_path.group(1) in ("Glob", "Grep") else "Edit"
+                        spec = m_path.group(2)
+                        param = None if _drive_path(spec, root) else _PARAM_RULE_RE.match(spec)
+                        if param and param.group(1) == _PRIMARY_PATH_PARAM.get(m_path.group(1)):
+                            spec = param.group(2)      # `Grep(path:docs/**)`: ignored, the path is what was meant
+                        elif param and m_path.group(1) != "MultiEdit":
+                            if kind == "allow":
+                                report.add("42-permissions-rule", "ERROR",
+                                           f"{kind} rule '{rule}' in '{name}' is never consulted: only deny and ask "
+                                           "rules match a tool by one of its parameters, `Tool(param:value)` "
+                                           "(permissions, \"Match by input parameter\").", str(path))
+                            continue
                         # The advice must not stay wrong: `Write(/abs/**)` became `Edit(/abs/**)`,
                         # still anchored at the settings source (anthropics/claude-code#98443).
-                        home = _home_variable(m_path.group(2))
-                        fixed = home or _absolute_path(m_path.group(2), root, ctx, name)
+                        home = _home_variable(spec)
+                        drive = _drive_path(spec, root) or _drive_path(
+                            re.sub(r"^([A-Za-z]):(?=\*)", r"\1:/", spec), root)          # `D:**`
+                        fixed = home or drive or _absolute_path(spec, root, ctx, name)
                         report.add("42-permissions-rule", "ERROR",
                                    f"{kind} rule '{rule}' in '{name}' is never consulted: file "
                                    f"permissions are checked against Edit(...) and Read(...) only. "
-                                   f"Write it {tool_name}({fixed or m_path.group(2)})"
+                                   f"Write it {tool_name}({fixed or spec})"
                                    + (f" - with `~/`: `$HOME` {_HOME_NOT_EXPANDED}" if home else
+                                      " - with `//` and the drive letter as a folder, the form the page "
+                                      "documents for Windows" if drive else
                                       " - with `//`: a single leading `/` anchors at the settings "
                                       "source, not the filesystem root" if fixed else "")
                                    + " (permissions).", str(path))
@@ -509,6 +527,18 @@ def check_settings_semantics(ctx: AuditContext, report: Report) -> None:
                                    f"{_HOME_NOT_EXPANDED}, so the rule does not apply to the home "
                                    f"directory. Write {m_rw.group(1)}({home}) (permissions).",
                                    str(path))
+                        continue
+                    drive = _drive_path(m_rw.group(2), root) if m_rw else None
+                    if drive:
+                        # NOTICE: the sources disagree. The page documents `//c/` only; the changelog says
+                        # "permission rules with drive-letter paths are now correctly root-anchored" (2.1.111);
+                        # one open report has a deny that blocked nothing (anthropics/claude-code#120809).
+                        report.add("42-permissions-path-anchor", "NOTICE",
+                                   f"{kind} rule '{rule}' in '{name}' starts with a drive letter. The form the "
+                                   f"permissions page documents is {m_rw.group(1)}({drive}). The changelog says "
+                                   "drive letters are read since 2.1.111, and one public report says that such a "
+                                   "deny rule blocked nothing (anthropics/claude-code#120809): write the documented "
+                                   "form, or test the rule (not measured here).", str(path))
                         continue
                     fixed = _absolute_path(m_rw.group(2), root, ctx, name) if m_rw else None
                     if fixed:
@@ -652,6 +682,28 @@ def _home_variable(spec: str) -> str | None:
     """`~/<rest>` when a rule's path starts with `$HOME/` or `${HOME}/`, else None."""
     m = re.match(r"^\$(?:HOME|\{HOME\})/(.*)$", spec.strip())
     return f"~/{m.group(1)}" if m else None
+
+
+# "write a deny or ask rule as `Tool(param:value)`"; "Whitespace around the colon is ignored"; "You can't match
+# a tool's primary content field this way: [...] `file_path` for Read, Edit, and Write, `path` for Grep and
+# Glob, `notebook_path` for NotebookEdit" (permissions, "Match by input parameter", read 2026-12-30). The name
+# is not checked against the tool's fields: a misspelt one is not reported. One letter without a dash is a
+# drive (`Write(D:**)`), never a parameter: none of these tools has such a field.
+_PARAM_RULE_RE = re.compile(r"\s*(-[A-Za-z_]\w*|[A-Za-z_]\w+)\s*:\s*(.+)$")
+_PRIMARY_PATH_PARAM = {"Write": "file_path", "NotebookEdit": "notebook_path", "Glob": "path", "Grep": "path"}
+
+
+def _drive_path(spec: str, root) -> str | None:
+    """`//c/<rest>` when a rule's path starts with a drive letter (`C:/`, `C:\\`), else None.
+
+    "On Windows, paths are normalized to POSIX form before matching. `C:\\Users\\alice` becomes
+    `/c/Users/alice`, so use `//c/**/.env`" (permissions, read 2026-12-30). Off Windows a folder
+    may be named `C:`: when it is there, nothing is said.
+    """
+    m = re.match(r"^([A-Za-z]):[\\/]+(.*)$", spec.strip())
+    if not m or (os.name != "nt" and os.path.isdir(root / f"{m.group(1)}:")):
+        return None
+    return f"//{m.group(1).lower()}/" + re.sub(r"[\\/]+", "/", m.group(2))
 
 
 def _absolute_path(spec: str, root, ctx, name: str) -> str | None:

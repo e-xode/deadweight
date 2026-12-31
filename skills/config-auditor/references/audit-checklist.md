@@ -117,11 +117,12 @@ Then, in a fresh session, confirm what the harness actually loaded — `audit.py
 
 - `[AUTO 35-hooks-skill-event]` A skill's frontmatter declares none of `PreCompact`, `PostCompact`, `SessionEnd`, `InstructionsLoaded`, `CwdChanged`, `SubagentStop`: accepted, never fired (measured 2.1.309 and 2.1.317; the docs list no such restriction).
 - `[AUTO 35-hooks-parse]` / `[AUTO 35-hooks-shape]` Valid JSON; known handler type with its required field; `onFailure` is `continue` or `block`, and `block` sits where it acts - a command, http or mcp_tool (2.1.328+) hook, not on `Stop`/`SubagentStop`/`TaskCompleted`/`TeammateIdle`, not on an `async` one (NOTICE).
-- `[AUTO 35-hooks-event]` One of the thirty-three events.
+- `[AUTO 35-hooks-event]` One of the thirty-five events.
 - `[AUTO 35-hooks-matcher]` No matcher on a matcherless event; no bare `mcp__<server>` (use `mcp__<server>__.*`); no permission rule (`Bash(git *)`) as a matcher or as one of its `|` alternatives (it goes in `if`).
 - `[AUTO 35-hooks-if]` `if` only on tool events, one rule, no `&&` / `||`.
 - `[AUTO 35-hooks-timeout]` NOTICE: no explicit timeout where the default is long; the per-event default is named. Not reported on an `async: true` hook.
 - `[AUTO 35-hooks-command]` The script exists; a script run directly is executable; no `CLAUDE_PLUGIN_ROOT` in a project hook; no `./` path in a skill's hook (it resolves from the working directory).
+- `[AUTO 35-hooks-relative-path]` No script run by a relative path: it is read from the current directory, which follows Claude when it changes folder (WARN where the failure can block and in a plugin, NOTICE elsewhere). Write `"$CLAUDE_PROJECT_DIR"/…`, or `"${CLAUDE_PLUGIN_ROOT}"/…` in a plugin.
 - `[AUTO 35-hooks-context]` What a context-injecting event prints is paid every session.
 - `[MANUAL]` A blocking policy exits 2, not 1. Hooks inline in `plugin.json` are reviewed by hand — `audit.py` does not read them; skill and agent frontmatter hooks are read.
 
@@ -135,7 +136,8 @@ Then, in a fresh session, confirm what the harness actually loaded — `audit.py
 - `[AUTO 24-settings-skill-overrides]` Keys name a project skill, or are NOTICE (bundled, user, synced); a `plugin:skill` key is WARN, plugin skills are not affected by `skillOverrides`.
 - `[AUTO 24-settings-statusline]` / `[AUTO 24-settings-output-style]` The script exists, `refreshInterval` ≥ 1; the style name matches exactly.
 - `[AUTO 42-permissions-conflict]` No rule both allowed and denied or asked.
-- `[AUTO 42-permissions-rule]` Allow rules name known tools, no unanchored glob, no `mcp__…(…)` other than a deny or ask `mcp__server__tool(param:value)`, `:*` only at the end of a `Bash` or `PowerShell` pattern; a whole-tool `Agent` allow rule has no effect (NOTICE); a path rule never starts with `$HOME/`, which is not expanded (write `~/`); a removed tool (`TaskOutput`) approves nothing (WARN); `mcp__<server>` for a `.mcp.json` server whose name contains `__` or ends in `_` approves none of its tools - write `mcp__<server>__*` (WARN); `allow`, `ask` and `deny` are lists and `permissions` is an object - a list written as a string or as `null`, or `permissions` written as a list, is a value Claude Code rejects, and the whole file stops loading (ERROR; measured on 2.1.357 for a string under each of the three, for `null` under `allow`, and for `permissions` as a list). `"permissions": null` was not measured and is not reported.
+- `[AUTO 42-permissions-rule]` Allow rules name known tools, no unanchored glob, no `mcp__…(…)` other than a deny or ask `mcp__server__tool(param:value)`, `:*` only at the end of a `Bash` or `PowerShell` pattern; a whole-tool `Agent` allow rule has no effect (NOTICE); a path rule never starts with `$HOME/`, which is not expanded (write `~/`); a path rule names `Edit` or `Read`, never `Write`, `NotebookEdit`, `MultiEdit`, `Glob` or `Grep` (ERROR; `*` alone is no path, nor is a parameter in deny or ask, `Grep(glob:*.env)`); a removed tool (`TaskOutput`) approves nothing (WARN); `mcp__<server>` for a `.mcp.json` server whose name contains `__` or ends in `_` approves none of its tools - write `mcp__<server>__*` (WARN); `allow`, `ask` and `deny` are lists and `permissions` is an object - a list written as a string or as `null`, or `permissions` written as a list, is a value Claude Code rejects, and the whole file stops loading (ERROR; measured on 2.1.357 for a string under each of the three, for `null` under `allow`, and for `permissions` as a list). `"permissions": null` was not measured and is not reported.
+- `[AUTO 42-permissions-path-anchor]` An absolute path in a `Read` or `Edit` rule starts with `//`, not with a single `/` (WARN). For a drive letter the documented form is `//c/Users/**`; `C:/Users/**` is a NOTICE.
 - `[AUTO 24-settings-unknown-subkey]` Every field of a closed object (`attribution`, `permissions`…) is documented (WARN when the unknown subkey of `permissions` holds `deny` or `ask`: those rules never apply; measured for `deny` on 2.1.309 and 2.1.317, `ask` is the same mechanism, not measured), and every field of a `modelSettings.<model>` entry. `"attribution": false` is valid since 2.1.281.
 - `[AUTO 24-settings-value]` `autoCompactWindow`, at the top level or under `modelSettings.<model>`, is a number of tokens of at least `100000` (or `"auto"` under a model; "Claude Code caps the value at your model's context window"); otherwise a NOTICE - the page does not say what Claude Code does with another value.
 - `[AUTO 24-settings-unknown-key]` A key the reference lists as removed (`taskOutputMaxChars`, 2.1.277) has no effect (NOTICE).
@@ -157,7 +159,8 @@ Then, in a fresh session, confirm what the harness actually loaded — `audit.py
 - `[AUTO 44-plugin-path]` Component paths start with `./` and stay inside the plugin (`workflows`, `themes`, `monitors` and their `experimental.` forms included since 0.26.0); a field that replaces a default directory (`agents`, `commands`, `outputStyles`, `workflows`, `experimental.themes`, `experimental.monitors`) lists every file in it.
 - `[AUTO 44-plugin-version]` `plugin.json` and the marketplace entry agree.
 - `[AUTO 30-plugin-cost]` / `[AUTO 36-foreign-skill]` The listing cost consumers cannot trim; no routing to a skill the plugin does not ship.
-- `[AUTO 45-command-shadowed]` No command sharing a skill's name; no `name` / `paths` in a command file.
+- `[AUTO 45-command-shadowed]` In a project, no command sharing a skill's name; no `name` / `paths` in a command file.
+- `[AUTO 45-skill-shadowed]` In a plugin, no file of `commands/` sharing a skill's name: the command is the one that runs (reported on 2.1.348, not documented).
 
 ## Cross-cutting
 

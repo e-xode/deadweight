@@ -183,6 +183,239 @@ def _runs_directly(hook: dict, token: str) -> bool:
     return False
 
 
+# "Exit code 2 behavior per event" (hooks, read 2026-12-30), the rows that say Yes.
+_EXIT_2_BLOCKS = frozenset({
+    "PreToolUse", "UserPromptSubmit", "UserPromptExpansion", "PreSkillShellCommand", "Stop",
+    "SubagentStop", "TeammateIdle", "TaskCreated", "TaskCompleted", "ConfigChange", "PostToolBatch",
+    "PreCompact", "PreModelSwitch", "Elicitation", "ElicitationResult", "WorktreeCreate",
+    "WorktreeRemove",
+})
+_SHELL_RE = re.compile(r"(?:ba|z|da|k)?sh")
+_INTERPRETER_RE = re.compile(r"(?:ba|z|da|k)?sh|python(?:3(?:\.\d+)?)?|node|ruby|perl")
+
+
+_OPERATOR_RE = re.compile(r"&&|\|\||\|&|;;|[;&|()\n]")
+_ALWAYS_ZERO = (["true"], [":"], ["exit", "0"])
+_CLOSERS = (["fi"], ["}"], ["esac"])
+_CONDITIONS = {"if", "elif", "while", "until", "!"}
+_FILE_TESTS = {"-e", "-f", "-d", "-x", "-r", "-w", "-s", "-L", "-h", "-nt", "-ot"}
+_LOCATION_RE = re.compile(r"PWD|pwd|PROJECT_DIR|toplevel")
+# A quoted string or an escape, which is kept; or a comment, which stops before its newline.
+_COMMENT_RE = re.compile(r"""('[^']*'|"(?:\\.|[^"\\])*"|\\.)|(?<![^\s;&|()<>])#[^\n]*""", re.S)
+
+
+def _simple_commands(hook: dict) -> list[tuple[list[str], str]]:
+    """The simple commands of a handler, each with the operator that follows it ("" at the end).
+
+    [] when the command cannot be read without guessing (a quote left open, a heredoc).
+    """
+    command = str(hook.get("command", ""))
+    if isinstance(hook.get("args"), list):
+        return [([command] + [str(a) for a in hook["args"]], "")]
+    if "<<" in command:
+        return []                         # the lines of a heredoc are text, not commands
+    try:
+        lexer = shlex.shlex(_COMMENT_RE.sub(r"\1", command), posix=True, punctuation_chars=";&|()<>\n")
+        lexer.commenters = ""             # shlex would drop the newline too, and cut `a#b`
+        lexer.whitespace = " \t\r"
+        lexer.whitespace_split = True
+        tokens = list(lexer)
+    except ValueError:
+        return []
+    out: list[tuple[list[str], str]] = []
+    words: list[str] = []
+    target = False                        # the word after a redirect is a file, not a word
+    for tok in tokens:
+        if tok and set(tok) <= set("<>&") and set(tok) & set("<>"):
+            target = True
+        elif target:
+            target = False
+        elif tok and set(tok) <= set(";&|()\n"):
+            for op in _OPERATOR_RE.findall(tok):
+                out.append((words, op))
+                words = []
+        else:
+            words.append(tok)
+    out.append((words, ""))
+    return out
+
+
+def _program_at(words: list[str]) -> int:
+    """Index of the program a simple command runs, after keywords, assignments and wrappers."""
+    i, wrapped = 0, False
+    while i < len(words):
+        w = words[i]
+        if w in _EXEC_WRAPPERS or w in ("/usr/bin/env", "/bin/env"):
+            wrapped = True
+        elif not (w in _SHELL_RESET_WORDS or re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", w)
+                  or (wrapped and re.match(r"^(-.*|\d+(\.\d+)?[smhd]?)$", w))):
+            break
+        i += 1
+    return i
+
+
+def _exit_code_fate(commands: list[tuple[list[str], str]], k: int) -> str:
+    """What becomes of the exit code of command `k`: "kept", "blocks" (a failure becomes exit 2),
+    "hidden" (the hook then exits 0), or "unknown".
+
+    Only the shapes read with certainty are answered: nothing but `&&` after the command, `exit $?`,
+    `|| exit 2`, `|| true` or `; exit 0` right after it. Anything else is "unknown".
+    """
+    words, op = commands[k]
+    before = set(words[:_program_at(words)])
+    if before & _CONDITIONS or "xargs" in before:
+        return "unknown"
+    after = commands[k + 1:]
+    if op == "||" and after[0][0] in _ALWAYS_ZERO:
+        return "hidden"
+    if any(w[:1] in (["set"], ["trap"]) for w, _ in commands):
+        return "unknown"                  # `set -e` ends the hook before what follows
+    if op in (";", "\n") and after[0][0] in _ALWAYS_ZERO and not any(w for w, _ in after[1:]):
+        return "hidden"
+    rest = [c for c in after if c[0] or c[1] not in (";", "\n")]    # blank lines say nothing
+    if rest and rest[0][1] in ("", ";", "\n"):                     # not an `exit` in a subshell or a pipe
+        if op == "||" and rest[0][0] == ["exit", "2"]:
+            return "blocks"
+        if op in ("||", ";", "\n") and rest[0][0] == ["exit", "$?"]:
+            return "kept"
+    while op == "&&" and after:
+        op, after = after[0][1], after[1:]
+    if op in ("", ";", "\n", ";;", ")") and all(
+            (not w or w in _CLOSERS) and o in ("", ";", "\n", ";;", ")") for w, o in after):
+        return "kept"
+    return "unknown"
+
+
+def _is_relative(path: str) -> bool:
+    return "/" in path and not path.startswith(("/", "~", "-", "../")) and not any(c in path for c in "$`*?[]{}")
+
+
+def _relative_scripts(hook: dict, root: Path) -> list[tuple[str, str, str]]:
+    """(script, interpreter, fate) for each script that exists and is run by a relative path.
+
+    Only what is executed: the program itself, or the first argument of a known interpreter; the
+    interpreter is named when its own path is relative too (`.venv/bin/python`), else "". `fate` is
+    `_exit_code_fate`. After a `cd` in the same shell, or a test on a file or on the current folder,
+    the command has settled the question: nothing is said of what follows. PowerShell is not read.
+    """
+    if hook.get("shell") == "powershell":
+        return []
+    out: list[tuple[str, str, str]] = []
+    commands = _simple_commands(hook)
+    moved = [False]                       # one entry per open parenthesis: `(cd web && x); y`
+    substituted = [False]                 # inside `$( )`, the exit code is not the command's
+    for k, (words, op) in enumerate(commands):
+        i = _program_at(words)
+        program = words[i] if i < len(words) else ""
+        if program in ("cd", "pushd"):
+            moved[-1] = True
+        elif program in ("[", "[[", "test", "case") or words[-1:] == ["]]"]:
+            if program != "case" and _FILE_TESTS & set(words) or any(_LOCATION_RE.search(w) for w in words):
+                return out
+        elif program and not moved[-1]:
+            found = _script_of(words, i, root)
+            if found and found[0] not in [s for s, _, _ in out]:
+                out.append((*found, "unknown" if any(substituted) else _exit_code_fate(commands, k)))
+        if op == "(":
+            moved.append(moved[-1])
+            substituted.append(bool(words) and words[-1].endswith("$"))
+        elif op == ")" and len(moved) > 1:
+            moved.pop()
+            substituted.pop()
+    return out
+
+
+def _script_of(words: list[str], i: int, root: Path) -> tuple[str, str] | None:
+    """(script, relative interpreter or "") of the simple command whose program is `words[i]`."""
+    before = words[:i]
+    if "command" in before and {"-v", "-V"} & set(before):
+        return None                       # `command -v x` looks x up, it does not run it
+    if any(w.startswith("--chdir") for w in before):
+        return None                       # `env --chdir=<folder>` moves first
+    script = program = words[i]
+    name = program.rsplit("/", 1)[-1]
+    interpreter = ""
+    if _INTERPRETER_RE.fullmatch(name):
+        inline = r"-|-s|-[A-Za-z]*c" if _SHELL_RE.fullmatch(name) else r"-|-[A-Za-z]*[cemp]|--(eval|print).*"
+        script = ""
+        interpreter = program if _is_relative(program) else ""
+        for w in words[i + 1:]:
+            if re.fullmatch(inline, w):
+                break                     # the code is in the command, or comes on stdin
+            if not w.startswith("-"):
+                script = w
+                break
+    if _is_relative(script) and os.path.isfile(root / script):
+        return script, interpreter
+    return None
+
+
+def _check_relative_scripts(ctx: AuditContext, report: Report, hook: dict, event: str, spot: str,
+                            rel: str, path: Path) -> None:
+    """A script that is there, called by a path that stops leading to it.
+
+    "Handlers run in the current directory", and "`cwd` follows Claude: [...] the new directory
+    after Claude runs `cd`" (hooks, read 2026-12-30); the placeholders exist to reach a script
+    "regardless of the working directory". Reported in anthropics/claude-code#119490: after a
+    `cd` inside the project, `sh .claude/hooks/x.sh` exited 2 and blocked every prompt. Measured
+    2026-12-30, Linux: on a missing script `sh` (dash) and `python3` exit 2, `bash` 127, `node` 1.
+    A script that does not exist at all is `35-hooks-command`'s.
+    """
+    plugin, markdown = ctx.layout == "plugin", path.suffix == ".md"
+    if plugin and markdown and path.name != "SKILL.md":
+        return                            # hooks in a plugin's agent are ignored: 23-agent-frontmatter-keys
+    exec_form = isinstance(hook.get("args"), list)
+    folder = "${CLAUDE_PLUGIN_ROOT}" if plugin else "${CLAUDE_PROJECT_DIR}" if exec_form or markdown \
+        else "$CLAUDE_PROJECT_DIR"
+    background = hook.get("async") is True or hook.get("asyncRewake") is True
+    for script, interpreter, fate in _relative_scripts(hook, ctx.root):
+        fixes = []
+        for p in (interpreter, script):
+            clean = p[2:] if p.startswith("./") else p
+            if clean:
+                fixes.append((f'"{folder}/{clean}"' if markdown else f"{folder}/{clean}") if exec_form
+                             else f'"{folder}"/{clean}')
+        fix = " and ".join(fixes)
+        if markdown and not exec_form:
+            fix += ", with the whole command between single quotes in the YAML"
+            line = str(hook.get("command", ""))
+            olds = [p for p in (interpreter, script) if p]
+            if "'" in line:
+                fix += ", each `'` in it doubled"
+            # No line for a path already between quotes: the new quotes would undo the old ones.
+            if "'" not in line and "\n" not in line and all(
+                    line.count(p) == 1 and f'"{p}' not in line and f'{p}"' not in line for p in olds):
+                for p, new in zip(olds, fixes):
+                    line = line.replace(p, new)
+                fix += f": command: '{line}'"
+        what = f"'{script}' with '{interpreter}', both by a relative path," if interpreter \
+            else f"'{script}' by a relative path,"
+        if plugin:
+            report.add("35-hooks-relative-path", "WARN",
+                       f"{spot} in '{rel}' runs {what} which is read from the session's current directory and "
+                       "not from the plugin: once the plugin is installed, the script is not found. "
+                       f"Write {fix} (hooks).", str(path))
+            continue
+        effect = ""
+        if fate == "hidden":
+            effect = "The command then hides the failure. "
+        elif fate in ("kept", "blocks") and not background:
+            if event in ("WorktreeCreate", "WorktreeRemove"):
+                effect = f"On '{event}', any exit code other than 0 counts as a failure, not only 2. "
+            elif fate == "kept" and hook.get("onFailure") == "block" and event not in HOOK_ONFAILURE_NO_EFFECT_EVENTS \
+                    and (event in _EXIT_2_BLOCKS or event == "PermissionRequest"):
+                effect = f"With onFailure: \"block\", that failure blocks on '{event}'. "
+            elif event in _EXIT_2_BLOCKS and fate == "blocks":
+                effect = f"On '{event}', the `exit 2` that follows then blocks. "
+            elif event in _EXIT_2_BLOCKS:
+                effect = (f"On '{event}', exit code 2 then blocks (`python3`, and `sh` where it is dash), and any "
+                          "other lets everything through (`bash`, `node`, a program that is not found). ")
+        report.add("35-hooks-relative-path", "WARN" if effect and fate != "hidden" else "NOTICE",
+                   f"{spot} in '{rel}' runs {what} which is read from the current directory: that directory "
+                   f"follows Claude's `cd`, and from a subfolder the script is not found. {effect}"
+                   f"Write {fix} (hooks).", str(path))
+
+
 def _dot_slash_hint(ctx: AuditContext, root: Path, decl: Path, token: str) -> str:
     """Why a `./` hook path is missing, and the path that works.
 
@@ -642,6 +875,7 @@ def _audit_hooks(ctx: AuditContext, report: Report, hooks, rel: str, path: Path,
                                   if event == "SessionEnd" else ".")
                                + (" A hook that hangs holds the event it was meant to observe."
                                   if default >= 60 else ""), str(path))
+                _check_relative_scripts(ctx, report, hook, event, spot, rel, path)
                 for token in hook_paths(command):
                     if token.startswith(HOOK_PLUGIN_ROOT_VARS) and ctx.layout != "plugin":
                         report.add("35-hooks-command", "ERROR",

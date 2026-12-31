@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.45.0 — 2026-12-31
+
+**`audit.py` changed, in its logic: a floor set with 0.44.1 or earlier no longer compares.** `34-floor` says so; with `--check-floor` the floor fails no job until it is re-set (an ERROR of the audit still does): read both counts, run `audit.py --set-floor` once and commit `floor.json`. **With `--require-floor`, the CI job of the README, the job exits 3 until then**: re-set the floor in the change that moves the tag to 0.45.0. What can lower a count: `Write(*)`, `NotebookEdit(*)`, `Glob(*)` and the deny or ask rules on a parameter are no longer errors. What can raise one: a `Grep(path)` rule, a hook that runs its script by a relative path, and a plugin command with the name of a skill. With `--against`, a pull request that adds one of these three at ERROR or WARN fails.
+
+### Fixed
+
+- **`42-permissions-rule`: `Write(*)`, `NotebookEdit(*)` and `Glob(*)` are no longer an ERROR.** The finding said the rule is never consulted. The permissions page says that of a rule "with a path other than `*`", and that an allow `Write(*)` or `NotebookEdit(*)` pre-approves the tool in the working directories. `Write(docs/**)` and `Write(**)` are still reported, and so is `MultiEdit(*)`, whose tool is gone.
+- **`42-permissions-rule`: a deny or ask rule on a parameter is no longer an ERROR**: `NotebookEdit(edit_mode:delete)`, `Glob(pattern:**/.env)`. The permissions page documents `Tool(param:value)` for deny and ask. Still reported: the same form under allow, and the parameter that holds the path (`Glob(path:docs/**)`, `Write(file_path:docs/**)`), which Claude Code ignores; the message now gives the `Read(...)` or `Edit(...)` rule to write. The name of the parameter is not checked.
+- **`42-permissions-rule`: a `Grep(path)` rule is an ERROR**, as `Glob(path)` was: "A `Grep(docs/**)` deny rule doesn't stop Grep from searching `docs`" (permissions). 0.44.1 said nothing. The message gives the `Read(...)` rule to write.
+- **The advice for `Write(C:/Users/**)` was `Edit(C:/Users/**)`**, which the permissions page does not document. It is now `Edit(//c/Users/**)`.
+- **References.** In a plugin, a command and a skill of the same name do not follow the rule of a project, where the skill wins: the plugin page said they did. A missing script does not always exit 127: run by `sh` (where it is dash) or `python3` it exits 2, which blocks. `35-hooks-command` does read the `args` of an exec-form hook. There are thirty-five hook events, not thirty-three.
+
+### Added
+
+- **`42-permissions-path-anchor` (NOTICE) reports a `Read` or `Edit` rule that starts with a drive letter**, such as `Read(C:/Users/**)`. The form the permissions page documents is `Read(//c/Users/**)`. The sources disagree on the other one: the changelog of Claude Code says drive-letter rules are anchored since 2.1.111, and one public report says that such a deny rule blocked nothing (anthropics/claude-code#120809). Hence a NOTICE, which no floor counts.
+- **`35-hooks-relative-path`: a hook that runs its script by a relative path**, such as `sh .claude/hooks/check.sh`. The path is read from the current directory, which follows Claude's `cd`: from a subfolder the script is not found, and with `sh` every prompt can be blocked (anthropics/claude-code#119490). WARN where the exit code of the script is the one of the hook, or `|| exit 2` follows the script, and the event can be blocked, or `onFailure` is `"block"`; NOTICE on the other events, on an `async` hook, and when what surrounds the script (`|| true`, `; exit 0`, a pipe, `set -e`) hides its exit code or leaves it uncertain. In a plugin, WARN on every event: the path is never read from the plugin's folder. A relative interpreter (`.venv/bin/python scripts/x.py`) is named with its script. Write `"$CLAUDE_PROJECT_DIR"/...`, or `"${CLAUDE_PLUGIN_ROOT}"/...` in a plugin.
+- **`45-skill-shadowed` (WARN): in a plugin, `commands/<name>.md` beside a skill of the same name.** Claude Code was reported to keep the command only, so that the skill's instructions never load (2.1.348, anthropics/claude-code#118626). The documentation does not say which one wins, and `claude plugin validate` does not warn (2.1.358).
+
+### Measured
+
+- 2026-12-30, Linux, outside Claude Code: on a script that does not exist, `sh` (dash) and `python3` exit 2, `bash` exits 127, `node` exits 1.
+
+### Not measured
+
+- The four behaviours above in a running session: they come from the documentation and, where a number is given, from a public report. Nothing was run on Windows.
+
+### Not done
+
+- `35-hooks-relative-path` does not read a PowerShell hook, a script named without a `/` (`sh check.sh`), a path that starts with `../`, a path made with `"$PWD"` or `$(pwd)`, a relative interpreter with no script after it (`.venv/bin/python -m shop`), nor what a launcher runs (`npx`, `uv run`). It reads nothing of a command that contains `<<` (a heredoc or a here-string). It says nothing of what follows a `cd` in the same shell, wherever it goes, or a test on a file or on the current folder, whichever it is. In a plugin's agent, hooks are ignored: `23-agent-frontmatter-keys` says so.
+- `45-skill-shadowed` does not read a plugin whose `plugin.json` has a `commands` key, nor a skill without frontmatter. `name` and `paths` in a plugin's command file are not reported.
+- A drive letter after `//` (`Read(//C:/Users/**)`) or after a `!`, and one in `additionalDirectories` or in the sandbox paths, is not reported.
+
 ## 0.44.1 — 2026-12-29
 
 `audit.py` unchanged: same findings, and a floor set with 0.44.0 still compares.

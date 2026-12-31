@@ -202,7 +202,8 @@ withheld skill's steps another way (skills).
 ## Skills as slash commands
 
 `.claude/commands/` still works but is the older format; a skill is invocable as `/name`, and a
-skill wins over a command file of the same name (`45-command-shadowed`). Available substitutions
+skill wins over a `.claude/commands/` file of the same name (`45-command-shadowed`; in a plugin the
+reverse was reported, `45-skill-shadowed`). Available substitutions
 (skills § Available string substitutions):
 
 | Placeholder | Expands to |
