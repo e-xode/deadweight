@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.45.1 — 2027-01-01
+
+`audit.py` unchanged: same findings, and a floor set with 0.45.0 still compares.
+
+### Changed
+
+- The "Support" section of the README. Every feature is there for everyone, sponsor or not; sponsoring adds one thing, dedicated support. It said that nothing was reserved for sponsors.
+
 ## 0.45.0 — 2026-12-31
 
 **`audit.py` changed, in its logic: a floor set with 0.44.1 or earlier no longer compares.** `34-floor` says so; with `--check-floor` the floor fails no job until it is re-set (an ERROR of the audit still does): read both counts, run `audit.py --set-floor` once and commit `floor.json`. **With `--require-floor`, the CI job of the README, the job exits 3 until then**: re-set the floor in the change that moves the tag to 0.45.0. What can lower a count: `Write(*)`, `NotebookEdit(*)`, `Glob(*)` and the deny or ask rules on a parameter are no longer errors. What can raise one: a `Grep(path)` rule, a hook that runs its script by a relative path, and a plugin command with the name of a skill. With `--against`, a pull request that adds one of these three at ERROR or WARN fails.
