@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.45.2 — 2027-01-02
+
+`audit.py` unchanged: same findings, and a floor set with 0.45.0 or 0.45.1 still compares.
+
+### Added
+
+- A banner at the top of the README.
+
 ## 0.45.1 — 2027-01-01
 
 `audit.py` unchanged: same findings, and a floor set with 0.45.0 still compares.

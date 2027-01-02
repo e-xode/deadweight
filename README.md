@@ -5,6 +5,8 @@
 [![release](https://img.shields.io/github/v/tag/e-xode/deadweight?filter=deadweight--v*&label=release)](CHANGELOG.md)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
+![Deadweight: a weight among configuration files, one of them highlighted](docs/banner.svg)
+
 Your coding agent ignores part of its configuration, and it doesn't tell you.
 
 A deny rule that is never checked. A sub-agent that never loads. A Cursor rule that Cursor's
